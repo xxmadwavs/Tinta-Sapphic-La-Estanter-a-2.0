@@ -56,7 +56,7 @@
   window.supabase = { createClient: function(){ return client; } };
 })();
 </script>
-<link rel="stylesheet" href="./estilos.css?v=5">
+<link rel="stylesheet" href="./estilos.css?v=6">
 <style id="f36-seasonal-editorial">
 
 /* ══════════════════════════════════════════════════════════════
@@ -14140,7 +14140,7 @@ function ppCoverHtml(S,codes){
     (n?'':`<div class="ws-empty">Todavía no tienes sellos. Termina un libro ambientado en otro país para abrir tu primera página.</div>`)+
     medals+last;
 }
-/* Ficha del sello: todos los libros terminados ambientados en ese país (portada, título, fecha), con el que lo abrió marcado; cada uno abre su BookPage.
+/* Ficha del sello: todos los libros terminados ambientados en ese país (portada, título, fecha), paginados de 6 en 6, con el que lo abrió marcado; cada uno abre su BookPage.
    Solo datos de computePassport (sin inventar nada). Esc, clic fuera o «Cerrar» la cierran y el foco vuelve al sello. */
 let _ppFichaFrom=null;
 function ppCloseFicha(silent){
@@ -14151,39 +14151,57 @@ function ppCloseFicha(silent){
 function ppFichaKey(e){
   const el=document.getElementById('ppFicha'); if(!el) return;
   if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); ppCloseFicha(); return; }
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){   // ← → cambian de página de libros
+    const b=el.querySelector(e.key==='ArrowLeft'?'[data-pp-prev]':'[data-pp-next]'); if(b&&!b.disabled){ e.preventDefault(); b.click(); } return;
+  }
   if(e.key!=='Tab') return;
-  const f=[...el.querySelectorAll('button,a[href]')]; if(!f.length) return;
+  const f=[...el.querySelectorAll('button:not([disabled]),a[href]')]; if(!f.length) return;
   const first=f[0],last=f[f.length-1];
   if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
   else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+}
+const PP_F_PAGE=6;   // libros por página en la ficha
+function ppFichaPage(el,page){
+  const items=el._ppItems,pages=Math.max(1,Math.ceil(items.length/PP_F_PAGE));
+  page=Math.max(0,Math.min(pages-1,page)); el._ppPage=page;
+  const from=page*PP_F_PAGE,slice=items.slice(from,from+PP_F_PAGE);
+  el.querySelector('.pp-f-books').innerHTML=slice.map(x=>
+    `<li><button type="button" class="pp-f-row" data-book="${escHtml(x.id)}">${x.cover?`<img class="pp-f-cover" src="${escHtml(x.cover)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=pp-f-ph></span>'">`:'<span class="pp-f-ph" aria-hidden="true"></span>'}`+
+    `<span class="pp-f-txt"><span class="pp-f-book">${escHtml(x.title)}</span>${x.date?`<span class="pp-f-val">${escHtml(x.date)}</span>`:''}${x.first?'<span class="pp-f-tag">Abrió el país</span>':''}</span></button></li>`).join('');
+  const sc=el.querySelector('.pp-f-scroll'); if(sc) sc.scrollTop=0;
+  const pg=el.querySelector('.pp-f-pager'); if(!pg) return;
+  const prev=pg.querySelector('[data-pp-prev]'),next=pg.querySelector('[data-pp-next]');
+  pg.querySelector('.pp-f-pgtxt').innerHTML=`Página ${page+1} de ${pages}<br><span>${from+1}–${from+slice.length} de ${items.length}</span>`;
+  prev.disabled=page===0; next.disabled=page===pages-1;
+  if(document.activeElement===document.body||(document.activeElement&&document.activeElement.disabled)) (next.disabled?prev:next).focus();   // el botón que se desactiva no deja el foco en el aire
 }
 function ppOpenFicha(iso,trigger){
   const S=_ppState; if(!S) return;
   const p=S.list.find(x=>x.iso===iso); if(!p) return;
   ppCloseFicha(true); _ppFichaFrom=trigger||null;
   const e=S.tab.byIso.get(iso),name=(e&&e.nombre)||p.name,byId=new Map(); allBooks.forEach(b=>byId.set(String(b.id),b));
-  const rows=(p.list||[]).map(x=>{
-    const b=byId.get(x.id); if(!b) return '';
-    const d=wsEntryDateText(x.entry),first=x.id===String(p.bookId);
-    const cov=b.cover?`<img class="pp-f-cover" src="${escHtml(b.cover)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=pp-f-ph></span>'">`:'<span class="pp-f-ph" aria-hidden="true"></span>';
-    return `<li><button type="button" class="pp-f-row" data-book="${escHtml(x.id)}">${cov}<span class="pp-f-txt"><span class="pp-f-book">${escHtml(b.title||'Libro sin título')}</span><span class="pp-f-val">${escHtml(d)}${first?(d?' · ':'')+'abrió el país':''}</span></span></button></li>`;
-  }).join('');
-  const nb=p.books===1?'1 libro leído':`${p.books} libros leídos`;
+  const items=(p.list||[]).map(x=>{ const b=byId.get(x.id); return b?{id:x.id,title:b.title||'Libro sin título',cover:b.cover||'',date:wsEntryDateText(x.entry),first:x.id===String(p.bookId)}:null; }).filter(Boolean);
+  const nb=p.books===1?'1 libro leído':`${p.books} libros leídos`,pages=Math.ceil(items.length/PP_F_PAGE);
   const el=document.createElement('div'); el.id='ppFicha'; el.className='pp-ficha';
   el.innerHTML=`<div class="pp-f-back" data-pp-close="1"></div>`+
     `<div class="pp-f-card" role="dialog" aria-modal="true" aria-labelledby="ppFichaT">`+
-      `<div class="pp-f-top"><div class="pp-f-badge">${ppBadge(iso)}</div><div><h3 class="pp-f-name" id="ppFichaT">${escHtml(name)}</h3><span class="pp-f-sub">${escHtml(nb)}${p.dateText?' · primera lectura: '+escHtml(p.dateText):''}</span></div></div>`+
-      (rows?`<ul class="pp-f-books" aria-label="${escHtml('Libros leídos ambientados en '+name)}">${rows}</ul>`:`<p class="pp-f-empty">Estos libros ya no están en el catálogo.</p>`)+
-      `<div class="pp-f-actions"><button type="button" class="ws-rand" data-pp-close="1">Cerrar</button></div>`+
+      `<button type="button" class="pp-f-x" data-pp-close="1" aria-label="Cerrar"></button>`+
+      `<div class="pp-f-top"><div class="pp-f-badge">${ppBadge(iso)}</div><div><h3 class="pp-f-name" id="ppFichaT">${escHtml(name)}</h3><span class="pp-f-sub">${escHtml(nb)}${p.dateText?'<br>Primera lectura: '+escHtml(p.dateText):''}</span></div></div>`+
+      (items.length?`<div class="pp-f-scroll"><ul class="pp-f-books" aria-label="${escHtml('Libros leídos ambientados en '+name)}"></ul></div>`:`<div class="pp-f-scroll"><p class="pp-f-empty">Estos libros ya no están en el catálogo.</p></div>`)+
+      (pages>1?`<div class="pp-f-pager"><button type="button" class="pp-f-pg" data-pp-prev aria-label="Página anterior">Anterior</button><span class="pp-f-pgtxt" aria-live="polite"></span><button type="button" class="pp-f-pg" data-pp-next aria-label="Página siguiente">Siguiente</button></div>`:'')+
     `</div>`;
+  el._ppItems=items; el._ppPage=0;
   el.addEventListener('click',ev=>{
     const t=ev.target; if(!t.closest) return;
     const r=t.closest('.pp-f-row'); if(r){ const id=r.dataset.book; ppCloseFicha(true); openBookPage(id); return; }
+    if(t.closest('[data-pp-prev]')){ ppFichaPage(el,el._ppPage-1); return; }
+    if(t.closest('[data-pp-next]')){ ppFichaPage(el,el._ppPage+1); return; }
     if(t.closest('[data-pp-close]')) ppCloseFicha();
   });
   document.body.appendChild(el);
   document.addEventListener('keydown',ppFichaKey,true);
-  const first=el.querySelector('button'); if(first) first.focus();
+  if(items.length) ppFichaPage(el,0);
+  const first=el.querySelector('.pp-f-row')||el.querySelector('button'); if(first) first.focus();
 }
 function ppSlotHtml(S,p,byId){
   const e=S.tab.byIso.get(p.iso),name=(e&&e.nombre)||p.name,my=ppMonthYear(p),full=p.dateText||'',bk=byId.get(String(p.bookId));
