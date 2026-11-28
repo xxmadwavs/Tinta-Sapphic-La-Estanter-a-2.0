@@ -13943,9 +13943,10 @@ function computePassport(){
       if(wsEntryYear(e)==null) return;                       // lectura en curso: no abre el país
       isos.forEach(iso=>{
         let p=first.get(iso);
-        if(!p){ p={iso,name:(_wsIsoToName&&_wsIsoToName.get(iso))||iso,at:null,entry:null,bookId:null,reads:0,books:new Set()}; first.set(iso,p); }
-        p.reads++; p.books.add(String(bookId));
-        const id=String(bookId);
+        if(!p){ p={iso,name:(_wsIsoToName&&_wsIsoToName.get(iso))||iso,at:null,entry:null,bookId:null,reads:0,books:new Map()}; first.set(iso,p); }
+        p.reads++;
+        const id=String(bookId),bk=p.books.get(id);
+        if(!bk||e.read_at<bk.at) p.books.set(id,{id,at:e.read_at,entry:e});   // por libro, su lectura terminada más antigua
         if(p.at==null||e.read_at<p.at||(e.read_at===p.at&&id<p.bookId)){ p.at=e.read_at; p.entry=e; p.bookId=id; }
       });
     });
@@ -13953,7 +13954,7 @@ function computePassport(){
   return [...first.values()].map(p=>{
     const b=byId.get(p.bookId);
     return {iso:p.iso,name:p.name,at:p.at,year:wsEntryYear(p.entry),dateText:wsEntryDateText(p.entry),
-      entry:p.entry,bookId:p.bookId,title:b?b.title:'',cover:b&&b.cover?b.cover:'',reads:p.reads,books:p.books.size};
+      entry:p.entry,bookId:p.bookId,title:b?b.title:'',cover:b&&b.cover?b.cover:'',reads:p.reads,books:p.books.size,list:[...p.books.values()].sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:(a.id<b.id?-1:1))};
   }).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:a.name.localeCompare(b.name,'es'));
 }
 
@@ -14131,15 +14132,15 @@ function ppCoverHtml(S,codes){
     const p=S.list[n-1],e=S.tab.byIso.get(p.iso),name=(e&&e.nombre)||p.name,date=p.dateText||'';
     last=`<h3 class="pp-h">Último sello</h3><div class="pp-last"><a class="pp-slot" href="#libro/${encodeURIComponent(p.bookId)}" data-iso="${escHtml(p.iso)}" data-book="${escHtml(String(p.bookId))}" aria-label="${escHtml(name+(date?', primera lectura '+date:'')+(p.title?': '+p.title:''))}">${ppBadge(p.iso)}<span class="pp-name">${escHtml(name)}</span>${date?`<span class="pp-date">${escHtml(date)}</span>`:''}${p.title?`<span class="pp-date">${escHtml(p.title)}</span>`:''}</a></div>`;
   }
-  return `<p class="ws-lead">Cada país se abre con tu primera lectura terminada de allí, sin importar el año. La medalla de un continente llega con ${PP_MEDAL_MIN} países; la de Mundo, con todas las de continente.</p>`+
+  return `<p class="ws-lead">Cada país se abre con tu primera lectura terminada de una historia ambientada allí, sin importar el año. La medalla de un continente llega con ${PP_MEDAL_MIN} países; la de Mundo, con todas las de continente.</p>`+
     `<div class="ws-counters" role="group" aria-label="Resumen del pasaporte">`+
       `<span><b>${n}</b> ${n===1?'país':'países'}</span>`+
       `<span><b>${conts.size}</b> de ${codes.length} continentes</span>`+
     `</div>`+
-    (n?'':`<div class="ws-empty">Todavía no tienes sellos. Termina un libro ambientado o escrito en otro país para abrir tu primera página.</div>`)+
+    (n?'':`<div class="ws-empty">Todavía no tienes sellos. Termina un libro ambientado en otro país para abrir tu primera página.</div>`)+
     medals+last;
 }
-/* Ficha del sello: portada y título del libro que abrió el país, primera lectura, nº de libros leídos de allí y acceso a BookPage.
+/* Ficha del sello: todos los libros terminados ambientados en ese país (portada, título, fecha), con el que lo abrió marcado; cada uno abre su BookPage.
    Solo datos de computePassport (sin inventar nada). Esc, clic fuera o «Cerrar» la cierran y el foco vuelve al sello. */
 let _ppFichaFrom=null;
 function ppCloseFicha(silent){
@@ -14160,23 +14161,26 @@ function ppOpenFicha(iso,trigger){
   const S=_ppState; if(!S) return;
   const p=S.list.find(x=>x.iso===iso); if(!p) return;
   ppCloseFicha(true); _ppFichaFrom=trigger||null;
-  const e=S.tab.byIso.get(iso),name=(e&&e.nombre)||p.name,hasBook=allBooks.some(b=>String(b.id)===String(p.bookId));
-  const cover=p.cover?`<img class="pp-f-cover" src="${escHtml(p.cover)}" alt="${escHtml('Portada de '+p.title)}" decoding="async" onerror="this.outerHTML='<div class=pp-f-ph></div>'">`:'<div class="pp-f-ph" aria-hidden="true"></div>';
+  const e=S.tab.byIso.get(iso),name=(e&&e.nombre)||p.name,byId=new Map(); allBooks.forEach(b=>byId.set(String(b.id),b));
+  const rows=(p.list||[]).map(x=>{
+    const b=byId.get(x.id); if(!b) return '';
+    const d=wsEntryDateText(x.entry),first=x.id===String(p.bookId);
+    const cov=b.cover?`<img class="pp-f-cover" src="${escHtml(b.cover)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=pp-f-ph></span>'">`:'<span class="pp-f-ph" aria-hidden="true"></span>';
+    return `<li><button type="button" class="pp-f-row" data-book="${escHtml(x.id)}">${cov}<span class="pp-f-txt"><span class="pp-f-book">${escHtml(b.title||'Libro sin título')}</span><span class="pp-f-val">${escHtml(d)}${first?(d?' · ':'')+'abrió el país':''}</span></span></button></li>`;
+  }).join('');
   const nb=p.books===1?'1 libro leído':`${p.books} libros leídos`;
   const el=document.createElement('div'); el.id='ppFicha'; el.className='pp-ficha';
   el.innerHTML=`<div class="pp-f-back" data-pp-close="1"></div>`+
     `<div class="pp-f-card" role="dialog" aria-modal="true" aria-labelledby="ppFichaT">`+
-      `<div class="pp-f-top"><div class="pp-f-badge">${ppBadge(iso)}</div><h3 class="pp-f-name" id="ppFichaT">${escHtml(name)}</h3></div>`+
-      `<div class="pp-f-body">${cover}<div class="pp-f-info">`+
-        `<span class="pp-f-lbl">Lo abrió</span><span class="pp-f-book">${escHtml(p.title||'Libro sin título')}</span>`+
-        (p.dateText?`<span class="pp-f-lbl">Primera lectura</span><span class="pp-f-val">${escHtml(p.dateText)}</span>`:'')+
-        `<span class="pp-f-lbl">De este país</span><span class="pp-f-val">${escHtml(nb)}</span>`+
-      `</div></div>`+
-      `<div class="pp-f-actions">${hasBook?`<button type="button" class="ws-rand" id="ppFichaGo">Ver libro</button>`:''}<button type="button" class="ws-rand" data-pp-close="1">Cerrar</button></div>`+
+      `<div class="pp-f-top"><div class="pp-f-badge">${ppBadge(iso)}</div><div><h3 class="pp-f-name" id="ppFichaT">${escHtml(name)}</h3><span class="pp-f-sub">${escHtml(nb)}${p.dateText?' · primera lectura: '+escHtml(p.dateText):''}</span></div></div>`+
+      (rows?`<ul class="pp-f-books" aria-label="${escHtml('Libros leídos ambientados en '+name)}">${rows}</ul>`:`<p class="pp-f-empty">Estos libros ya no están en el catálogo.</p>`)+
+      `<div class="pp-f-actions"><button type="button" class="ws-rand" data-pp-close="1">Cerrar</button></div>`+
     `</div>`;
-  el.addEventListener('click',ev=>{ if(ev.target.closest&&ev.target.closest('[data-pp-close]')) ppCloseFicha(); });
-  const go=el.querySelector('#ppFichaGo');
-  if(go) go.addEventListener('click',()=>{ ppCloseFicha(true); openBookPage(p.bookId); });
+  el.addEventListener('click',ev=>{
+    const t=ev.target; if(!t.closest) return;
+    const r=t.closest('.pp-f-row'); if(r){ const id=r.dataset.book; ppCloseFicha(true); openBookPage(id); return; }
+    if(t.closest('[data-pp-close]')) ppCloseFicha();
+  });
   document.body.appendChild(el);
   document.addEventListener('keydown',ppFichaKey,true);
   const first=el.querySelector('button'); if(first) first.focus();

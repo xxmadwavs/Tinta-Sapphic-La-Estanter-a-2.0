@@ -5814,14 +5814,17 @@ body.theme-halloween .hv-hero{--hv-flora:var(--accent)}
 #ppFicha .pp-f-top{display:flex;align-items:center;gap:.8rem;margin-bottom:.9rem}
 #ppFicha .pp-f-badge{flex:0 0 96px}
 #ppFicha .pp-f-name{margin:0;font-family:var(--font-display);font-size:1.4rem;font-weight:500;line-height:1.2;overflow-wrap:anywhere}
-#ppFicha .pp-f-body{display:flex;gap:.9rem;align-items:flex-start}
-#ppFicha .pp-f-cover,#ppFicha .pp-f-ph{flex:0 0 84px;width:84px;aspect-ratio:2/3;border-radius:6px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#ppFicha .pp-f-ph{background:var(--accent-soft,#eee);border:1px dashed var(--border2);box-shadow:none}
-#ppFicha .pp-f-info{display:flex;flex-direction:column;gap:.15rem;min-width:0}
-#ppFicha .pp-f-lbl{margin-top:.5rem;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-#ppFicha .pp-f-lbl:first-child{margin-top:0}
-#ppFicha .pp-f-book{font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-#ppFicha .pp-f-val{font-size:13px}
+#ppFicha .pp-f-sub{display:block;margin-top:.2rem;font-size:12px;color:var(--muted)}
+#ppFicha .pp-f-books{display:flex;flex-direction:column;gap:.45rem;margin:0;padding:0;list-style:none}
+#ppFicha .pp-f-row{display:flex;align-items:center;gap:.7rem;width:100%;padding:.4rem;border:1px solid var(--border2);border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#ppFicha .pp-f-row:hover{border-color:var(--accent2)}
+#ppFicha .pp-f-row:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#ppFicha .pp-f-cover,#ppFicha .pp-f-ph{flex:0 0 40px;width:40px;aspect-ratio:2/3;border-radius:4px;object-fit:cover}
+#ppFicha .pp-f-ph{display:block;background:var(--accent-soft,#eee);border:1px dashed var(--border2)}
+#ppFicha .pp-f-txt{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+#ppFicha .pp-f-book{font-size:13.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+#ppFicha .pp-f-val{font-size:12px;color:var(--muted)}
+#ppFicha .pp-f-empty{margin:0;font-size:13px;color:var(--muted)}
 #ppFicha .pp-f-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.1rem}
 @media (min-width:640px){#ppFicha{align-items:center}#ppFicha .pp-f-card{border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}}
 @media (min-width:640px){#ppBody .pp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
