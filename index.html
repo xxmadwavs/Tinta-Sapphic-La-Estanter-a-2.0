@@ -13725,7 +13725,7 @@ function computeReadingStats(){
     if(!isNaN(y)) perYear[y]=(perYear[y]||0)+1;
   });
 
-  const totalPages=readBooks.reduce((s,b)=>s+(b.pages||0),0);
+  const totalPages=readBooks.reduce((s,b)=>s+(Number(b.pages)||0),0); // Number(): evita concatenar si algún pages llega como texto
 
   const myScores=readIds.map(id=>myRatings[id]).filter(Boolean);
   const avgRating=myScores.length?myScores.reduce((a,b)=>a+b,0)/myScores.length:null;
