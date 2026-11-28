@@ -3279,7 +3279,7 @@ html:has(#tbrDlg[open]){overflow:hidden}
       <div class="shelf-main-title">Mi mundo sapphic</div>
     </div>
 
-    <div class="section-tabs" role="tablist" aria-label="Mi mundo sapphic">
+    <div class="pp-tabs" role="tablist" aria-label="Mi mundo sapphic">
       <button type="button" class="section-tab active-thais" id="mundoTabMapa" role="tab" aria-selected="true" aria-controls="wsBlock" onclick="setMundoTab('mapa')">Mapa</button>
       <button type="button" class="section-tab" id="mundoTabPasaporte" role="tab" aria-selected="false" aria-controls="ppBlock" onclick="setMundoTab('pasaporte')">Pasaporte</button>
     </div>
@@ -14104,7 +14104,7 @@ function ppDraw(){
   const host=document.getElementById('ppBody'),S=_ppState; if(!host||!S) return;
   const codes=Object.keys(S.tab.continentes),cnt={}; codes.forEach(c=>cnt[c]=0);
   S.list.forEach(p=>{ const c=ppContOf(S,p.iso); if(c) cnt[c]++; });
-  const nav=`<nav class="pp-pages section-tabs" aria-label="Páginas del pasaporte">`+
+  const nav=`<nav class="pp-pages pp-tabs" aria-label="Páginas del pasaporte">`+
     `<button type="button" class="section-tab${_ppPage==='portada'?' active-thais':''}"${_ppPage==='portada'?' aria-current="page"':''} onclick="ppSetPage('portada')">Portada</button>`+
     codes.map(c=>`<button type="button" class="section-tab${_ppPage===c?' active-thais':''}"${_ppPage===c?' aria-current="page"':''} onclick="ppSetPage('${c}')">${escHtml(S.tab.continentes[c].nombre)} <span class="tab-count">${cnt[c]}</span></button>`).join('')+`</nav>`;
   host.innerHTML=nav+(_ppPage==='portada'?ppCoverHtml(S,codes):ppContinentHtml(S,_ppPage));

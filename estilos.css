@@ -5778,6 +5778,8 @@ body.theme-halloween .hv-hero{--hv-flora:var(--accent)}
 .pp-badge{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.22))}
 .pp-badge.is-locked{filter:none;opacity:.85}
 
+/* Fila de pestañas del Mundo y del Pasaporte. No usa .section-tabs porque index.html lo oculta con !important (selector del catálogo). */
+.pp-tabs{display:flex;gap:.4rem;margin-bottom:.75rem;flex-wrap:wrap}
 /* ── Pasaporte sapphic: portada, medallas, páginas de continente, territorios y ficha del sello (antes inline en index.html) ── */
 /* Pasaporte sapphic · paso 2.2: páginas por continente (solo variables existentes; sirve a los tres temas) */
 #ppBody .pp-pages{margin:0 0 1.1rem}
