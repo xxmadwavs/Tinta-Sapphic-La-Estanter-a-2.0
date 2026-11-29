@@ -5284,6 +5284,9 @@ async function init(){
       viewUrlClear(false);
     }
   }
+  // WRAPPED · ?wrapped=AAAA abre el visor de ese año (vista previa y enlace directo; la ventana dic–ene llega en el paso 5)
+  const _wrParam=urlParams.get('wrapped');
+  if(_wrParam&&/^\d{4}$/.test(_wrParam)&&currentUser) openWrapped(parseInt(_wrParam,10));
   const debouncedLoadRatings=debounce(()=>{
     if(currentUser) loadMyRatings().then(()=>{applyFilters(false);if(activeBook)renderBookModal();checkSolicitudesNotif();});
     else{myRatings={};myReadingStatus={};myReadingReadAt={};myReadingLog={};applyFilters(false);}
@@ -13433,6 +13436,374 @@ function anFavoritesHTML(m){
   return anSection('favoritos','Mis favoritos',sub,`<ol class="an-podium">${pod}</ol>${rest?`<ol class="an-favlist">${rest}</ol>`:''}${more>0?`<p class="an-muted">Y ${more} ${more===1?'libro más':'libros más'} con valoración.</p>`:''}`);
 }
 
+/* ══════════════════════════════════════════════════════════════
+   WRAPPED · paso 1 — modelo de datos (sin DOM). Reutiliza anBuild / computeWorldDiscoveries / rc*.
+   · wrappedYearFor(now): año que toca mostrar (dic → año en curso, ene → año anterior, resto → null).
+   · wrappedBuild(year): Promise con el modelo. Cada bloque es null si no hay datos fiables:
+     el visor (paso 3) no pintará esa diapositiva. Mismas reglas de cobertura que «Mi año sapphic».
+   · Unidad: LIBRO ÚNICO, salvo months/streak (lecturas). Nunca se inventan datos.
+══════════════════════════════════════════════════════════════ */
+function wrappedYearFor(now){
+  const d=now||new Date(),mo=d.getMonth(),y=d.getFullYear();
+  return mo===11?y:(mo===0?y-1:null);
+}
+
+async function wrappedBuild(year){
+  const m=anBuild(year);
+  const w={year,empty:m.items.length===0,totals:null,pages:null,months:null,topAuthor:null,
+    trends:{},moments:null,favorites:null,spicy:null,countries:null};
+  if(w.empty) return w;
+  const wBook=u=>u&&u.book?{bookId:u.bookId,title:u.book.title||'',authors:wsToList(u.book.authors),cover:u.book.cover||null}:null;
+
+  // Totales
+  w.totals={books:m.summary.books,readings:m.summary.readings,authors:m.summary.authors,
+    rereads:m.items.filter(x=>x.entry.isReread===true).length};
+
+  // Páginas (si menos de la mitad de los libros tiene páginas conocidas, se oculta)
+  const withPages=m.books.filter(u=>anPagesOf(u.book)!=null);
+  if(withPages.length>0&&withPages.length*2>=m.books.length){
+    w.pages={total:withPages.reduce((a,u)=>a+anPagesOf(u.book),0),covered:withPages.length,of:m.books.length};
+  }
+
+  // Meses (lecturas) y racha de meses seguidos dentro del año
+  const counts=Array(13).fill(0);                       // 1..12 = mes · 0 = sin mes indicado
+  m.items.forEach(it=>{ counts[it.entry.month||0]++; });
+  const noMonth=counts[0];
+  if(noMonth*2<=m.items.length){
+    const mc=counts.slice(1),max=Math.max(...mc),withReads=mc.filter(c=>c>0).length;
+    const tops=mc.map((c,i)=>c===max&&c>0?i+1:0).filter(Boolean);
+    let streak=0,run=0;
+    mc.forEach(c=>{ run=c>0?run+1:0; if(run>streak) streak=run; });
+    w.months={counts:mc,noMonth,max,top:tops.length<withReads?tops:[],streak};   // top vacío = todos empatan
+  }
+
+  // Autora más leída (libros distintos; mínimo 2 para que sea un dato con sentido; empates juntos)
+  const au=new Map();
+  m.books.forEach(u=>{ if(!u.book) return; new Set(wsToList(u.book.authors).map(wsNorm)).forEach(k=>{
+    const names=wsToList(u.book.authors).filter(a=>wsNorm(a)===k);
+    const cur=au.get(k)||{name:names[0],n:0}; cur.n++; au.set(k,cur); }); });
+  const auList=[...au.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'es'));
+  if(auList.length&&auList[0].n>=2) w.topAuthor={n:auList[0].n,names:auList.filter(x=>x.n===auList[0].n).map(x=>x.name)};
+
+  // Tendencias: top 5 de géneros, tropos y dinámicas (mínimo AN_MIN_RANK libros con dato)
+  [['genres','genres'],['tropes','tropes'],['dinamicas','dinamicas']].forEach(([f,key])=>{
+    const cnt=new Map(); let withData=0;
+    m.books.forEach(u=>{ if(!u.book) return;
+      const set=new Set(wsToList(u.book[f]).map(x=>x.trim())); if(!set.size) return;
+      withData++; set.forEach(v=>cnt.set(v,(cnt.get(v)||0)+1)); });
+    if(withData<AN_MIN_RANK) return;
+    const arr=[...cnt.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'es'));
+    w.trends[key]={top:arr.slice(0,5),withData,of:m.books.length,tieFirst:arr.length>1&&arr[0][1]===arr[1][1]};
+  });
+
+  // Momentos: primera/última lectura (solo si el orden es seguro) y libro más largo/corto
+  const mo={first:null,last:null,longest:null,shortest:null};
+  if(m.items.length>=2){
+    const sp=m.items.map(it=>_rcSpan(it.entry));
+    const fi=sp.findIndex((s,i)=>sp.every((t,j)=>i===j||s[1]<t[0]));
+    const la=sp.findIndex((s,i)=>sp.every((t,j)=>i===j||s[0]>t[1]));
+    const uOf=it=>m.books.find(u=>u.bookId===it.entry.bookId);
+    if(fi>=0&&wBook(uOf(m.items[fi]))) mo.first={...wBook(uOf(m.items[fi])),date:m.items[fi].entry.formattedDate,isReread:m.items[fi].entry.isReread===true};
+    if(la>=0&&wBook(uOf(m.items[la]))) mo.last={...wBook(uOf(m.items[la])),date:m.items[la].entry.formattedDate,isReread:m.items[la].entry.isReread===true};
+  }
+  if(withPages.length>=2){
+    const pg=withPages.map(u=>anPagesOf(u.book)),mx=Math.max(...pg),mn=Math.min(...pg);
+    if(mx!==mn){
+      mo.longest={pages:mx,books:withPages.filter(u=>anPagesOf(u.book)===mx).map(wBook)};
+      mo.shortest={pages:mn,books:withPages.filter(u=>anPagesOf(u.book)===mn).map(wBook)};
+    }
+  }
+  if(mo.first||mo.last||mo.longest) w.moments=mo;
+
+  // Favoritos: valoración personal ACTUAL (no la de ese año); el empate nunca se parte
+  const rated=m.books.filter(u=>u.book&&Number(myRatings[u.book.id])>0).map(u=>({u,score:Number(myRatings[u.book.id])}));
+  if(rated.length){
+    rated.sort((a,b)=>b.score-a.score);
+    rated.forEach((r,i)=>{ r.rank=i>0&&r.score===rated[i-1].score?rated[i-1].rank:i+1; });
+    let n=Math.min(3,rated.length); while(n<rated.length&&rated[n].rank===rated[n-1].rank) n++;
+    w.favorites={ratedCount:rated.length,avg:rated.reduce((a,r)=>a+r.score,0)/rated.length,
+      top:rated.slice(0,n).map(r=>({...wBook(r.u),score:r.score,rank:r.rank}))};
+  }
+
+  // Spicy: mi voto o, si no voté, el del catálogo (misma regla que Mis estadísticas)
+  const sp=m.books.filter(u=>u.book).map(u=>({u,v:mySpicy[u.book.id]!=null?Number(mySpicy[u.book.id]):(typeof u.book.spicy==='number'?u.book.spicy:null)})).filter(x=>x.v!=null&&!isNaN(x.v));
+  if(sp.length){
+    const mxv=Math.max(...sp.map(x=>x.v)),mnv=Math.min(...sp.map(x=>x.v));
+    w.spicy={avg:sp.reduce((a,x)=>a+x.v,0)/sp.length,withData:sp.length,of:m.books.length,
+      hottest:mxv!==mnv&&mxv>0?{value:mxv,books:sp.filter(x=>x.v===mxv).map(x=>wBook(x.u))}:null};
+  }
+
+  // Países del año (origen de autoras y ambientación) y cuáles son nuevos respecto al historial
+  try{
+    await wsLoadMap();
+    const cur=computeWorldDiscoveries(year),min=wsYearBounds().min,can=min!=null&&min<year;
+    const before={}; WS_MAPS.forEach(mp=>{ before[mp.key]=new Set(); });
+    if(can) for(let y=min;y<year;y++){ const r=computeWorldDiscoveries(y); WS_MAPS.forEach(mp=>r[mp.key].countries.forEach((_,iso)=>before[mp.key].add(iso))); }
+    const c={canCompare:can};
+    WS_MAPS.forEach(mp=>{
+      const r=cur[mp.key];
+      const list=[...r.countries.entries()].map(([iso,n])=>({iso,n,name:(_wsIsoToName&&_wsIsoToName.get(iso))||iso,fresh:can&&!before[mp.key].has(iso)}))
+        .sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'es'));
+      c[mp.key]=list.length?{list,located:r.located,total:r.located+r.unlocated,newCount:list.filter(x=>x.fresh).length}:null;
+    });
+    if(c.origen||c.cultura) w.countries=c;
+  }catch(e){ w.countries=null; w.countriesError=true; }   // sin mapa no hay países; el resto del modelo sigue siendo válido
+
+  // Continentes del año (por países de ambientación, igual que el pasaporte)
+  w.continents=null;
+  if(w.countries&&w.countries.cultura){
+    try{
+      const T=await ppLoadTable(),by=new Map();
+      w.countries.cultura.list.forEach(p=>{
+        const e=T.byIso.get(p.iso),code=e&&T.continentes[e.continente]?e.continente:null; if(!code) return;
+        const c=by.get(code)||{code,name:T.continentes[code].nombre,n:0,fresh:0}; c.n++; if(p.fresh) c.fresh++; by.set(code,c);
+      });
+      if(by.size) w.continents=[...by.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'es'));
+    }catch(e){ /* sin tabla de países no hay continentes; el resto sigue válido */ }
+  }
+  return w;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   WRAPPED · paso 2 — reglas de diapositivas (sin DOM). wrappedSlides(w) → lista ordenada de diapositivas.
+   Cada diapositiva solo existe si hay datos fiables; el visor (paso 3) la pinta tal cual, sin lógica propia.
+   Forma: {id, eyebrow, big, bigLabel, lines[], chips[], bars[], books[], tone}
+     · big/bigLabel: la cifra o nombre protagonista · lines: frases de apoyo · chips: etiquetas (países, continentes)
+     · bars: [{label,n}] para gráficos simples · books: [{bookId,title,authors,cover,role,note}] · tone: 0-3 (rotación de color)
+   Reglas de omisión: ver el comentario de cada bloque.
+══════════════════════════════════════════════════════════════ */
+function wrappedSlides(w){
+  if(!w||w.empty) return [];
+  const S=[],pl=(n,s,p)=>n===1?s:p;
+  const add=o=>{ S.push({eyebrow:'',big:'',bigLabel:'',lines:[],chips:[],bars:[],books:[],...o,tone:S.length%4}); };
+  const cap=(list,n)=>list.length>n?[...list.slice(0,n),`y ${list.length-n} más`]:list;
+  const bookRef=(b,extra)=>({bookId:b.bookId,title:b.title,authors:b.authors,cover:b.cover,...extra});
+
+  // 1 · Portada (siempre)
+  add({id:'intro',eyebrow:'Tu año sapphic',big:String(w.year),lines:['Un repaso a lo que has leído']});
+
+  // 2 · Libros (siempre): lecturas y relecturas solo si aportan; autoras solo si hay
+  const t=w.totals,l2=[];
+  if(t.readings>t.books) l2.push(`${t.readings} ${pl(t.readings,'lectura','lecturas')}${t.rereads?`, con ${t.rereads} ${pl(t.rereads,'relectura','relecturas')}`:''}`);
+  else if(t.rereads) l2.push(`incluye ${t.rereads} ${pl(t.rereads,'relectura','relecturas')}`);   // relectura de un libro de otro año: lecturas = libros
+  if(t.authors>0) l2.push(`de ${t.authors} ${pl(t.authors,'autora distinta','autoras distintas')}`);
+  add({id:'books',eyebrow:'Este año has terminado',big:anNum(t.books),bigLabel:pl(t.books,'libro','libros'),lines:l2});
+
+  // 3 · Páginas: solo si el modelo las trae (cobertura ≥ 1/2); si faltan páginas en algunos libros, se avisa
+  if(w.pages){
+    const avg=Math.round(w.pages.total/w.pages.covered),l=w.pages.covered>1?[`${anNum(avg)} páginas de media por libro`]:[];   // con un solo libro la media repetiría el dato
+    if(w.pages.covered<w.pages.of) l.push(`según los ${w.pages.covered} libros con páginas conocidas`);
+    add({id:'pages',eyebrow:'Eso son',big:anNum(w.pages.total),bigLabel:'páginas',lines:l});
+  }
+
+  // 4 · Mes más lector: solo si hay mes indicado en la mayoría y no empatan todos los meses
+  if(w.months&&w.months.top.length){
+    const names=w.months.top.map(i=>_MESES_ES[i-1]);
+    add({id:'month',eyebrow:names.length>1?'Tus meses más lectores':'Tu mes más lector',big:anCap(anJoin(names)),
+      lines:[`${w.months.max} ${pl(w.months.max,'lectura','lecturas')}${names.length>1?' cada uno':''}`],
+      bars:w.months.counts.map((n,i)=>({label:anCap(_MESES_ES[i].slice(0,3)),n,top:w.months.top.includes(i+1)}))});
+  }
+  // 5 · Racha: solo si son 2 o más meses seguidos
+  if(w.months&&w.months.streak>=2){
+    add({id:'streak',eyebrow:'Tu racha',big:`${w.months.streak} meses`,bigLabel:'seguidos',lines:['con al menos una lectura cada mes']});
+  }
+
+  // 6 · Autora más leída (el modelo ya exige ≥2 libros); empates juntos, máximo 3 nombres
+  if(w.topAuthor){
+    const names=w.topAuthor.names,many=names.length>1;
+    add({id:'author',eyebrow:many?'Tus autoras más leídas':'Tu autora más leída',big:anJoin(cap(names,3)),
+      lines:[`${w.topAuthor.n} libros${many?' cada una':''}`]});
+  }
+
+  // 7 · Géneros, tropos y dinámicas: top 5 con barras; si hay empate en el primer puesto no se destaca ninguno
+  [['genres','Tu género del año','Tus géneros del año'],['tropes','Tu tropo del año','Tus tropos del año'],['dinamicas','Tu dinámica del año','Tus dinámicas del año']].forEach(([k,one,many])=>{
+    const tr=w.trends[k]; if(!tr) return;
+    add({id:'trend-'+k,eyebrow:tr.tieFirst?many:one,big:tr.tieFirst?'':tr.top[0][0],
+      lines:[`${tr.withData} de ${tr.of} libros con dato`],bars:tr.top.map(([label,n])=>({label,n}))});
+  });
+
+  // 8 · Países (ambientación y origen de autoras): solo si hay al menos uno localizado; «nuevos» solo si hay historial previo
+  if(w.countries){
+    [['cultura','Tus historias te han llevado a'],['origen','Tus autoras vienen de']].forEach(([k,eyebrow])=>{
+      const c=w.countries[k]; if(!c) return;
+      const l=[]; if(w.countries.canCompare) l.push(c.newCount?`${c.newCount} ${pl(c.newCount,'nuevo','nuevos')} en tu historial`:'ninguno nuevo en tu historial');
+      if(c.located<c.total) l.push(`${c.located} de ${c.total} lecturas con país localizado`);
+      add({id:'countries-'+k,eyebrow,big:String(c.list.length),bigLabel:pl(c.list.length,'país','países'),lines:l,
+        chips:cap(c.list.map(x=>x.name),12)});
+    });
+  }
+  // 9 · Continentes: solo si son 2 o más
+  if(w.continents&&w.continents.length>=2){
+    add({id:'continents',eyebrow:'Has dado la vuelta por',big:String(w.continents.length),bigLabel:'continentes',
+      chips:w.continents.map(c=>`${c.name} · ${c.n}`)});
+  }
+
+  // 10 · Principio y fin del año: solo con primera/última seguras; una sola si la otra no lo es
+  if(w.moments&&(w.moments.first||w.moments.last)){
+    const bks=[];
+    if(w.moments.first) bks.push(bookRef(w.moments.first,{role:'Empezaste con',note:w.moments.first.date}));
+    if(w.moments.last) bks.push(bookRef(w.moments.last,{role:'Terminaste con',note:w.moments.last.date}));
+    add({id:'bookends',eyebrow:'Tu año, de principio a fin',books:bks});
+  }
+  // 11 · Más largo y más corto: solo si el modelo los trae (≥2 libros con páginas y distintos); empates: hasta 3 libros
+  if(w.moments&&w.moments.longest){
+    const lg=w.moments.longest,sh=w.moments.shortest;
+    add({id:'length',eyebrow:'De extremo a extremo',books:[
+      ...lg.books.slice(0,3).map(b=>bookRef(b,{role:'El más largo',note:`${anNum(lg.pages)} páginas`})),
+      ...sh.books.slice(0,3).map(b=>bookRef(b,{role:'El más corto',note:`${anNum(sh.pages)} páginas`}))]});
+  }
+
+  // 12 · Favoritos: valoración personal actual; el empate no se parte (el modelo ya lo respeta); muestra hasta 5
+  if(w.favorites){
+    const f=w.favorites,top=f.top,tied=top.filter(x=>x.rank===1);
+    add({id:'favorites',eyebrow:tied.length>1?'Tus favoritos del año (empatados)':'Tu favorito del año',
+      lines:[`Valoración media: ${fmtAvg(f.avg)} ★ en ${f.ratedCount} ${pl(f.ratedCount,'libro valorado','libros valorados')}`],
+      books:top.slice(0,5).map(b=>bookRef(b,{role:`${b.rank}.º`,note:`${anNum(b.score)}/5`}))});
+  }
+
+  // 13 · Spicy: media; y el más spicy solo si hay uno por encima del resto
+  if(w.spicy){
+    const sp=w.spicy,l=[];
+    if(sp.withData<sp.of) l.push(`${sp.withData} de ${sp.of} libros con dato`);
+    add({id:'spicy',eyebrow:'Tu spicy medio',big:sp.avg.toFixed(1).replace('.',','),bigLabel:SPICY_ICONS[Math.min(5,Math.max(0,Math.round(sp.avg)))],lines:l,
+      books:sp.hottest?sp.hottest.books.slice(0,3).map(b=>bookRef(b,{role:'El más spicy',note:SPICY_ICONS[Math.min(5,Math.round(sp.hottest.value))]})):[]});
+  }
+
+  // 14 · Cierre (siempre)
+  add({id:'outro',eyebrow:'Eso fue tu '+w.year,big:'Gracias por leer',lines:['Mira tu año completo cuando quieras']});
+  return S;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   WRAPPED · paso 3 — visor de historias a pantalla completa. Solo pinta lo que wrappedSlides() entrega.
+   · Abrir: openWrapped(año) o ?wrapped=AAAA. Navegación manual (sin temporizador): toque en la mitad izquierda/derecha,
+     botones ‹ ›, flechas, Inicio/Fin, deslizar. Esc o ✕ cierran; el botón «atrás» del navegador también (entrada de historial propia).
+   · Accesible: diálogo modal, foco atrapado y devuelto al cerrar, anuncio de cada diapositiva, sin animación con prefers-reduced-motion.
+══════════════════════════════════════════════════════════════ */
+let _wr=null;   // estado mientras el visor está abierto (o preparándose): {year,slides,i,opener,pushed,scrollY,prevOverflow,open}
+const WR_FOCUSABLE='button:not([disabled]):not([aria-disabled="true"]),a[href]';
+const wrEsc=s=>escHtml(String(s==null?'':s));
+
+function wrCover(b){
+  const ini=b.title?(/[\p{L}\p{N}]/u.exec(b.title)||[''])[0].toUpperCase():'';
+  return `<span class="wr-cv" aria-hidden="true"><span class="wr-cv-i">${wrEsc(ini)}</span>${b.cover?`<img src="${wrEsc(b.cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span>`;
+}
+function wrSlideHTML(s){
+  let h='';
+  if(s.eyebrow) h+=`<p class="wr-eyebrow">${wrEsc(s.eyebrow)}</p>`;
+  if(s.big) h+=`<p class="wr-big${/^[\d.,\s]+$/.test(s.big)?'':' is-text'}">${wrEsc(s.big)}</p>`;
+  if(s.bigLabel) h+=`<p class="wr-biglabel">${wrEsc(s.bigLabel)}</p>`;
+  s.lines.forEach(l=>{ h+=`<p class="wr-line">${wrEsc(l)}</p>`; });
+  if(s.bars.length){
+    const mx=Math.max(...s.bars.map(b=>b.n),1);
+    if(s.id==='month'){
+      h+=`<div class="wr-cols" role="img" aria-label="${wrEsc('Lecturas por mes: '+s.bars.map(b=>b.label+' '+b.n).join(', '))}">`+
+        s.bars.map(b=>`<div class="wr-col${b.top?' is-top':''}" aria-hidden="true"><span class="wr-col-n">${b.n||''}</span><span class="wr-col-track"><span class="wr-col-bar" style="height:${b.n?Math.max(6,b.n/mx*100):0}%"></span></span><span class="wr-col-l">${wrEsc(b.label)}</span></div>`).join('')+`</div>`;
+    }else{
+      h+=`<ol class="wr-rows">`+s.bars.map(b=>`<li class="wr-row"><span class="wr-row-l">${wrEsc(b.label)}</span><span class="wr-row-t" aria-hidden="true"><span class="wr-row-f" style="width:${Math.max(6,b.n/mx*100)}%"></span></span><span class="wr-row-n">${b.n}</span></li>`).join('')+`</ol>`;
+    }
+  }
+  if(s.chips.length) h+=`<ul class="wr-chips">`+s.chips.map(c=>`<li class="wr-chip">${wrEsc(c)}</li>`).join('')+`</ul>`;
+  if(s.books.length){                                       // libros agrupados por rótulo: los empatados comparten un único «El más largo», «1.º»…
+    const groups=[];
+    s.books.forEach(b=>{ const g=groups[groups.length-1],r=b.role||''; if(g&&g.role===r) g.items.push(b); else groups.push({role:r,items:[b]}); });
+    h+=`<div class="wr-groups">`+groups.map(g=>`<div class="wr-group">${g.role?`<span class="wr-book-role">${wrEsc(g.role)}</span>`:''}<ul class="wr-books">`+g.items.map(b=>`<li class="wr-book">${wrCover(b)}<span class="wr-book-t">${wrEsc(b.title)}</span>${b.authors&&b.authors.length?`<span class="wr-book-a">${wrEsc(b.authors.join(', '))}</span>`:''}${b.note?`<span class="wr-book-n">${wrEsc(b.note)}</span>`:''}</li>`).join('')+`</ul></div>`).join('')+`</div>`;
+  }
+  if(s.id==='outro') h+=`<div class="wr-ctas"><button type="button" class="wr-cta" onclick="wrOpenAnio()">Ver mi año completo</button><button type="button" class="wr-cta wr-cta-ghost" onclick="closeWrapped()">Cerrar</button></div>`;
+  return h;
+}
+function wrEnsureDom(){
+  let el=document.getElementById('wrapped'); if(el) return el;
+  el=document.createElement('div'); el.id='wrapped'; el.hidden=true;
+  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
+  el.innerHTML=`<div class="wr-top"><div class="wr-prog" aria-hidden="true"></div><button type="button" class="wr-x" aria-label="Cerrar">✕</button></div>
+    <div class="wr-stage" id="wrStage"></div>
+    <nav class="wr-nav" aria-label="Navegación de diapositivas"><button type="button" class="wr-nb wr-prev" aria-label="Diapositiva anterior">‹</button><span class="wr-pos" aria-hidden="true"></span><button type="button" class="wr-nb wr-next" aria-label="Diapositiva siguiente">›</button></nav>
+    <p class="wr-sr" id="wrLive" aria-live="polite"></p>`;
+  document.body.appendChild(el);
+  el.querySelector('.wr-x').addEventListener('click',()=>closeWrapped());
+  el.querySelector('.wr-prev').addEventListener('click',()=>wrGo(-1));
+  el.querySelector('.wr-next').addEventListener('click',()=>wrGo(1));
+  const st=el.querySelector('.wr-stage');
+  st.addEventListener('click',ev=>{                          // mitad izquierda = atrás, resto = adelante (se ignoran botones y selección de texto)
+    if(!_wr||ev.target.closest('button,a')||String(window.getSelection&&window.getSelection()).length) return;
+    const r=st.getBoundingClientRect(); wrGo(ev.clientX-r.left<r.width*0.35?-1:1);
+  });
+  let sx=0,sy=0;
+  st.addEventListener('touchstart',ev=>{ const t=ev.changedTouches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
+  st.addEventListener('touchend',ev=>{ const t=ev.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; if(Math.abs(dx)>50&&Math.abs(dy)<40) wrGo(dx<0?1:-1); },{passive:true});
+  return el;
+}
+function wrRender(){
+  if(!_wr) return;
+  const el=document.getElementById('wrapped'),s=_wr.slides[_wr.i],n=_wr.slides.length;
+  el.className=`wr-t${s.tone}`;
+  const st=el.querySelector('.wr-stage');
+  st.innerHTML=`<section class="wr-slide wr-id-${wrEsc(s.id)}">${wrSlideHTML(s)}</section>`;
+  st.scrollTop=0;
+  el.querySelector('.wr-prog').innerHTML=_wr.slides.map((_,k)=>`<span class="${k<_wr.i?'is-done':(k===_wr.i?'is-cur':'')}"></span>`).join('');
+  el.querySelector('.wr-pos').textContent=`${_wr.i+1} / ${n}`;
+  el.querySelector('.wr-prev').setAttribute('aria-disabled',_wr.i===0?'true':'false');
+  el.querySelector('.wr-next').setAttribute('aria-disabled',_wr.i===n-1?'true':'false');
+  document.getElementById('wrLive').textContent=`Diapositiva ${_wr.i+1} de ${n}: ${[s.eyebrow,s.big,s.bigLabel,...s.lines].filter(Boolean).join('. ')}`;
+  // si el botón enfocado acaba de quedar inactivo (primera/última), el foco pasa al que sí funciona o al cierre
+  const ae=document.activeElement; if(ae&&ae.getAttribute&&ae.getAttribute('aria-disabled')==='true'){ (el.querySelector('.wr-cta')||el.querySelector('.wr-x')).focus(); }
+}
+function wrGo(d){
+  if(!_wr||!_wr.open) return;
+  const j=Math.max(0,Math.min(_wr.slides.length-1,_wr.i+d)); if(j===_wr.i) return;
+  _wr.i=j; wrRender();
+}
+function wrKey(ev){
+  if(!_wr||!_wr.open) return;
+  const el=document.getElementById('wrapped'),k=ev.key;
+  if(k==='Escape'){ ev.preventDefault(); ev.stopPropagation(); closeWrapped(); return; }
+  if(k==='Tab'){                                            // foco atrapado dentro del visor
+    const f=[...el.querySelectorAll(WR_FOCUSABLE)]; if(!f.length) return;
+    const a=document.activeElement,first=f[0],last=f[f.length-1];
+    if(!el.contains(a)){ ev.preventDefault(); first.focus(); }
+    else if(ev.shiftKey&&a===first){ ev.preventDefault(); last.focus(); }
+    else if(!ev.shiftKey&&a===last){ ev.preventDefault(); first.focus(); }
+    return;
+  }
+  const onBtn=ev.target&&ev.target.closest&&ev.target.closest('button,a');
+  if(k==='ArrowRight'||(k===' '&&!onBtn)){ ev.preventDefault(); ev.stopPropagation(); wrGo(1); }
+  else if(k==='ArrowLeft'){ ev.preventDefault(); ev.stopPropagation(); wrGo(-1); }
+  else if(k==='Home'){ ev.preventDefault(); wrGo(-_wr.i); }
+  else if(k==='End'){ ev.preventDefault(); wrGo(_wr.slides.length); }
+}
+async function openWrapped(year){
+  if(!currentUser){ openAuthModal(); return; }
+  if(_wr) return;                                           // ya abierto o preparándose (evita doble clic)
+  const y=Number.isInteger(year)?year:(wrappedYearFor()||new Date().getFullYear());
+  _wr={year:y,open:false};
+  let slides=[];
+  try{ slides=wrappedSlides(await wrappedBuild(y)); }
+  catch(e){ _wr=null; showToast('No se ha podido preparar tu resumen ahora mismo.','error'); return; }
+  if(!slides.length){ _wr=null; showToast(`Todavía no tienes lecturas terminadas en ${y}.`,'error'); return; }
+  const el=wrEnsureDom();
+  Object.assign(_wr,{slides,i:0,open:true,opener:document.activeElement,scrollY:window.scrollY,prevOverflow:document.body.style.overflow,pushed:false});
+  try{ history.pushState({...(history.state||{}),wrapped:true},'',location.href); _wr.pushed=true; }catch(e){}   // «atrás» cierra el visor
+  el.setAttribute('aria-label',`Tu año sapphic ${y}`);
+  el.hidden=false; document.body.style.overflow='hidden';
+  document.addEventListener('keydown',wrKey,true);
+  wrRender();
+  el.querySelector('.wr-next').focus({preventScroll:true});
+}
+function closeWrapped(fromPop,after){
+  if(!_wr||!_wr.open){ return; }
+  const w=_wr; _wr=null;
+  document.removeEventListener('keydown',wrKey,true);
+  const el=document.getElementById('wrapped'); if(el) el.hidden=true;
+  document.body.style.overflow=w.prevOverflow||'';
+  if(w.opener&&w.opener.focus&&document.contains(w.opener)) try{ w.opener.focus({preventScroll:true}); }catch(e){}
+  const restore=()=>{ try{ window.scrollTo({top:w.scrollY,behavior:'instant'}); }catch(e){} if(after) after(); };
+  if(!fromPop&&w.pushed){ window.addEventListener('popstate',()=>setTimeout(restore,0),{once:true}); history.back(); }   // el popstate global ya habrá restaurado la vista
+  else restore();
+}
+function wrOpenAnio(){ const y=_wr&&_wr.year; closeWrapped(false,()=>{ if(y!=null) anYear=y; openAnioModal(); }); }
+window.addEventListener('popstate',()=>{ if(_wr&&_wr.open) closeWrapped(true); });   // «atrás» con el visor abierto: se cierra (la entrada ya se retiró)
+
 function anRender(){
   const run=++_anRun,m=anBuild(anYear);
   const title=document.getElementById('anTitle'),lead=document.getElementById('anLead'),empty=document.getElementById('anEmpty');
@@ -17924,6 +18295,76 @@ html body #bookPage .bp-prot-card .tag{min-height:0;padding-top:3px;padding-bott
 html body #bookPage .bp-prot-card .tag-adder-select,
 html body #bookPage .bp-prot-card .bp-tag-adder,
 html body #bookPage .bp-prot-card .bp-add-btn{-webkit-appearance:none;appearance:none;background-image:none;min-height:32px!important;height:32px;width:auto;max-width:92px;padding:0 12px;font-size:12px;line-height:1;text-align:center;text-align-last:center}
+</style>
+<style id="wrapped-viewer">
+/* WRAPPED · visor de historias (paso 3). Paleta propia e inmersiva (borgoña, rosa, ciruela, dorado); temas estacionales en el paso 6. */
+#wrapped{position:fixed;inset:0;z-index:3000;color:#FFF4EE;font-family:var(--font-body);overscroll-behavior:contain;background:#2A1220;display:block;-webkit-tap-highlight-color:transparent}
+#wrapped[hidden]{display:none}
+#wrapped.wr-t0{background:linear-gradient(160deg,#5A1F38 0%,#2A1220 100%)}
+#wrapped.wr-t1{background:linear-gradient(160deg,#A83E5B 0%,#5A1F38 100%)}
+#wrapped.wr-t2{background:linear-gradient(160deg,#4F3F70 0%,#241830 100%)}
+#wrapped.wr-t3{background:linear-gradient(160deg,#7A5A2C 0%,#33200F 100%)}
+#wrapped .wr-top{position:absolute;top:0;left:0;right:0;z-index:2;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;align-items:center;gap:12px}
+#wrapped .wr-prog{flex:1;display:flex;gap:4px}
+#wrapped .wr-prog span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+#wrapped .wr-prog span.is-done,#wrapped .wr-prog span.is-cur{background:#F0D9A4}
+#wrapped .wr-prog span.is-cur{box-shadow:0 0 0 1px rgba(240,217,164,.35)}
+#wrapped .wr-x,#wrapped .wr-nb{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#FFF4EE;cursor:pointer;font:inherit;border-radius:50%;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
+#wrapped .wr-x:hover,#wrapped .wr-nb:hover{background:rgba(255,255,255,.22)}
+#wrapped .wr-x:focus-visible,#wrapped .wr-nb:focus-visible,#wrapped .wr-cta:focus-visible{outline:3px solid #F0D9A4;outline-offset:2px}
+#wrapped .wr-nb[aria-disabled="true"]{opacity:.3;cursor:default}
+#wrapped .wr-nav{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:18px;padding:0 16px calc(14px + env(safe-area-inset-bottom,0px))}
+#wrapped .wr-pos{min-width:64px;text-align:center;font-size:13px;letter-spacing:.06em;color:rgba(255,244,238,.82)}
+#wrapped .wr-stage{position:absolute;inset:0;overflow-y:auto;display:flex;padding:calc(64px + env(safe-area-inset-top,0px)) 22px calc(72px + env(safe-area-inset-bottom,0px));cursor:pointer}
+#wrapped .wr-slide{margin:auto;width:100%;max-width:560px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+#wrapped .wr-eyebrow{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#F0D9A4;font-weight:600}
+#wrapped .wr-big{font-family:var(--font-display);font-weight:600;font-size:clamp(4.2rem,24vw,8.5rem);line-height:.95;letter-spacing:-.01em}
+#wrapped .wr-big.is-text{font-size:clamp(2.2rem,10.5vw,4rem);line-height:1.05;overflow-wrap:anywhere}
+#wrapped .wr-biglabel{font-family:var(--font-display);font-size:clamp(1.5rem,6vw,2.2rem);font-style:italic;color:#FFF4EE}
+#wrapped .wr-line{font-size:clamp(1rem,3.6vw,1.2rem);line-height:1.45;color:rgba(255,244,238,.9);max-width:34ch}
+#wrapped .wr-id-intro .wr-big{font-size:clamp(5rem,30vw,10rem)}
+#wrapped .wr-id-outro .wr-big{font-size:clamp(2.4rem,11vw,4.2rem);line-height:1.05}
+#wrapped .wr-rows{list-style:none;width:100%;display:flex;flex-direction:column;gap:10px;margin-top:10px;text-align:left}
+#wrapped .wr-row{display:grid;grid-template-columns:minmax(0,11em) 1fr 2em;align-items:center;gap:10px;font-size:15px}
+#wrapped .wr-row-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wrapped .wr-row-t{height:10px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden}
+#wrapped .wr-row-f{display:block;height:100%;border-radius:5px;background:#F0D9A4;transform-origin:left}
+#wrapped .wr-row-n{text-align:right;font-variant-numeric:tabular-nums;color:#F0D9A4;font-weight:600}
+#wrapped .wr-cols{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;width:100%;margin-top:14px;align-items:end}
+#wrapped .wr-col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+#wrapped .wr-col-n{font-size:12px;height:1.2em;color:rgba(255,244,238,.85);font-variant-numeric:tabular-nums}
+#wrapped .wr-col-track{height:120px;width:100%;display:flex;align-items:flex-end}
+#wrapped .wr-col-bar{display:block;width:100%;border-radius:4px 4px 0 0;background:rgba(255,255,255,.4);transform-origin:bottom}
+#wrapped .wr-col.is-top .wr-col-bar{background:#F0D9A4}
+#wrapped .wr-col.is-top .wr-col-n{color:#F0D9A4;font-weight:700}
+#wrapped .wr-col-l{font-size:11px;color:rgba(255,244,238,.85)}
+#wrapped .wr-chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+#wrapped .wr-chip{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:14px}
+#wrapped .wr-groups{display:flex;flex-wrap:wrap;justify-content:center;gap:20px 26px;margin-top:10px}
+#wrapped .wr-group{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%}
+#wrapped .wr-books{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:14px 12px}
+#wrapped .wr-book{width:104px;display:flex;flex-direction:column;align-items:center;gap:4px}
+#wrapped .wr-book-role{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#F0D9A4;font-weight:600}
+#wrapped .wr-cv{position:relative;display:block;width:88px;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#wrapped .wr-cv-i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:2.2rem}
+#wrapped .wr-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#wrapped .wr-book-t{font-size:13px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#wrapped .wr-book-a,#wrapped .wr-book-n{font-size:12px;color:rgba(255,244,238,.85);line-height:1.25}
+#wrapped .wr-ctas{display:flex;flex-direction:column;gap:10px;margin-top:18px;width:min(100%,280px)}
+#wrapped .wr-cta{appearance:none;border:0;border-radius:999px;padding:13px 22px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;background:#F0D9A4;color:#3A1A26}
+#wrapped .wr-cta-ghost{background:transparent;color:#FFF4EE;border:1px solid rgba(255,255,255,.5)}
+#wrapped .wr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(min-width:700px){#wrapped .wr-top{padding-left:calc(50% - 280px);padding-right:calc(50% - 280px)}}
+@media(prefers-reduced-motion:no-preference){
+  #wrapped .wr-slide>*{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}
+  #wrapped .wr-slide>*:nth-child(2){animation-delay:.08s}#wrapped .wr-slide>*:nth-child(3){animation-delay:.16s}
+  #wrapped .wr-slide>*:nth-child(n+4){animation-delay:.24s}
+  #wrapped .wr-row-f{animation:wrGrowX .8s .3s cubic-bezier(.2,.7,.2,1) both}
+  #wrapped .wr-col-bar{animation:wrGrowY .8s .3s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes wrIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes wrGrowX{from{transform:scaleX(0)}to{transform:none}}
+  @keyframes wrGrowY{from{transform:scaleY(0)}to{transform:none}}
+}
 </style>
 </body>
 </html>
