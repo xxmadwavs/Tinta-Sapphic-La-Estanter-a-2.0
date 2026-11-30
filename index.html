@@ -6580,7 +6580,7 @@ async function renderBookLocations(book){
         const d=Math.hypot((country.cx-cx)*.72,country.cy-cy);
         if(d<bestD){bestD=d;best=cl;}
       });
-      if(best&&bestD<230) best.items.push(country); else clusters.push({items:[country]});
+      if(best&&bestD<150) best.items.push(country); else clusters.push({items:[country]});
     });
     const hostWidth=Math.max(280,host.getBoundingClientRect().width||700);
     const isMobile=window.matchMedia('(max-width:639px)').matches;
