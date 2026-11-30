@@ -13459,6 +13459,9 @@ async function wrappedBuild(year){
   w.totals={books:m.summary.books,readings:m.summary.readings,authors:m.summary.authors,
     rereads:m.items.filter(x=>x.entry.isReread===true).length};
 
+  // Portadas de los libros del año (mosaicos y fondos del visor): libros únicos con portada, máximo 36
+  w.covers=m.books.filter(u=>u.book&&u.book.cover).slice(0,36).map(wBook);
+
   // Páginas (si menos de la mitad de los libros tiene páginas conocidas, se oculta)
   const withPages=m.books.filter(u=>anPagesOf(u.book)!=null);
   if(withPages.length>0&&withPages.length*2>=m.books.length){
@@ -13474,16 +13477,23 @@ async function wrappedBuild(year){
     const tops=mc.map((c,i)=>c===max&&c>0?i+1:0).filter(Boolean);
     let streak=0,run=0;
     mc.forEach(c=>{ run=c>0?run+1:0; if(run>streak) streak=run; });
-    w.months={counts:mc,noMonth,max,top:tops.length<withReads?tops:[],streak};   // top vacío = todos empatan
+    const topM=tops.length<withReads?tops:[];                                   // top vacío = todos empatan
+    const seenB=new Set(),topBooks=topM.length===1?m.items.filter(it=>it.entry.month===topM[0]).map(it=>m.books.find(u=>u.bookId===it.entry.bookId))
+      .filter(u=>u&&u.book&&u.book.cover&&!seenB.has(u.bookId)&&seenB.add(u.bookId)).slice(0,3).map(wBook):[];   // portadas del mes récord (si es uno solo)
+    w.months={counts:mc,noMonth,max,top:topM,streak,topBooks};
   }
 
   // Autora más leída (libros distintos; mínimo 2 para que sea un dato con sentido; empates juntos)
   const au=new Map();
   m.books.forEach(u=>{ if(!u.book) return; new Set(wsToList(u.book.authors).map(wsNorm)).forEach(k=>{
     const names=wsToList(u.book.authors).filter(a=>wsNorm(a)===k);
-    const cur=au.get(k)||{name:names[0],n:0}; cur.n++; au.set(k,cur); }); });
+    const cur=au.get(k)||{name:names[0],n:0,k}; cur.n++; au.set(k,cur); }); });
   const auList=[...au.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'es'));
-  if(auList.length&&auList[0].n>=2) w.topAuthor={n:auList[0].n,names:auList.filter(x=>x.n===auList[0].n).map(x=>x.name)};
+  if(auList.length&&auList[0].n>=2){
+    const tied=auList.filter(x=>x.n===auList[0].n);
+    w.topAuthor={n:auList[0].n,names:tied.map(x=>x.name),   // books: portadas de sus libros del año (solo si la autora es una)
+      books:tied.length===1?m.books.filter(u=>u.book&&u.book.cover&&wsToList(u.book.authors).some(a=>wsNorm(a)===tied[0].k)).slice(0,4).map(wBook):[]};
+  }
 
   // Tendencias: top 5 de géneros, tropos y dinámicas (mínimo AN_MIN_RANK libros con dato)
   [['genres','genres'],['tropes','tropes'],['dinamicas','dinamicas']].forEach(([f,key])=>{
@@ -13522,6 +13532,7 @@ async function wrappedBuild(year){
     rated.forEach((r,i)=>{ r.rank=i>0&&r.score===rated[i-1].score?rated[i-1].rank:i+1; });
     let n=Math.min(3,rated.length); while(n<rated.length&&rated[n].rank===rated[n-1].rank) n++;
     w.favorites={ratedCount:rated.length,avg:rated.reduce((a,r)=>a+r.score,0)/rated.length,
+      topScore:rated[0].score,topCount:rated.filter(r=>r.rank===1).length,   // cuántos comparten la nota más alta (el empate nunca se parte)
       top:rated.slice(0,n).map(r=>({...wBook(r.u),score:r.score,rank:r.rank}))};
   }
 
@@ -13536,13 +13547,15 @@ async function wrappedBuild(year){
   // Países del año (origen de autoras y ambientación) y cuáles son nuevos respecto al historial
   try{
     await wsLoadMap();
+    const T0=await ppLoadTable().catch(()=>null);                   // colores de bandera de cada país (opcional)
     const cur=computeWorldDiscoveries(year),min=wsYearBounds().min,can=min!=null&&min<year;
     const before={}; WS_MAPS.forEach(mp=>{ before[mp.key]=new Set(); });
     if(can) for(let y=min;y<year;y++){ const r=computeWorldDiscoveries(y); WS_MAPS.forEach(mp=>r[mp.key].countries.forEach((_,iso)=>before[mp.key].add(iso))); }
     const c={canCompare:can};
     WS_MAPS.forEach(mp=>{
       const r=cur[mp.key];
-      const list=[...r.countries.entries()].map(([iso,n])=>({iso,n,name:(_wsIsoToName&&_wsIsoToName.get(iso))||iso,fresh:can&&!before[mp.key].has(iso)}))
+      const list=[...r.countries.entries()].map(([iso,n])=>({iso,n,name:(_wsIsoToName&&_wsIsoToName.get(iso))||iso,fresh:can&&!before[mp.key].has(iso),
+        colors:(T0&&T0.byIso.get(iso)&&T0.byIso.get(iso).colores)||[]}))
         .sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'es'));
       c[mp.key]=list.length?{list,located:r.located,total:r.located+r.unlocated,newCount:list.filter(x=>x.fresh).length}:null;
     });
@@ -13561,58 +13574,91 @@ async function wrappedBuild(year){
       if(by.size) w.continents=[...by.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'es'));
     }catch(e){ /* sin tabla de países no hay continentes; el resto sigue válido */ }
   }
+  w.personality=wrappedPersonality(w);
   return w;
+}
+
+/* Personalidad lectora. Cada perfil tiene un umbral y una frase con el dato real que lo justifica; gana el que MÁS supera su umbral
+   (ratio = valor / umbral). Con menos de 5 libros no hay personalidad. Siempre se puede explicar con un número concreto. */
+function wrappedPersonality(w){
+  if(!w||w.empty||!w.totals||w.totals.books<5) return null;
+  const t=w.totals,f1=n=>n.toFixed(1).replace('.',','),days=(new Date(w.year,1,29).getMonth()===1)?366:365,c=[];
+  const nC=w.countries&&w.countries.cultura?w.countries.cultura.list.length:0,nK=w.continents?w.continents.length:0;
+  if(nC>=8) c.push({title:'La viajera',ratio:nC/8,why:`Tus historias te llevaron a ${nC} países${nK>1?` de ${nK} continentes`:''}.`});
+  if(t.books>=40) c.push({title:'La maratoniana',ratio:t.books/40,why:`${t.books} libros en un año: uno cada ${f1(days/t.books)} días.`});
+  if(w.topAuthor&&w.topAuthor.n>=4) c.push({title:'La fiel',ratio:w.topAuthor.n/4,why:`Repetiste ${w.topAuthor.n} veces con ${w.topAuthor.names.length===1?w.topAuthor.names[0]:'tus autoras favoritas'}.`});
+  if(t.rereads>=4) c.push({title:'La nostálgica',ratio:t.rereads/4,why:`Has releído ${t.rereads} libros este año.`});
+  const sb=w.trends.tropes&&w.trends.tropes.top.find(([l])=>/slow\s*burn/i.test(l));
+  if(sb&&sb[1]/t.books>=0.3) c.push({title:'La slow burn',ratio:(sb[1]/t.books)/0.3,why:`El slow burn estuvo en ${sb[1]} de tus ${t.books} libros.`});
+  if(w.spicy&&w.spicy.withData>=5&&w.spicy.avg>=3.5) c.push({title:'La spicy',ratio:w.spicy.avg/3.5,why:`Tu spicy medio fue ${f1(w.spicy.avg)} de 5.`});
+  if(t.authors>=15&&t.authors/t.books>=0.8) c.push({title:'La exploradora de autoras',ratio:(t.authors/t.books)/0.8,why:`${t.authors} autoras distintas en ${t.books} libros.`});
+  if(w.pages&&w.pages.total>=15000) c.push({title:'La devoradora de páginas',ratio:w.pages.total/15000,why:`${anNum(w.pages.total)} páginas en un año.`});
+  if(w.favorites&&w.favorites.ratedCount>=10&&w.favorites.avg>=4) c.push({title:'La generosa',ratio:w.favorites.avg/4,why:`Tu valoración media fue ${f1(w.favorites.avg)} ★.`});
+  if(!c.length) return {title:'La lectora sapphic',why:`${t.books} ${t.books===1?'libro leído':'libros leídos'} con cariño.`,runnerUp:null};
+  c.sort((a,b)=>b.ratio-a.ratio);
+  return {title:c[0].title,why:c[0].why,runnerUp:c[1]?c[1].title:null};
 }
 
 /* ══════════════════════════════════════════════════════════════
    WRAPPED · paso 2 — reglas de diapositivas (sin DOM). wrappedSlides(w) → lista ordenada de diapositivas.
    Cada diapositiva solo existe si hay datos fiables; el visor (paso 3) la pinta tal cual, sin lógica propia.
-   Forma: {id, eyebrow, big, bigLabel, lines[], chips[], bars[], books[], tone}
-     · big/bigLabel: la cifra o nombre protagonista · lines: frases de apoyo · chips: etiquetas (países, continentes)
-     · bars: [{label,n}] para gráficos simples · books: [{bookId,title,authors,cover,role,note}] · tone: 0-3 (rotación de color)
+   Forma: {id, eyebrow, big, bigLabel, countTo, decimals, lines[], chips[], bars[], books[], covers[], fan[], fanLabel,
+           wall[], badges[], medals[], float[], confetti, tone}
+     · big/bigLabel: cifra o nombre protagonista (countTo/decimals: la cifra «cuenta» hasta ese valor) · lines: frases de apoyo
+     · chips: etiquetas (texto, o {t,colors} con colores de bandera) · bars: [{label,n}] · books: [{bookId,title,authors,cover,role,note}]
+     · covers: mosaico · fan: abanico de portadas · wall: muro de portadas · badges: ISO con chapa de país · medals: códigos de continente
+     · float: portadas flotantes de la portada · confetti: brillos · tone: 0-5 (paleta, rota para que dos seguidas no coincidan)
    Reglas de omisión: ver el comentario de cada bloque.
 ══════════════════════════════════════════════════════════════ */
 function wrappedSlides(w){
   if(!w||w.empty) return [];
-  const S=[],pl=(n,s,p)=>n===1?s:p;
-  const add=o=>{ S.push({eyebrow:'',big:'',bigLabel:'',lines:[],chips:[],bars:[],books:[],...o,tone:S.length%4}); };
+  const S=[],pl=(n,s,p)=>n===1?s:p,f1=n=>n.toFixed(1).replace('.',',');
+  const days=(new Date(w.year,1,29).getMonth()===1)?366:365;
+  const add=o=>{ S.push({eyebrow:'',big:'',bigLabel:'',countTo:null,decimals:0,lines:[],chips:[],bars:[],books:[],covers:[],fan:[],fanLabel:'',wall:[],badges:[],medals:[],float:[],confetti:false,...o,tone:S.length%6}); };
   const cap=(list,n)=>list.length>n?[...list.slice(0,n),`y ${list.length-n} más`]:list;
   const bookRef=(b,extra)=>({bookId:b.bookId,title:b.title,authors:b.authors,cover:b.cover,...extra});
 
-  // 1 · Portada (siempre)
-  add({id:'intro',eyebrow:'Tu año sapphic',big:String(w.year),lines:['Un repaso a lo que has leído']});
+  // 1 · Portada (siempre): con portadas flotando si hay al menos 3
+  add({id:'intro',eyebrow:'Tu año sapphic',big:String(w.year),lines:['Vamos a repasar tu año entre libros'],confetti:true,
+    float:w.covers.length>=3?w.covers.slice(0,6):[]});
 
-  // 2 · Libros (siempre): lecturas y relecturas solo si aportan; autoras solo si hay
+  // 2 · Libros (siempre): ritmo, relecturas y autoras solo si aportan; mosaico de portadas si hay al menos 4
   const t=w.totals,l2=[];
+  if(t.books>=2) l2.push(days/t.books<1?'Más de uno al día':`De media, uno cada ${f1(days/t.books)} días`);
   if(t.readings>t.books) l2.push(`${t.readings} ${pl(t.readings,'lectura','lecturas')}${t.rereads?`, con ${t.rereads} ${pl(t.rereads,'relectura','relecturas')}`:''}`);
-  else if(t.rereads) l2.push(`incluye ${t.rereads} ${pl(t.rereads,'relectura','relecturas')}`);   // relectura de un libro de otro año: lecturas = libros
-  if(t.authors>0) l2.push(`de ${t.authors} ${pl(t.authors,'autora distinta','autoras distintas')}`);
-  add({id:'books',eyebrow:'Este año has terminado',big:anNum(t.books),bigLabel:pl(t.books,'libro','libros'),lines:l2});
+  else if(t.rereads) l2.push(`Incluye ${t.rereads} ${pl(t.rereads,'relectura','relecturas')}`);   // relectura de un libro de otro año: lecturas = libros
+  if(t.authors>0) l2.push(`De ${t.authors} ${pl(t.authors,'autora distinta','autoras distintas')}`);
+  add({id:'books',eyebrow:'Este año te has leído',big:anNum(t.books),bigLabel:pl(t.books,'libro','libros'),countTo:t.books,lines:l2,
+    covers:w.covers.length>=4?w.covers.slice(0,24):[]});
 
-  // 3 · Páginas: solo si el modelo las trae (cobertura ≥ 1/2); si faltan páginas en algunos libros, se avisa
+  // 3 · Páginas: solo si el modelo las trae (cobertura ≥ 1/2); «al menos» si faltan páginas en algunos libros
   if(w.pages){
-    const avg=Math.round(w.pages.total/w.pages.covered),l=w.pages.covered>1?[`${anNum(avg)} páginas de media por libro`]:[];   // con un solo libro la media repetiría el dato
-    if(w.pages.covered<w.pages.of) l.push(`según los ${w.pages.covered} libros con páginas conocidas`);
-    add({id:'pages',eyebrow:'Eso son',big:anNum(w.pages.total),bigLabel:'páginas',lines:l});
+    const perDay=Math.round(w.pages.total/days),part=w.pages.covered<w.pages.of,l=[];
+    if(perDay>=1) l.push(`${part?'Al menos ':''}${anNum(perDay)} ${pl(perDay,'página','páginas')} al día`);
+    if(w.pages.covered>1) l.push(`${anNum(Math.round(w.pages.total/w.pages.covered))} de media por libro`);
+    if(part) l.push(`Contando los ${w.pages.covered} libros con páginas conocidas`);
+    add({id:'pages',eyebrow:'Eso son',big:anNum(w.pages.total),bigLabel:'páginas',countTo:w.pages.total,lines:l});
   }
 
-  // 4 · Mes más lector: solo si hay mes indicado en la mayoría y no empatan todos los meses
+  // 4 · Mes más lector: solo si hay mes indicado en la mayoría y no empatan todos los meses; abanico si el mes es uno solo
   if(w.months&&w.months.top.length){
     const names=w.months.top.map(i=>_MESES_ES[i-1]);
     add({id:'month',eyebrow:names.length>1?'Tus meses más lectores':'Tu mes más lector',big:anCap(anJoin(names)),
       lines:[`${w.months.max} ${pl(w.months.max,'lectura','lecturas')}${names.length>1?' cada uno':''}`],
-      bars:w.months.counts.map((n,i)=>({label:anCap(_MESES_ES[i].slice(0,3)),n,top:w.months.top.includes(i+1)}))});
+      bars:w.months.counts.map((n,i)=>({label:anCap(_MESES_ES[i].slice(0,3)),n,top:w.months.top.includes(i+1)})),
+      fan:w.months.topBooks.length?w.months.topBooks:[],fanLabel:w.months.topBooks.length?`Lo que leíste en ${names[0]}`:''});
   }
   // 5 · Racha: solo si son 2 o más meses seguidos
   if(w.months&&w.months.streak>=2){
-    add({id:'streak',eyebrow:'Tu racha',big:`${w.months.streak} meses`,bigLabel:'seguidos',lines:['con al menos una lectura cada mes']});
+    add({id:'streak',eyebrow:'Tu racha',big:`${w.months.streak} meses`,bigLabel:'seguidos',
+      lines:[w.months.streak===12?'¡Todos los meses del año con un libro!':'Sin dejar pasar un solo mes sin leer']});
   }
 
-  // 6 · Autora más leída (el modelo ya exige ≥2 libros); empates juntos, máximo 3 nombres
+  // 6 · Autora más leída (el modelo ya exige ≥2 libros); empates juntos, máximo 3 nombres; abanico solo si es una autora
   if(w.topAuthor){
     const names=w.topAuthor.names,many=names.length>1;
     add({id:'author',eyebrow:many?'Tus autoras más leídas':'Tu autora más leída',big:anJoin(cap(names,3)),
-      lines:[`${w.topAuthor.n} libros${many?' cada una':''}`]});
+      lines:[many?`${w.topAuthor.n} libros de cada una`:`${w.topAuthor.n} libros suyos este año`],fan:w.topAuthor.books});
   }
 
   // 7 · Géneros, tropos y dinámicas: top 5 con barras; si hay empate en el primer puesto no se destaca ninguno
@@ -13622,20 +13668,25 @@ function wrappedSlides(w){
       lines:[`${tr.withData} de ${tr.of} libros con dato`],bars:tr.top.map(([label,n])=>({label,n}))});
   });
 
-  // 8 · Países (ambientación y origen de autoras): solo si hay al menos uno localizado; «nuevos» solo si hay historial previo
+  // 8 · Países (ambientación y origen de autoras): solo si hay al menos uno localizado; «nuevos» solo si hay historial previo.
+  //     En ambientación, hasta 6 chapas del pasaporte (las nuevas primero) y el resto como etiquetas con los colores de su bandera.
   if(w.countries){
-    [['cultura','Tus historias te han llevado a'],['origen','Tus autoras vienen de']].forEach(([k,eyebrow])=>{
+    [['cultura','Tus historias te han llevado a',true],['origen','Tus autoras vienen de',false]].forEach(([k,eyebrow,withBadges])=>{
       const c=w.countries[k]; if(!c) return;
-      const l=[]; if(w.countries.canCompare) l.push(c.newCount?`${c.newCount} ${pl(c.newCount,'nuevo','nuevos')} en tu historial`:'ninguno nuevo en tu historial');
+      const l=[];
+      if(w.countries.canCompare) l.push(c.newCount?`${c.newCount} ${pl(c.newCount,'país nuevo','países nuevos')} en tu historial`:'Ninguno nuevo en tu historial');
       if(c.located<c.total) l.push(`${c.located} de ${c.total} lecturas con país localizado`);
-      add({id:'countries-'+k,eyebrow,big:String(c.list.length),bigLabel:pl(c.list.length,'país','países'),lines:l,
-        chips:cap(c.list.map(x=>x.name),12)});
+      const ordered=[...c.list].sort((a,b)=>(b.fresh-a.fresh)||(b.n-a.n)||a.name.localeCompare(b.name,'es'));
+      const badges=withBadges?ordered.slice(0,6):[],rest=c.list.filter(x=>!badges.includes(x));
+      const chips=rest.slice(0,12).map(x=>({t:x.name,colors:x.colors})); if(rest.length>12) chips.push({t:`y ${rest.length-12} más`,colors:[]});
+      add({id:'countries-'+k,eyebrow,big:String(c.list.length),bigLabel:pl(c.list.length,'país','países'),countTo:c.list.length,lines:l,
+        badges:badges.map(x=>x.iso),chips});
     });
   }
-  // 9 · Continentes: solo si son 2 o más
+  // 9 · Continentes: solo si son 2 o más; medallas del pasaporte
   if(w.continents&&w.continents.length>=2){
-    add({id:'continents',eyebrow:'Has dado la vuelta por',big:String(w.continents.length),bigLabel:'continentes',
-      chips:w.continents.map(c=>`${c.name} · ${c.n}`)});
+    add({id:'continents',eyebrow:'Has dado la vuelta por',big:String(w.continents.length),bigLabel:'continentes',countTo:w.continents.length,
+      medals:w.continents.map(c=>c.code),chips:w.continents.map(c=>`${c.name} · ${c.n}`)});
   }
 
   // 10 · Principio y fin del año: solo con primera/última seguras; una sola si la otra no lo es
@@ -13653,24 +13704,35 @@ function wrappedSlides(w){
       ...sh.books.slice(0,3).map(b=>bookRef(b,{role:'El más corto',note:`${anNum(sh.pages)} páginas`}))]});
   }
 
-  // 12 · Favoritos: valoración personal actual; el empate no se parte (el modelo ya lo respeta); muestra hasta 5
+  // 12 · Favoritos: valoración personal actual y el empate nunca se parte.
+  //      Hasta 3 libros con la nota más alta → podio; más de 3 → «muro» con todos (máx. 12) y su número, sin elegir uno al azar.
   if(w.favorites){
-    const f=w.favorites,top=f.top,tied=top.filter(x=>x.rank===1);
-    add({id:'favorites',eyebrow:tied.length>1?'Tus favoritos del año (empatados)':'Tu favorito del año',
-      lines:[`Valoración media: ${fmtAvg(f.avg)} ★ en ${f.ratedCount} ${pl(f.ratedCount,'libro valorado','libros valorados')}`],
-      books:top.slice(0,5).map(b=>bookRef(b,{role:`${b.rank}.º`,note:`${anNum(b.score)}/5`}))});
+    const f=w.favorites,tied=f.top.filter(x=>x.rank===1),avgLine=`Valoración media: ${fmtAvg(f.avg)} ★ en ${f.ratedCount} ${pl(f.ratedCount,'libro valorado','libros valorados')}`;
+    if(tied.length<=3){
+      add({id:'favorites',eyebrow:tied.length>1?'Tus favoritos del año (empatados)':'Tu favorito del año',lines:[avgLine],
+        books:f.top.slice(0,5).map(b=>bookRef(b,{role:`${b.rank}.º`,note:`${anNum(b.score)}/5`}))});
+    }else{
+      add({id:'favorites',eyebrow:'Tus favoritos del año',big:String(tied.length),bigLabel:`libros con ${anNum(f.topScore)} ★`,countTo:tied.length,
+        lines:[tied.length>12?`Aquí, 12 de ellos (y ${tied.length-12} más)`:'Todos empatados en lo más alto',avgLine],wall:tied.slice(0,12)});
+    }
   }
 
   // 13 · Spicy: media; y el más spicy solo si hay uno por encima del resto
   if(w.spicy){
     const sp=w.spicy,l=[];
     if(sp.withData<sp.of) l.push(`${sp.withData} de ${sp.of} libros con dato`);
-    add({id:'spicy',eyebrow:'Tu spicy medio',big:sp.avg.toFixed(1).replace('.',','),bigLabel:SPICY_ICONS[Math.min(5,Math.max(0,Math.round(sp.avg)))],lines:l,
+    add({id:'spicy',eyebrow:'Tu spicy medio',big:f1(sp.avg),bigLabel:SPICY_ICONS[Math.min(5,Math.max(0,Math.round(sp.avg)))],countTo:+sp.avg.toFixed(1),decimals:1,lines:l,
       books:sp.hottest?sp.hottest.books.slice(0,3).map(b=>bookRef(b,{role:'El más spicy',note:SPICY_ICONS[Math.min(5,Math.round(sp.hottest.value))]})):[]});
   }
 
-  // 14 · Cierre (siempre)
-  add({id:'outro',eyebrow:'Eso fue tu '+w.year,big:'Gracias por leer',lines:['Mira tu año completo cuando quieras']});
+  // 14 · Personalidad lectora: solo si el modelo la trae (≥5 libros); con su razón y, si la hay, la segunda más fuerte
+  if(w.personality){
+    const p=w.personality;
+    add({id:'personality',eyebrow:'Tu personalidad lectora',big:p.title,lines:[p.why,...(p.runnerUp?[`También te define: ${p.runnerUp}`]:[])],confetti:true});
+  }
+
+  // 15 · Cierre (siempre)
+  add({id:'outro',eyebrow:'Eso fue tu '+w.year,big:'Gracias por leer',lines:[`Nos vemos en ${w.year+1}`],confetti:true});
   return S;
 }
 
@@ -13678,52 +13740,79 @@ function wrappedSlides(w){
    WRAPPED · paso 3 — visor de historias a pantalla completa. Solo pinta lo que wrappedSlides() entrega.
    · Abrir: openWrapped(año) o ?wrapped=AAAA. Navegación manual (sin temporizador): toque en la mitad izquierda/derecha,
      botones ‹ ›, flechas, Inicio/Fin, deslizar. Esc o ✕ cierran; el botón «atrás» del navegador también (entrada de historial propia).
+   · En escritorio es una tarjeta vertical centrada (9:16) sobre un fondo desenfocado; en móvil ocupa toda la pantalla.
    · Accesible: diálogo modal, foco atrapado y devuelto al cerrar, anuncio de cada diapositiva, sin animación con prefers-reduced-motion.
 ══════════════════════════════════════════════════════════════ */
-let _wr=null;   // estado mientras el visor está abierto (o preparándose): {year,slides,i,opener,pushed,scrollY,prevOverflow,open}
+let _wr=null;   // estado mientras el visor está abierto (o preparándose): {year,slides,i,opener,pushed,scrollY,prevOverflow,open,raf}
 const WR_FOCUSABLE='button:not([disabled]):not([aria-disabled="true"]),a[href]';
 const wrEsc=s=>escHtml(String(s==null?'':s));
+const wrReduced=()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches);
+const wrFmtNum=(v,dec)=>dec?v.toFixed(dec).replace('.',','):anNum(Math.round(v));
 
 function wrCover(b){
   const ini=b.title?(/[\p{L}\p{N}]/u.exec(b.title)||[''])[0].toUpperCase():'';
   return `<span class="wr-cv" aria-hidden="true"><span class="wr-cv-i">${wrEsc(ini)}</span>${b.cover?`<img src="${wrEsc(b.cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span>`;
 }
+function wrChip(c){
+  const o=typeof c==='string'?{t:c,colors:[]}:c,cols=(o.colors||[]).slice(0,3);
+  const flag=cols.length?`<i class="wr-flag" style="background:linear-gradient(135deg,${cols.length===1?cols[0]+','+cols[0]:cols.map((x,k)=>`${x} ${Math.round(k*100/cols.length)}% ${Math.round((k+1)*100/cols.length)}%`).join(',')})"></i>`:'';
+  return `<li class="wr-chip">${flag}${wrEsc(o.t)}</li>`;
+}
 function wrSlideHTML(s){
   let h='';
   if(s.eyebrow) h+=`<p class="wr-eyebrow">${wrEsc(s.eyebrow)}</p>`;
-  if(s.big) h+=`<p class="wr-big${/^[\d.,\s]+$/.test(s.big)?'':' is-text'}">${wrEsc(s.big)}</p>`;
+  if(s.big) h+=`<p class="wr-big${/^[\d.,\s]+$/.test(s.big)?'':' is-text'}"${s.countTo!=null?` data-to="${s.countTo}" data-dec="${s.decimals||0}" data-final="${wrEsc(s.big)}"`:''}>${wrEsc(s.big)}</p>`;
   if(s.bigLabel) h+=`<p class="wr-biglabel">${wrEsc(s.bigLabel)}</p>`;
   s.lines.forEach(l=>{ h+=`<p class="wr-line">${wrEsc(l)}</p>`; });
   if(s.bars.length){
     const mx=Math.max(...s.bars.map(b=>b.n),1);
     if(s.id==='month'){
       h+=`<div class="wr-cols" role="img" aria-label="${wrEsc('Lecturas por mes: '+s.bars.map(b=>b.label+' '+b.n).join(', '))}">`+
-        s.bars.map(b=>`<div class="wr-col${b.top?' is-top':''}" aria-hidden="true"><span class="wr-col-n">${b.n||''}</span><span class="wr-col-track"><span class="wr-col-bar" style="height:${b.n?Math.max(6,b.n/mx*100):0}%"></span></span><span class="wr-col-l">${wrEsc(b.label)}</span></div>`).join('')+`</div>`;
+        s.bars.map((b,k)=>`<div class="wr-col${b.top?' is-top':''}" style="--i:${k}" aria-hidden="true"><span class="wr-col-n">${b.n||''}</span><span class="wr-col-track"><span class="wr-col-bar" style="height:${b.n?Math.max(6,b.n/mx*100):0}%"></span></span><span class="wr-col-l">${wrEsc(b.label)}</span></div>`).join('')+`</div>`;
     }else{
-      h+=`<ol class="wr-rows">`+s.bars.map(b=>`<li class="wr-row"><span class="wr-row-l">${wrEsc(b.label)}</span><span class="wr-row-t" aria-hidden="true"><span class="wr-row-f" style="width:${Math.max(6,b.n/mx*100)}%"></span></span><span class="wr-row-n">${b.n}</span></li>`).join('')+`</ol>`;
+      h+=`<ol class="wr-rows">`+s.bars.map((b,k)=>`<li class="wr-row" style="--i:${k}"><span class="wr-row-l">${wrEsc(b.label)}</span><span class="wr-row-t" aria-hidden="true"><span class="wr-row-f" style="width:${Math.max(6,b.n/mx*100)}%"></span></span><span class="wr-row-n">${b.n}</span></li>`).join('')+`</ol>`;
     }
   }
-  if(s.chips.length) h+=`<ul class="wr-chips">`+s.chips.map(c=>`<li class="wr-chip">${wrEsc(c)}</li>`).join('')+`</ul>`;
+  if(s.badges.length&&typeof ppBadge==='function') h+=`<ul class="wr-badges">`+s.badges.map((iso,k)=>`<li class="wr-badge" style="--i:${k};--r:${k%2?2:-2}deg">${ppBadge(iso)}</li>`).join('')+`</ul>`;
+  if(s.medals.length&&typeof ppMedal==='function') h+=`<ul class="wr-medals">`+s.medals.map((c,k)=>`<li class="wr-medal" style="--i:${k}">${ppMedal(c)}</li>`).join('')+`</ul>`;
+  if(s.chips.length) h+=`<ul class="wr-chips">`+s.chips.map(wrChip).join('')+`</ul>`;
+  if(s.fan.length){
+    h+=`<div class="wr-fanbox">${s.fanLabel?`<p class="wr-fanlabel">${wrEsc(s.fanLabel)}</p>`:''}<ul class="wr-fan">`+
+      s.fan.map((b,k)=>`<li style="--i:${k};--r:${(k-(s.fan.length-1)/2)*7}deg;--y:${Math.abs(k-(s.fan.length-1)/2)*6}px">${wrCover(b)}</li>`).join('')+`</ul></div>`;
+  }
+  if(s.covers.length) h+=`<ul class="wr-mosaic" aria-hidden="true">`+s.covers.map((b,k)=>`<li style="--i:${k}">${wrCover(b)}</li>`).join('')+`</ul>`;
+  if(s.wall.length) h+=`<ul class="wr-wall">`+s.wall.map((b,k)=>`<li style="--i:${k};--r:${k%2?3:-3}deg" title="${wrEsc(b.title)}">${wrCover(b)}<span class="wr-sr">${wrEsc(b.title)}</span></li>`).join('')+`</ul>`;
   if(s.books.length){                                       // libros agrupados por rótulo: los empatados comparten un único «El más largo», «1.º»…
     const groups=[];
     s.books.forEach(b=>{ const g=groups[groups.length-1],r=b.role||''; if(g&&g.role===r) g.items.push(b); else groups.push({role:r,items:[b]}); });
-    h+=`<div class="wr-groups">`+groups.map(g=>`<div class="wr-group">${g.role?`<span class="wr-book-role">${wrEsc(g.role)}</span>`:''}<ul class="wr-books">`+g.items.map(b=>`<li class="wr-book">${wrCover(b)}<span class="wr-book-t">${wrEsc(b.title)}</span>${b.authors&&b.authors.length?`<span class="wr-book-a">${wrEsc(b.authors.join(', '))}</span>`:''}${b.note?`<span class="wr-book-n">${wrEsc(b.note)}</span>`:''}</li>`).join('')+`</ul></div>`).join('')+`</div>`;
+    h+=`<div class="wr-groups">`+groups.map(g=>`<div class="wr-group">${g.role?`<span class="wr-book-role">${wrEsc(g.role)}</span>`:''}<ul class="wr-books">`+g.items.map((b,k)=>`<li class="wr-book" style="--i:${k};--r:${k%2?3:-3}deg">${wrCover(b)}<span class="wr-book-t">${wrEsc(b.title)}</span>${b.authors&&b.authors.length?`<span class="wr-book-a">${wrEsc(b.authors.join(', '))}</span>`:''}${b.note?`<span class="wr-book-n">${wrEsc(b.note)}</span>`:''}</li>`).join('')+`</ul></div>`).join('')+`</div>`;
   }
   if(s.id==='outro') h+=`<div class="wr-ctas"><button type="button" class="wr-cta" onclick="wrOpenAnio()">Ver mi año completo</button><button type="button" class="wr-cta wr-cta-ghost" onclick="closeWrapped()">Cerrar</button></div>`;
+  return h;
+}
+function wrDecoHTML(s){                                      // portadas flotantes y confeti: decoración fuera del flujo, oculta a lectores de pantalla
+  let h='';
+  if(s.float.length) h+=`<ul class="wr-float">`+s.float.map((b,k)=>`<li style="--i:${k}">${wrCover(b)}</li>`).join('')+`</ul>`;
+  if(s.confetti) h+=`<div class="wr-confetti">`+Array.from({length:18},(_,k)=>`<span style="--x:${(k*37+11)%100};--d:${((k*53)%30)/10}s;--c:var(--${k%3===0?'s1':(k%3===1?'s2':'ink')});--w:${6+(k%4)*3}px"></span>`).join('')+`</div>`;
   return h;
 }
 function wrEnsureDom(){
   let el=document.getElementById('wrapped'); if(el) return el;
   el=document.createElement('div'); el.id='wrapped'; el.hidden=true;
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
-  el.innerHTML=`<div class="wr-top"><div class="wr-prog" aria-hidden="true"></div><button type="button" class="wr-x" aria-label="Cerrar">✕</button></div>
-    <div class="wr-stage" id="wrStage"></div>
-    <nav class="wr-nav" aria-label="Navegación de diapositivas"><button type="button" class="wr-nb wr-prev" aria-label="Diapositiva anterior">‹</button><span class="wr-pos" aria-hidden="true"></span><button type="button" class="wr-nb wr-next" aria-label="Diapositiva siguiente">›</button></nav>
+  el.innerHTML=`<div class="wr-card wr-t0">
+      <div class="wr-shapes" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="rings"><b></b><b></b></i></div>
+      <div class="wr-deco" aria-hidden="true"></div>
+      <div class="wr-top"><div class="wr-prog" aria-hidden="true"></div><button type="button" class="wr-x" aria-label="Cerrar">✕</button></div>
+      <div class="wr-stage" id="wrStage"></div>
+      <nav class="wr-nav" aria-label="Navegación de diapositivas"><button type="button" class="wr-nb wr-prev" aria-label="Diapositiva anterior">‹</button><span class="wr-pos" aria-hidden="true"></span><button type="button" class="wr-nb wr-next" aria-label="Diapositiva siguiente">›</button></nav>
+    </div>
     <p class="wr-sr" id="wrLive" aria-live="polite"></p>`;
   document.body.appendChild(el);
   el.querySelector('.wr-x').addEventListener('click',()=>closeWrapped());
   el.querySelector('.wr-prev').addEventListener('click',()=>wrGo(-1));
   el.querySelector('.wr-next').addEventListener('click',()=>wrGo(1));
+  el.addEventListener('click',ev=>{ if(ev.target===el) closeWrapped(); });   // clic en el fondo desenfocado (escritorio)
   const st=el.querySelector('.wr-stage');
   st.addEventListener('click',ev=>{                          // mitad izquierda = atrás, resto = adelante (se ignoran botones y selección de texto)
     if(!_wr||ev.target.closest('button,a')||String(window.getSelection&&window.getSelection()).length) return;
@@ -13734,18 +13823,33 @@ function wrEnsureDom(){
   st.addEventListener('touchend',ev=>{ const t=ev.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; if(Math.abs(dx)>50&&Math.abs(dy)<40) wrGo(dx<0?1:-1); },{passive:true});
   return el;
 }
+function wrCount(root){                                      // las cifras con data-to cuentan hasta su valor final (sin animación si el sistema lo pide)
+  if(_wr&&_wr.raf){ cancelAnimationFrame(_wr.raf); _wr.raf=0; }
+  const els=[...root.querySelectorAll('[data-to]')]; if(!els.length||wrReduced()||!_wr) return;
+  const t0=performance.now(),D=1100;
+  els.forEach(e=>{ e.textContent=wrFmtNum(0,+e.dataset.dec||0); });
+  const step=now=>{
+    if(!_wr) return;
+    const p=Math.min(1,(now-t0)/D),k=1-Math.pow(1-p,3);
+    els.forEach(e=>{ e.textContent=p<1?wrFmtNum(+e.dataset.to*k,+e.dataset.dec||0):e.dataset.final; });
+    _wr.raf=p<1?requestAnimationFrame(step):0;
+  };
+  _wr.raf=requestAnimationFrame(step);
+}
 function wrRender(){
   if(!_wr) return;
-  const el=document.getElementById('wrapped'),s=_wr.slides[_wr.i],n=_wr.slides.length;
-  el.className=`wr-t${s.tone}`;
+  const el=document.getElementById('wrapped'),s=_wr.slides[_wr.i],n=_wr.slides.length,card=el.querySelector('.wr-card');
+  card.className=`wr-card wr-t${s.tone}`;
   const st=el.querySelector('.wr-stage');
   st.innerHTML=`<section class="wr-slide wr-id-${wrEsc(s.id)}">${wrSlideHTML(s)}</section>`;
   st.scrollTop=0;
+  el.querySelector('.wr-deco').innerHTML=wrDecoHTML(s);
   el.querySelector('.wr-prog').innerHTML=_wr.slides.map((_,k)=>`<span class="${k<_wr.i?'is-done':(k===_wr.i?'is-cur':'')}"></span>`).join('');
   el.querySelector('.wr-pos').textContent=`${_wr.i+1} / ${n}`;
   el.querySelector('.wr-prev').setAttribute('aria-disabled',_wr.i===0?'true':'false');
   el.querySelector('.wr-next').setAttribute('aria-disabled',_wr.i===n-1?'true':'false');
   document.getElementById('wrLive').textContent=`Diapositiva ${_wr.i+1} de ${n}: ${[s.eyebrow,s.big,s.bigLabel,...s.lines].filter(Boolean).join('. ')}`;
+  wrCount(st);
   // si el botón enfocado acaba de quedar inactivo (primera/última), el foco pasa al que sí funciona o al cierre
   const ae=document.activeElement; if(ae&&ae.getAttribute&&ae.getAttribute('aria-disabled')==='true'){ (el.querySelector('.wr-cta')||el.querySelector('.wr-x')).focus(); }
 }
@@ -13782,7 +13886,7 @@ async function openWrapped(year){
   catch(e){ _wr=null; showToast('No se ha podido preparar tu resumen ahora mismo.','error'); return; }
   if(!slides.length){ _wr=null; showToast(`Todavía no tienes lecturas terminadas en ${y}.`,'error'); return; }
   const el=wrEnsureDom();
-  Object.assign(_wr,{slides,i:0,open:true,opener:document.activeElement,scrollY:window.scrollY,prevOverflow:document.body.style.overflow,pushed:false});
+  Object.assign(_wr,{slides,i:0,open:true,opener:document.activeElement,scrollY:window.scrollY,prevOverflow:document.body.style.overflow,pushed:false,raf:0});
   try{ history.pushState({...(history.state||{}),wrapped:true},'',location.href); _wr.pushed=true; }catch(e){}   // «atrás» cierra el visor
   el.setAttribute('aria-label',`Tu año sapphic ${y}`);
   el.hidden=false; document.body.style.overflow='hidden';
@@ -13793,6 +13897,7 @@ async function openWrapped(year){
 function closeWrapped(fromPop,after){
   if(!_wr||!_wr.open){ return; }
   const w=_wr; _wr=null;
+  if(w.raf) cancelAnimationFrame(w.raf);
   document.removeEventListener('keydown',wrKey,true);
   const el=document.getElementById('wrapped'); if(el) el.hidden=true;
   document.body.style.overflow=w.prevOverflow||'';
@@ -18297,73 +18402,158 @@ html body #bookPage .bp-prot-card .bp-tag-adder,
 html body #bookPage .bp-prot-card .bp-add-btn{-webkit-appearance:none;appearance:none;background-image:none;min-height:32px!important;height:32px;width:auto;max-width:92px;padding:0 12px;font-size:12px;line-height:1;text-align:center;text-align-last:center}
 </style>
 <style id="wrapped-viewer">
-/* WRAPPED · visor de historias (paso 3). Paleta propia e inmersiva (borgoña, rosa, ciruela, dorado); temas estacionales en el paso 6. */
-#wrapped{position:fixed;inset:0;z-index:3000;color:#FFF4EE;font-family:var(--font-body);overscroll-behavior:contain;background:#2A1220;display:block;-webkit-tap-highlight-color:transparent}
+/* WRAPPED · visor vibrante. #wrapped = fondo (desenfoque en escritorio); .wr-card = la tarjeta con la paleta (clase wr-t0…t5). Temas estacionales: paso 6. */
+#wrapped{position:fixed;inset:0;z-index:3000;font-family:var(--font-body);overscroll-behavior:contain;display:block;-webkit-tap-highlight-color:transparent;background:#14082B}
 #wrapped[hidden]{display:none}
-#wrapped.wr-t0{background:linear-gradient(160deg,#5A1F38 0%,#2A1220 100%)}
-#wrapped.wr-t1{background:linear-gradient(160deg,#A83E5B 0%,#5A1F38 100%)}
-#wrapped.wr-t2{background:linear-gradient(160deg,#4F3F70 0%,#241830 100%)}
-#wrapped.wr-t3{background:linear-gradient(160deg,#7A5A2C 0%,#33200F 100%)}
-#wrapped .wr-top{position:absolute;top:0;left:0;right:0;z-index:2;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;align-items:center;gap:12px}
-#wrapped .wr-prog{flex:1;display:flex;gap:4px}
-#wrapped .wr-prog span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
-#wrapped .wr-prog span.is-done,#wrapped .wr-prog span.is-cur{background:#F0D9A4}
-#wrapped .wr-prog span.is-cur{box-shadow:0 0 0 1px rgba(240,217,164,.35)}
-#wrapped .wr-x,#wrapped .wr-nb{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#FFF4EE;cursor:pointer;font:inherit;border-radius:50%;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
-#wrapped .wr-x:hover,#wrapped .wr-nb:hover{background:rgba(255,255,255,.22)}
-#wrapped .wr-x:focus-visible,#wrapped .wr-nb:focus-visible,#wrapped .wr-cta:focus-visible{outline:3px solid #F0D9A4;outline-offset:2px}
-#wrapped .wr-nb[aria-disabled="true"]{opacity:.3;cursor:default}
-#wrapped .wr-nav{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:18px;padding:0 16px calc(14px + env(safe-area-inset-bottom,0px))}
-#wrapped .wr-pos{min-width:64px;text-align:center;font-size:13px;letter-spacing:.06em;color:rgba(255,244,238,.82)}
-#wrapped .wr-stage{position:absolute;inset:0;overflow-y:auto;display:flex;padding:calc(64px + env(safe-area-inset-top,0px)) 22px calc(72px + env(safe-area-inset-bottom,0px));cursor:pointer}
-#wrapped .wr-slide{margin:auto;width:100%;max-width:560px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
-#wrapped .wr-eyebrow{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#F0D9A4;font-weight:600}
-#wrapped .wr-big{font-family:var(--font-display);font-weight:600;font-size:clamp(4.2rem,24vw,8.5rem);line-height:.95;letter-spacing:-.01em}
-#wrapped .wr-big.is-text{font-size:clamp(2.2rem,10.5vw,4rem);line-height:1.05;overflow-wrap:anywhere}
-#wrapped .wr-biglabel{font-family:var(--font-display);font-size:clamp(1.5rem,6vw,2.2rem);font-style:italic;color:#FFF4EE}
-#wrapped .wr-line{font-size:clamp(1rem,3.6vw,1.2rem);line-height:1.45;color:rgba(255,244,238,.9);max-width:34ch}
-#wrapped .wr-id-intro .wr-big{font-size:clamp(5rem,30vw,10rem)}
-#wrapped .wr-id-outro .wr-big{font-size:clamp(2.4rem,11vw,4.2rem);line-height:1.05}
-#wrapped .wr-rows{list-style:none;width:100%;display:flex;flex-direction:column;gap:10px;margin-top:10px;text-align:left}
-#wrapped .wr-row{display:grid;grid-template-columns:minmax(0,11em) 1fr 2em;align-items:center;gap:10px;font-size:15px}
-#wrapped .wr-row-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#wrapped .wr-row-t{height:10px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden}
-#wrapped .wr-row-f{display:block;height:100%;border-radius:5px;background:#F0D9A4;transform-origin:left}
-#wrapped .wr-row-n{text-align:right;font-variant-numeric:tabular-nums;color:#F0D9A4;font-weight:600}
-#wrapped .wr-cols{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;width:100%;margin-top:14px;align-items:end}
-#wrapped .wr-col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
-#wrapped .wr-col-n{font-size:12px;height:1.2em;color:rgba(255,244,238,.85);font-variant-numeric:tabular-nums}
-#wrapped .wr-col-track{height:120px;width:100%;display:flex;align-items:flex-end}
-#wrapped .wr-col-bar{display:block;width:100%;border-radius:4px 4px 0 0;background:rgba(255,255,255,.4);transform-origin:bottom}
-#wrapped .wr-col.is-top .wr-col-bar{background:#F0D9A4}
-#wrapped .wr-col.is-top .wr-col-n{color:#F0D9A4;font-weight:700}
-#wrapped .wr-col-l{font-size:11px;color:rgba(255,244,238,.85)}
-#wrapped .wr-chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
-#wrapped .wr-chip{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:14px}
-#wrapped .wr-groups{display:flex;flex-wrap:wrap;justify-content:center;gap:20px 26px;margin-top:10px}
-#wrapped .wr-group{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%}
-#wrapped .wr-books{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:14px 12px}
-#wrapped .wr-book{width:104px;display:flex;flex-direction:column;align-items:center;gap:4px}
-#wrapped .wr-book-role{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#F0D9A4;font-weight:600}
-#wrapped .wr-cv{position:relative;display:block;width:88px;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(0,0,0,.35)}
-#wrapped .wr-cv-i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:2.2rem}
-#wrapped .wr-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#wrapped .wr-book-t{font-size:13px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#wrapped .wr-book-a,#wrapped .wr-book-n{font-size:12px;color:rgba(255,244,238,.85);line-height:1.25}
-#wrapped .wr-ctas{display:flex;flex-direction:column;gap:10px;margin-top:18px;width:min(100%,280px)}
-#wrapped .wr-cta{appearance:none;border:0;border-radius:999px;padding:13px 22px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;background:#F0D9A4;color:#3A1A26}
-#wrapped .wr-cta-ghost{background:transparent;color:#FFF4EE;border:1px solid rgba(255,255,255,.5)}
 #wrapped .wr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(min-width:700px){#wrapped .wr-top{padding-left:calc(50% - 280px);padding-right:calc(50% - 280px)}}
-@media(prefers-reduced-motion:no-preference){
-  #wrapped .wr-slide>*{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}
-  #wrapped .wr-slide>*:nth-child(2){animation-delay:.08s}#wrapped .wr-slide>*:nth-child(3){animation-delay:.16s}
-  #wrapped .wr-slide>*:nth-child(n+4){animation-delay:.24s}
-  #wrapped .wr-row-f{animation:wrGrowX .8s .3s cubic-bezier(.2,.7,.2,1) both}
-  #wrapped .wr-col-bar{animation:wrGrowY .8s .3s cubic-bezier(.2,.7,.2,1) both}
-  @keyframes wrIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#wrapped .wr-card{--ink:#fff;--s1:#FFD23F;--s2:#2DE2E6;--chip:rgba(255,255,255,.18);--line:rgba(255,255,255,.34);
+  position:relative;width:100%;height:100%;overflow:hidden;color:var(--ink);container-type:inline-size;background:var(--bg)}
+#wrapped .wr-card{--on:#fff}
+#wrapped .wr-t0{--bg:linear-gradient(160deg,#E0216B 0%,#5B1A9E 100%);--on:#5B1A9E}
+#wrapped .wr-t1{--bg:linear-gradient(160deg,#FFD23F 0%,#FF9A2E 100%);--ink:#2A0A1E;--s1:#2A0A1E;--s2:#fff;--chip:rgba(42,10,30,.14);--line:rgba(42,10,30,.4)}
+#wrapped .wr-t2{--bg:linear-gradient(160deg,#3A2BE0 0%,#6A1FA0 100%);--on:#3A2BE0;--s1:#35E0D0;--s2:#FFD23F}
+#wrapped .wr-t3{--bg:linear-gradient(160deg,#35E0D0 0%,#7FA8FF 100%);--ink:#14082B;--s1:#14082B;--s2:#fff;--chip:rgba(20,8,43,.14);--line:rgba(20,8,43,.4)}
+#wrapped .wr-t4{--bg:linear-gradient(160deg,#FFB3D1 0%,#FF7FB0 100%);--ink:#2A0A1E;--s1:#2A0A1E;--s2:#fff;--chip:rgba(42,10,30,.14);--line:rgba(42,10,30,.4)}
+#wrapped .wr-t5{--bg:linear-gradient(160deg,#064E3B 0%,#0B7A58 100%);--on:#064E3B;--s1:#FFD23F;--s2:#FF9ACB}
+
+/* formas decorativas */
+#wrapped .wr-shapes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#wrapped .wr-shapes i{position:absolute;display:block;border-radius:50%}
+#wrapped .wr-shapes .s1{width:70cqw;height:70cqw;right:-24cqw;top:-18cqw;background:var(--s1);opacity:.22}
+#wrapped .wr-shapes .s2{width:56cqw;height:56cqw;left:-22cqw;bottom:-16cqw;background:var(--s2);opacity:.22}
+#wrapped .wr-shapes .s3{width:22cqw;height:22cqw;left:62%;bottom:22%;background:var(--ink);opacity:.08}
+#wrapped .wr-shapes .rings{width:60cqw;height:60cqw;left:-18cqw;top:28%;background:none}
+#wrapped .wr-shapes .rings b{position:absolute;inset:0;border:2px solid var(--line);border-radius:50%}
+#wrapped .wr-shapes .rings b+b{inset:9cqw}
+#wrapped .wr-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+
+/* barra superior y navegación */
+#wrapped .wr-top{position:absolute;top:0;left:0;right:0;z-index:3;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 0;display:flex;align-items:center;gap:10px}
+#wrapped .wr-prog{flex:1;display:flex;gap:3px}
+#wrapped .wr-prog span{flex:1;height:4px;border-radius:2px;background:var(--line)}
+#wrapped .wr-prog span.is-done,#wrapped .wr-prog span.is-cur{background:var(--ink)}
+#wrapped .wr-prog span.is-cur{box-shadow:0 0 0 2px var(--line)}
+#wrapped .wr-x,#wrapped .wr-nb{appearance:none;border:2px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;font:inherit;font-size:18px;line-height:1;border-radius:50%;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+#wrapped .wr-x:hover,#wrapped .wr-nb:hover{background:var(--line)}
+#wrapped .wr-x:focus-visible,#wrapped .wr-nb:focus-visible,#wrapped .wr-cta:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#wrapped .wr-nb[aria-disabled="true"]{opacity:.35;cursor:default}
+#wrapped .wr-nav{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:18px;padding:0 16px calc(12px + env(safe-area-inset-bottom,0px))}
+#wrapped .wr-pos{min-width:64px;text-align:center;font-size:13px;font-weight:700;letter-spacing:.08em}
+
+/* escenario */
+#wrapped .wr-stage{position:absolute;inset:0;z-index:2;overflow-y:auto;display:flex;padding:calc(66px + env(safe-area-inset-top,0px)) 6cqw calc(70px + env(safe-area-inset-bottom,0px));cursor:pointer}
+#wrapped .wr-slide{margin:auto;width:100%;max-width:520px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2.2cqw}
+#wrapped .wr-eyebrow{font-size:clamp(12px,3.4cqw,15px);letter-spacing:.14em;text-transform:uppercase;font-weight:800;background:var(--chip);border:2px solid var(--line);border-radius:99px;padding:6px 14px}
+#wrapped .wr-big{font-family:var(--font-display);font-weight:800;font-size:clamp(4.4rem,30cqw,9.5rem);line-height:.92;letter-spacing:-.02em;margin-top:2cqw;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 var(--line)}
+#wrapped .wr-big.is-text{font-size:clamp(2.1rem,11.5cqw,3.8rem);line-height:1.04;overflow-wrap:anywhere;letter-spacing:-.01em}
+#wrapped .wr-biglabel{font-family:var(--font-display);font-weight:700;font-size:clamp(1.5rem,7cqw,2.3rem);font-style:italic}
+#wrapped .wr-line{font-size:clamp(1rem,4cqw,1.2rem);line-height:1.4;font-weight:600;max-width:32ch}
+#wrapped .wr-id-intro .wr-big{font-size:clamp(5rem,38cqw,11rem)}
+#wrapped .wr-id-outro .wr-big,#wrapped .wr-id-personality .wr-big{font-size:clamp(2.3rem,12.5cqw,4.2rem);line-height:1.02}
+
+/* barras horizontales y columnas */
+#wrapped .wr-rows{list-style:none;width:100%;display:flex;flex-direction:column;gap:2.4cqw;margin-top:2cqw;text-align:left}
+#wrapped .wr-row{display:grid;grid-template-columns:minmax(0,10em) 1fr 2em;align-items:center;gap:10px;font-size:clamp(13px,3.8cqw,16px);font-weight:700}
+#wrapped .wr-row-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wrapped .wr-row-t{height:14px;border-radius:8px;background:var(--chip);overflow:hidden;border:2px solid var(--line)}
+#wrapped .wr-row-f{display:block;height:100%;background:var(--s1);border-radius:8px;transform-origin:left}
+#wrapped .wr-row-n{text-align:right;font-variant-numeric:tabular-nums}
+#wrapped .wr-cols{display:grid;grid-template-columns:repeat(12,1fr);gap:1.2cqw;width:100%;height:36cqw;margin-top:2cqw;align-items:end}
+#wrapped .wr-col{display:flex;flex-direction:column;align-items:center;height:100%;font-size:clamp(9px,2.6cqw,12px);font-weight:700}
+#wrapped .wr-col-n{height:1.3em}
+#wrapped .wr-col-track{flex:1;width:100%;display:flex;align-items:flex-end}
+#wrapped .wr-col-bar{display:block;width:100%;background:var(--line);border-radius:6px 6px 0 0;transform-origin:bottom}
+#wrapped .wr-col.is-top .wr-col-bar{background:var(--s1)}
+#wrapped .wr-col.is-top{font-weight:900}
+
+/* chips (con colores de bandera), chapas y medallas */
+#wrapped .wr-chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:2cqw;margin-top:1cqw}
+#wrapped .wr-chip{display:inline-flex;align-items:center;gap:7px;font-size:clamp(12px,3.5cqw,14px);font-weight:700;background:var(--chip);border:2px solid var(--line);border-radius:99px;padding:5px 12px}
+#wrapped .wr-flag{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ink);flex:none}
+#wrapped .wr-badges{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw;width:100%;margin-top:1cqw}
+#wrapped .wr-badge{transform:rotate(var(--r));filter:drop-shadow(0 4px 0 rgba(0,0,0,.22))}
+#wrapped .wr-badge .pp-badge{display:block;width:100%;height:auto}
+#wrapped .wr-medals{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:2.4cqw;margin-top:1cqw}
+#wrapped .wr-medal{width:19cqw;max-width:96px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.22))}
+#wrapped .wr-medal .pp-badge,#wrapped .wr-medal svg{display:block;width:100%;height:auto}
+
+/* portadas */
+#wrapped .wr-cv{display:block;position:relative;width:100%;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--chip);border:2px solid var(--line);box-shadow:0 6px 0 rgba(0,0,0,.2)}
+#wrapped .wr-cv-i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:2rem;font-weight:800;opacity:.7}
+#wrapped .wr-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#wrapped .wr-mosaic{list-style:none;display:grid;grid-template-columns:repeat(8,1fr);gap:1.4cqw;width:100%;margin-top:2cqw}
+#wrapped .wr-mosaic .wr-cv{border-width:1px;border-radius:3px;box-shadow:none}
+#wrapped .wr-mosaic .wr-cv-i{font-size:.9rem}
+#wrapped .wr-fanbox{width:100%;margin-top:2cqw}
+#wrapped .wr-fanlabel{font-weight:800;font-size:clamp(12px,3.4cqw,14px);margin-bottom:3cqw}
+#wrapped .wr-fan{list-style:none;display:flex;justify-content:center;padding-bottom:4cqw}
+#wrapped .wr-fan li{width:28cqw;max-width:150px;margin:0 -3cqw;transform:translateY(var(--y)) rotate(var(--r));transform-origin:50% 120%}
+#wrapped .wr-wall{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:2.4cqw;width:100%;margin-top:2cqw}
+#wrapped .wr-wall li{transform:rotate(var(--r))}
+#wrapped .wr-wall .wr-cv{box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#wrapped .wr-groups{display:flex;flex-direction:column;gap:3cqw;width:100%;margin-top:1cqw}
+#wrapped .wr-group{display:flex;flex-direction:column;align-items:center;gap:1.6cqw}
+#wrapped .wr-book-role{font-size:clamp(11px,3.2cqw,13px);letter-spacing:.12em;text-transform:uppercase;font-weight:800;background:var(--chip);border:2px solid var(--line);border-radius:99px;padding:3px 12px}
+#wrapped .wr-books{list-style:none;display:flex;justify-content:center;flex-wrap:wrap;gap:3cqw;width:100%}
+#wrapped .wr-book{display:flex;flex-direction:column;align-items:center;gap:3px;width:26cqw;max-width:130px;transform:rotate(var(--r))}
+#wrapped .wr-book-t{font-size:clamp(11px,3.2cqw,13px);font-weight:800;line-height:1.2;margin-top:4px}
+#wrapped .wr-book-a,#wrapped .wr-book-n{font-size:clamp(10px,2.9cqw,12px);font-weight:600;line-height:1.2}
+#wrapped .wr-book-n{font-weight:800}
+#wrapped .wr-id-bookends .wr-book,#wrapped .wr-id-favorites .wr-book{width:30cqw;max-width:150px}
+
+/* botones finales */
+#wrapped .wr-ctas{display:flex;flex-direction:column;gap:10px;margin-top:3cqw;width:min(100%,280px)}
+#wrapped .wr-cta{appearance:none;cursor:pointer;font:inherit;font-weight:800;font-size:16px;min-height:48px;border-radius:99px;border:3px solid var(--ink);background:var(--ink);color:var(--on);padding:0 20px}
+#wrapped .wr-cta-ghost{background:transparent;color:var(--ink)!important}
+
+/* decoración: portadas flotantes y confeti */
+#wrapped .wr-float{list-style:none}
+#wrapped .wr-float li{position:absolute;width:20cqw;max-width:110px;opacity:.9}
+#wrapped .wr-float li:nth-child(1){left:6%;top:14%;transform:rotate(-12deg)}
+#wrapped .wr-float li:nth-child(2){right:6%;top:18%;transform:rotate(10deg)}
+#wrapped .wr-float li:nth-child(3){left:10%;bottom:16%;transform:rotate(8deg)}
+#wrapped .wr-float li:nth-child(4){right:8%;bottom:20%;transform:rotate(-9deg)}
+#wrapped .wr-float li:nth-child(5){left:42%;top:7%;transform:rotate(5deg);width:15cqw}
+#wrapped .wr-float li:nth-child(6){right:36%;bottom:9%;transform:rotate(-6deg);width:15cqw}
+#wrapped .wr-confetti span{position:absolute;top:-6%;left:calc(var(--x)*1%);width:var(--w);height:calc(var(--w)*.5);background:var(--c);border-radius:2px;opacity:.9}
+
+/* escritorio: tarjeta vertical 9:16 sobre fondo desenfocado */
+@media (min-width:720px) and (min-height:560px){
+  #wrapped{display:flex;align-items:center;justify-content:center;background:rgba(20,8,43,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  #wrapped[hidden]{display:none}
+  #wrapped .wr-card{width:auto;height:min(94vh,880px);aspect-ratio:9/16;border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 3px rgba(255,255,255,.25)}
+  #wrapped .wr-stage{padding-top:64px;padding-bottom:64px}
+}
+
+/* movimiento: solo si el sistema no pide reducirlo */
+@media (prefers-reduced-motion:no-preference){
+  @keyframes wrUp{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes wrPop{0%{opacity:0;transform:scale(.4) rotate(var(--r,0deg))}70%{transform:scale(1.08) rotate(var(--r,0deg))}100%{opacity:1;transform:scale(1) rotate(var(--r,0deg))}}
+  @keyframes wrStamp{0%{opacity:0;transform:scale(1.8) rotate(calc(var(--r) * 4))}60%{opacity:1;transform:scale(.94) rotate(var(--r))}100%{transform:scale(1) rotate(var(--r))}}
   @keyframes wrGrowX{from{transform:scaleX(0)}to{transform:none}}
   @keyframes wrGrowY{from{transform:scaleY(0)}to{transform:none}}
+  @keyframes wrFan{from{opacity:0;transform:translateY(40px) rotate(0)}to{opacity:1;transform:translateY(var(--y)) rotate(var(--r))}}
+  @keyframes wrFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(115vh) rotate(540deg)}}
+  @keyframes wrBob{0%,100%{translate:0 0}50%{translate:0 -10px}}
+  @keyframes wrDrift{0%,100%{transform:translate(0,0)}50%{transform:translate(3cqw,-3cqw)}}
+  #wrapped .wr-slide>*{animation:wrUp .5s cubic-bezier(.2,.8,.2,1) both}
+  #wrapped .wr-slide>:nth-child(2){animation-delay:.08s}
+  #wrapped .wr-slide>:nth-child(3){animation-delay:.16s}
+  #wrapped .wr-slide>:nth-child(4){animation-delay:.24s}
+  #wrapped .wr-slide>:nth-child(n+5){animation-delay:.32s}
+  #wrapped .wr-big{animation-name:wrPop}
+  #wrapped .wr-row-f{animation:wrGrowX .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.3s + var(--i)*.09s)}
+  #wrapped .wr-row,#wrapped .wr-col{animation:wrUp .45s both;animation-delay:calc(.2s + var(--i)*.07s)}
+  #wrapped .wr-col-bar{animation:wrGrowY .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.3s + var(--i)*.06s)}
+  #wrapped .wr-badge{animation:wrStamp .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.3s + var(--i)*.14s)}
+  #wrapped .wr-medal{animation:wrPop .5s both;animation-delay:calc(.3s + var(--i)*.14s);--r:0deg}
+  #wrapped .wr-fan li{animation:wrFan .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.35s + var(--i)*.12s)}
+  #wrapped .wr-mosaic li{animation:wrPop .4s both;animation-delay:calc(.15s + var(--i)*.035s);--r:0deg}
+  #wrapped .wr-wall li,#wrapped .wr-book{animation:wrPop .5s both;animation-delay:calc(.25s + var(--i)*.07s)}
+  #wrapped .wr-float li{animation:wrBob 4.5s ease-in-out infinite;animation-delay:calc(var(--i)*-.8s)}
+  #wrapped .wr-confetti span{animation:wrFall 4.5s linear infinite;animation-delay:var(--d)}
+  #wrapped .wr-shapes .s1,#wrapped .wr-shapes .s2{animation:wrDrift 9s ease-in-out infinite}
+  #wrapped .wr-shapes .s2{animation-delay:-4s}
 }
 </style>
 </body>
