@@ -6706,7 +6706,8 @@ async function renderBookLocations(book){
           const dx=ex-x,dy=ey-y,len=Math.hypot(dx,dy)||1,startX=x+dx/len*markerUnits*1.25,startY=y+dy/len*markerUnits*1.25;
           const line=document.createElementNS(NS,'line');line.setAttribute('x1',startX);line.setAttribute('y1',startY);line.setAttribute('x2',ex);line.setAttribute('y2',ey);line.setAttribute('class','book-loc-leader');g.appendChild(line);
         }
-        g.appendChild(t);marks.appendChild(g);
+        const halo=t.cloneNode(false);halo.textContent=name;halo.setAttribute('class','book-loc-label book-loc-halo');halo.setAttribute('aria-hidden','true');   // contorno en un texto aparte: así no engorda las letras aunque el navegador ignore paint-order
+        g.appendChild(halo);g.appendChild(t);marks.appendChild(g);
       });
       svg.appendChild(marks);
       card.appendChild(svg);host.appendChild(card);
@@ -18555,6 +18556,12 @@ html body #bookPage .bp-prot-card .bp-add-btn{-webkit-appearance:none;appearance
   #wrapped .wr-shapes .s1,#wrapped .wr-shapes .s2{animation:wrDrift 9s ease-in-out infinite}
   #wrapped .wr-shapes .s2{animation-delay:-4s}
 }
+</style>
+<style id="book-loc-label-fix">
+/* Nombres del mapa de la ficha: letra fina y limpia. El contorno va en un texto aparte (.book-loc-halo) y el principal no lleva trazo. */
+html body .book-locations text.book-loc-label{font-weight:400;paint-order:normal}
+html body .book-locations text.book-loc-label:not(.book-loc-halo){stroke:none}
+html body .book-locations text.book-loc-halo{fill:none;stroke-width:2.5px;stroke-linejoin:round;pointer-events:none}
 </style>
 </body>
 </html>
