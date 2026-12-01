@@ -2359,6 +2359,15 @@ html:has(#tbrDlg[open]){overflow:hidden}
     </div>
   </section>
 
+  <!-- Wrapped: solo del 1 de diciembre al 31 de enero y con sesión (lo gestiona wrappedSyncEntry) -->
+  <section id="homeWrapped" hidden aria-label="Tu Wrapped">
+    <button type="button" class="hw-card" onclick="openWrapped()">
+      <span class="hw-art" aria-hidden="true">✦</span>
+      <span class="hw-copy"><strong id="hwTitle">Tu Wrapped</strong><small>Tu año sapphic, en historias</small></span>
+      <span class="hw-go" aria-hidden="true">Verlo ↗</span>
+    </button>
+  </section>
+
   <section class="home-clean-hero" aria-label="Bienvenida">
     <p class="home-clean-eyebrow">Tinta Sapphic · La estantería</p>
     <h1 class="home-clean-title" id="homeHeading">Tu próxima historia <em>te&nbsp;espera.</em></h1>
@@ -8454,6 +8463,7 @@ function renderAuthUI(){
         <div class="user-dd-group" role="presentation">Mi lectura</div>
         <button type="button" role="menuitem" class="user-dd-item" onclick="toggleUserDropdown();openShelf()">Mi estantería</button>
         <button type="button" role="menuitem" class="user-dd-item" data-personal-view="anio" onclick="toggleUserDropdown();openAnioModal()">Mi año sapphic</button>
+        <button type="button" role="menuitem" class="user-dd-item" id="userDdWrapped" hidden onclick="toggleUserDropdown();openWrapped()">Mi Wrapped ✦</button>
         <button type="button" role="menuitem" class="user-dd-item" data-personal-view="recorrido" onclick="toggleUserDropdown();openRecorridoModal()">Mi recorrido sapphic</button>
         <div class="user-dd-group" role="presentation">Mi progreso</div>
         <button type="button" role="menuitem" class="user-dd-item" onclick="toggleUserDropdown();openLogrosModal()">Mis logros</button>
@@ -8577,6 +8587,7 @@ function setAuthError(msg){
 async function logout(){await sb.auth.signOut();diaryReset();myRatings={};myReadingStatus={};myReadingReadAt={};myReadingLog={};myNextReadId='';showToast('Hasta pronto 🌹','success');applyFilters();}
 
 function toggleUserDropdown(){
+  try{wrappedSyncEntry(true);}catch(e){}
   const wrap=document.getElementById('userChipWrap');
   if(!wrap) return;
   const open=wrap.classList.toggle('open');
@@ -9090,6 +9101,7 @@ function homeExploreMonthlyRender(clubKey, cardId, contentId, clubTab){
   content.innerHTML=cover+'<div class="home-explore-monthly-book"><strong>'+title+'</strong>'+(author?'<small>'+author+'</small>':'')+'<div class="home-explore-sub-links"><a href="'+fichaHref+'" onclick="return homeExploreGo(event,()=>openBookPage('+JSON.stringify(id)+'))">Ver ficha <span aria-hidden="true">↗</span></a><a href="?tab='+clubTab+'" onclick="return homeExploreGo(event,()=>showCatalog('+JSON.stringify(clubTab)+'))">Ir al club <span aria-hidden="true">↗</span></a></div></div>';
 }
 function homeExploreRender(){
+  try{wrappedSyncEntry();}catch(e){}
   const loggedIn=!!currentUser;
   const library=document.getElementById('homeExploreLibrary');
   const historyCard=document.getElementById('homeExploreHistory');
@@ -13908,7 +13920,32 @@ function closeWrapped(fromPop,after){
   else restore();
 }
 function wrOpenAnio(){ const y=_wr&&_wr.year; closeWrapped(false,()=>{ if(y!=null) anYear=y; openAnioModal(); }); }
-window.addEventListener('popstate',()=>{ if(_wr&&_wr.open) closeWrapped(true); });   // «atrás» con el visor abierto: se cierra (la entrada ya se retiró)
+window.addEventListener('popstate',()=>{ if(_wr&&_wr.open) closeWrapped(true); });
+
+/* WRAPPED · paso 5 — puntos de entrada. Visibles solo del 1-dic al 31-ene (wrappedYearFor), con sesión y con al menos una lectura terminada ese año.
+   · Banner en Inicio + «Mi Wrapped» en el menú de cuenta. · Invitación emergente UNA vez por año (localStorage; si no hay, sale en cada visita).
+   · Los datos de lectura llegan tras el inicio de sesión: si aún no están, se reintenta unos segundos. ?wrapped=AAAA sigue sirviendo de vista previa fuera de la ventana. */
+function wrappedHasData(y){ const p=String(y); return Object.values(myReadingLog||{}).some(l=>(l||[]).some(e=>e&&e.read_at&&String(e.read_at).startsWith(p))); }
+let _wrSyncTries=0;
+function wrappedSyncEntry(noRetry){
+  const y=currentUser?wrappedYearFor():null,has=y!=null&&wrappedHasData(y);
+  const ban=document.getElementById('homeWrapped'),dd=document.getElementById('userDdWrapped');
+  if(ban){ ban.hidden=!has; const t=document.getElementById('hwTitle'); if(t&&y) t.textContent=`Tu Wrapped ${y}`; }
+  if(dd){ dd.hidden=!has; if(y) dd.textContent=`Mi Wrapped ${y} ✦`; }
+  if(y!=null&&!has&&!noRetry&&_wrSyncTries<8){ _wrSyncTries++; setTimeout(()=>{ try{wrappedSyncEntry();}catch(e){} },1500); }
+  if(has) wrappedInvite(y);
+}
+function wrappedInvite(y){
+  if(document.getElementById('wrInvite')||_wr||new URLSearchParams(location.search).has('wrapped')) return;
+  const key='ts_wrapped_invite_'+y; try{ if(localStorage.getItem(key)) return; }catch(e){}
+  const mark=()=>{ try{ localStorage.setItem(key,'1'); }catch(e){} };
+  const el=document.createElement('div'); el.id='wrInvite'; el.setAttribute('role','region'); el.setAttribute('aria-label',`Tu Wrapped ${y}`);
+  el.innerHTML=`<span class="wri-art" aria-hidden="true">✦</span><div class="wri-copy"><strong>¡Tu Wrapped ${y} ya está aquí!</strong><small>Repasa tu año sapphic en historias</small></div><div class="wri-btns"><button type="button" class="wri-go">Verlo</button><button type="button" class="wri-no" aria-label="Ahora no">✕</button></div>`;
+  document.body.appendChild(el);
+  const off=()=>{ mark(); el.remove(); };
+  el.querySelector('.wri-go').addEventListener('click',()=>{ off(); openWrapped(y); });
+  el.querySelector('.wri-no').addEventListener('click',off);
+}   // «atrás» con el visor abierto: se cierra (la entrada ya se retiró)
 
 function anRender(){
   const run=++_anRun,m=anBuild(anYear);
@@ -18562,6 +18599,28 @@ html body #bookPage .bp-prot-card .bp-add-btn{-webkit-appearance:none;appearance
 html body .book-locations text.book-loc-label{font-weight:400;paint-order:normal}
 html body .book-locations text.book-loc-label:not(.book-loc-halo){stroke:none}
 html body .book-locations text.book-loc-halo{fill:none;stroke-width:2.5px;stroke-linejoin:round;pointer-events:none}
+</style>
+<style id="wrapped-entry">
+#homeWrapped{width:min(980px,100%);margin:0 auto;padding:.75rem .85rem 0}
+#homeWrapped[hidden]{display:none}
+.hw-card{appearance:none;width:100%;cursor:pointer;font:inherit;text-align:left;display:flex;align-items:center;gap:.9rem;padding:.9rem 1.1rem;border:0;border-radius:18px;color:#fff;background:linear-gradient(135deg,#E0216B 0%,#5B1A9E 100%);box-shadow:0 6px 18px rgba(91,26,158,.35)}
+.hw-card:hover{filter:brightness(1.07)}
+.hw-card:focus-visible{outline:3px solid #FFD23F;outline-offset:3px}
+.hw-art{font-size:1.7rem;color:#FFD23F;flex:none}
+.hw-copy{display:flex;flex-direction:column;min-width:0;flex:1}
+.hw-copy strong{font-size:1.1rem}.hw-copy small{opacity:.92;font-size:.85rem}
+.hw-go{flex:none;font-weight:800;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.4);border-radius:99px;padding:.35rem .85rem}
+#wrInvite{position:fixed;z-index:2500;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:440px;margin:0 auto;display:flex;align-items:center;gap:.8rem;padding:.8rem .9rem;border-radius:18px;color:#fff;background:linear-gradient(135deg,#E0216B 0%,#5B1A9E 100%);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#wrInvite .wri-art{font-size:1.6rem;color:#FFD23F}
+#wrInvite .wri-copy{display:flex;flex-direction:column;flex:1;min-width:0}
+#wrInvite small{opacity:.92}
+#wrInvite .wri-btns{display:flex;align-items:center;gap:.4rem}
+#wrInvite button{appearance:none;cursor:pointer;font:inherit;font-weight:800;border-radius:99px;min-height:40px}
+#wrInvite .wri-go{background:#fff;color:#5B1A9E;border:0;padding:0 1rem}
+#wrInvite .wri-no{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);width:40px;padding:0}
+#wrInvite button:focus-visible{outline:3px solid #FFD23F;outline-offset:2px}
+@media(min-width:900px){#wrInvite{bottom:24px;left:auto;right:24px;margin:0}}
+@media(prefers-reduced-motion:no-preference){#wrInvite{animation:wriIn .5s cubic-bezier(.2,.8,.2,1) both}@keyframes wriIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}}
 </style>
 </body>
 </html>
