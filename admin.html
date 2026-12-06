@@ -431,6 +431,9 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .ix-opt{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:.35rem;cursor:pointer}
 .ix-status{font-size:12.5px;color:var(--muted);min-height:1.2em;margin-bottom:.8rem}
 .ix-h{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:600;margin:1.2rem 0 .6rem}
+.lc-preview{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;margin:.2rem 0 .8rem;min-height:0}
+.lc-preview span{display:block;width:14px;height:56px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.lc-fail{font-size:12px;color:var(--muted);line-height:1.6;max-height:220px;overflow:auto}
 .ix-auto>summary{cursor:pointer;list-style:none}
 .ix-auto>summary::-webkit-details-marker{display:none}
 .ix-auto[open]>summary{margin-bottom:.6rem}
@@ -681,6 +684,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
     <button class="main-tab-btn" id="tabBtnTop10" onclick="switchMainTab('top10')">🏆 Top 10</button>
     <button class="main-tab-btn" id="tabBtnPosts" onclick="switchMainTab('posts')">✨ Posts</button>
     <button class="main-tab-btn" id="tabBtnIsbn" onclick="switchMainTab('isbn')">🔢 ISBN</button>
+    <button class="main-tab-btn" id="tabBtnLomos" onclick="switchMainTab('lomos')">🎨 Lomos</button>
   </div>
 
   <!-- ── PANEL LIBROS ── -->
@@ -942,6 +946,24 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
       </details>
     </div>
   </div><!-- /panelIsbn -->
+
+  <!-- ── PANEL LOMOS (color del lomo de cada libro a partir de su portada → spine_color) ── -->
+  <div class="main-panel" id="panelLomos">
+    <div class="card">
+      <div class="card-title">🎨 Colores de lomo</div>
+      <p class="ix-help">Calcula el color principal de cada portada y lo guarda como <b>spine_color</b>: es el color del lomo en «Mi estantería → Lomos» y el que usa el orden <b>🌈 Por color</b>. Solo funciona con las webs de portadas que permiten leer sus imágenes; las que no, se quedan con el color de siempre. Nada sale del admin hasta que <b>exportes el JSON</b>.</p>
+      <div class="ix-bar">
+        <span id="lcCount" class="ix-count">—</span>
+        <label class="ix-opt"><input type="checkbox" id="lcAll"> Recalcular también los que ya tienen color</label>
+        <label class="ix-opt" title="Pasa las portadas por images.weserv.nl, un servicio público que añade el permiso que falta. Solo se envía la dirección de la portada."><input type="checkbox" id="lcProxy"> Reintentar las que fallen con proxy de imágenes (images.weserv.nl)</label>
+        <button class="btn primary small" id="lcRunBtn" onclick="lcRun()">Calcular colores</button>
+        <button class="btn small" id="lcStopBtn" onclick="lcStop=true" style="display:none">Parar</button>
+      </div>
+      <div id="lcStatus" class="ix-status"></div>
+      <div id="lcPreview" class="lc-preview" aria-hidden="true"></div>
+      <details id="lcFailWrap" class="ix-auto" style="display:none"><summary class="ix-h">✕ <span id="lcFailCount">0</span> portadas no se pudieron leer — ver</summary><div id="lcFail" class="lc-fail"></div></details>
+    </div>
+  </div><!-- /panelLomos -->
 
   <!-- MODAL NUEVO/EDITAR POST -->
   <div class="modal-bg" id="postModal" style="display:none;align-items:flex-start;justify-content:center">
@@ -4625,6 +4647,7 @@ function switchMainTab(tab) {
   if (tab === 'bingo') cargarBingosAdmin();
   if (tab === 'top10') renderAdminTop10();
   if (tab === 'posts') cargarPostsAdmin();
+  if (tab === 'lomos') lcRefresh();
   if (tab === 'isbn'){ ixRefreshCount(); try{ document.getElementById('ixKey').value=localStorage.getItem('ts_gbooks_key')||''; }catch(e){} }
 }
 
@@ -5623,6 +5646,92 @@ function ixAddReview(b,cands){
   d.querySelector('[data-a="no"]').onclick=()=>{ ixMark(b.id,'descartado'); ixInReview.delete(b.id); d.remove(); ixHideEmpty(); ixRefreshCount(); };
   document.getElementById('ixReview').appendChild(d);
 }
+
+/* ═════════════════════════════════════════════════════════════
+   COLORES DE LOMO (pestaña 🎨 Lomos) → b.spine_color '#rrggbb'
+   · Se lee la portada en un lienzo diminuto y se toma el color predominante (los colores con más color pesan más
+     que el blanco/negro puros, para no quedarse con el fondo o el texto).
+   · Requiere que la web de la portada permita leer la imagen (CORS). Si no, falla y se cuenta; con la opción
+     de proxy se reintenta a través de images.weserv.nl. Las portadas incrustadas (data:) siempre funcionan.
+   ═════════════════════════════════════════════════════════════ */
+let lcStop=false, lcRunning=false;
+const LC_CONC=4, LC_TIMEOUT=15000;
+function lcHasColor(b){ return typeof b.spine_color==='string'&&/^#[0-9a-f]{6}$/i.test(b.spine_color); }
+function lcRefresh(){
+  const withCover=books.filter(b=>b.cover), done=withCover.filter(lcHasColor).length;
+  document.getElementById('lcCount').textContent=`${withCover.length} libros con portada · ${done} con color de lomo · ${withCover.length-done} sin color`;
+}
+// Portadas de Amazon: se pide una versión pequeña (basta para el color y pesa mucho menos)
+function lcSmallUrl(u){ return /m\.media-amazon\.com\/images\//.test(u)?u.replace(/\._[^/]*_\.(jpe?g|png|gif)(\?.*)?$/i,'._SX80_.$1'):u; }
+function lcDominant(d){
+  const bins=new Map();
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]<200) continue;
+    const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0,lum=(r*299+g*587+b*114)/1000;
+    const k=(r>>5)<<6|(g>>5)<<3|(b>>5);
+    let e=bins.get(k); if(!e){ e={n:0,w:0,r:0,g:0,b:0}; bins.set(k,e); }
+    e.n++; e.w+=Math.max(.2,1+1.5*sat-(lum>235||lum<18?.7:0)); e.r+=r; e.g+=g; e.b+=b;
+  }
+  let best=null; bins.forEach(e=>{ if(!best||e.w>best.w) best=e; });
+  if(!best) return null;
+  const h=v=>Math.round(v/best.n).toString(16).padStart(2,'0');
+  return '#'+h(best.r)+h(best.g)+h(best.b);
+}
+function lcColorFrom(src){
+  return new Promise((resolve,reject)=>{
+    const img=new Image(); let done=false;
+    const t=setTimeout(()=>{ if(!done){ done=true; reject(new Error('tiempo agotado')); } },LC_TIMEOUT);
+    if(!src.startsWith('data:')) img.crossOrigin='anonymous';
+    img.referrerPolicy='no-referrer';
+    img.onload=()=>{ if(done) return; done=true; clearTimeout(t);
+      try{ const c=document.createElement('canvas'); c.width=24; c.height=36;
+        const ctx=c.getContext('2d',{willReadFrequently:true}); ctx.drawImage(img,0,0,24,36);
+        const col=lcDominant(ctx.getImageData(0,0,24,36).data); col?resolve(col):reject(new Error('imagen vacía'));
+      }catch(e){ reject(new Error('la web no permite leerla')); } };
+    img.onerror=()=>{ if(done) return; done=true; clearTimeout(t); reject(new Error('no carga o la web no permite leerla')); };
+    img.src=src;
+  });
+}
+async function lcColorForBook(b,useProxy){
+  try{ return await lcColorFrom(lcSmallUrl(b.cover)); }
+  catch(e){
+    if(!useProxy||b.cover.startsWith('data:')) throw e;
+    return await lcColorFrom('https://images.weserv.nl/?w=60&url='+encodeURIComponent(b.cover.replace(/^https?:\/\//,'')));
+  }
+}
+async function lcRun(){
+  if(lcRunning) return;
+  if(!books.length){ showToast('Importa primero el JSON de libros','error'); return; }
+  const all=document.getElementById('lcAll').checked, useProxy=document.getElementById('lcProxy').checked;
+  const queue=books.filter(b=>b.cover&&(all||!lcHasColor(b)));
+  const st=document.getElementById('lcStatus'), prev=document.getElementById('lcPreview'), fail=document.getElementById('lcFail');
+  if(!queue.length){ st.textContent='Todos los libros con portada ya tienen color de lomo.'; return; }
+  lcRunning=true; lcStop=false; prev.innerHTML=''; fail.innerHTML='';
+  document.getElementById('lcFailWrap').style.display='none';
+  document.getElementById('lcRunBtn').disabled=true; document.getElementById('lcStopBtn').style.display='';
+  let ok=0, ko=0, i=0;
+  const worker=async()=>{
+    while(!lcStop&&i<queue.length){
+      const b=queue[i++];
+      try{ b.spine_color=await lcColorForBook(b,useProxy); ok++;
+        const sw=document.createElement('span'); sw.style.background=b.spine_color; sw.title=b.title+' · '+b.spine_color; prev.appendChild(sw);
+        if(prev.children.length>120) prev.firstChild.remove();
+      }catch(e){ ko++;
+        const d=document.createElement('div'); d.textContent=`${b.title} — ${e.message}`; fail.appendChild(d);
+        document.getElementById('lcFailWrap').style.display=''; document.getElementById('lcFailCount').textContent=ko;
+      }
+      st.textContent=`Leyendo portadas… ${ok+ko}/${queue.length} · ${ok} con color · ${ko} fallidas`;
+    }
+  };
+  try{ await Promise.all(Array.from({length:LC_CONC},worker)); }
+  finally{
+    lcRunning=false; document.getElementById('lcRunBtn').disabled=false; document.getElementById('lcStopBtn').style.display='none';
+    st.textContent=`${lcStop?'Parado':'Terminado'}: ${ok} lomos con color · ${ko} portadas no se pudieron leer.`+(ok?' Recuerda exportar el JSON.':'')
+      +(ko&&!useProxy?' Puedes reintentar las fallidas marcando la opción de proxy.':'');
+    lcRefresh();
+  }
+}
+
 function ixHideEmpty(){ if(!document.getElementById('ixReview').children.length) document.getElementById('ixReviewWrap').style.display='none'; }
 </script>
 </body>

@@ -2175,6 +2175,33 @@ html:has(#tbrDlg[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.hp-track{scroll-behavior:auto}.hp-img,.hp-book .hp-bc{transition:none}}
 </style>
+<style id="lomos-realistas">
+/* Lomos: títulos que caben (letra más pequeña o dos líneas) y estados reconocibles de un vistazo («Leyendo» y «Quiero leer»;
+   «Lo dejé» no comparte balda con los demás —Todos = Quiero leer + Leyendo + Leídos— y conserva su tinte).
+   Solo afecta al modo Lomos de la Estantería física; Portadas no cambia. */
+.shelf-slot.shelf-spine.sp-t-s .shelf-spine-t{font-size:clamp(8px,27cqw,10.5px)}
+.shelf-slot.shelf-spine.sp-t-xs .shelf-spine-t{font-size:clamp(7.5px,24cqw,9px);letter-spacing:0}
+.shelf-slot.shelf-spine.sp-t2 .shelf-spine-t{white-space:normal;text-overflow:clip;overflow:hidden;max-width:2.3em;
+  font-size:clamp(8.5px,25cqw,10.5px);line-height:1.15;overflow-wrap:anywhere}
+.shelf-slot.shelf-spine.sp-t2 .shelf-spine-a{display:none}
+/* Leyendo: cinta de marcapáginas dorada que asoma por arriba del lomo */
+#shelfBooksContainer .shelf-slot.shelf-spine .shelf-reading-mark{top:-12px;left:auto;right:18%;width:6px;height:18px; /* asoma por arriba y no llega al título (empieza a 8px) */
+  background:#d4a94e;border:0;border-radius:0;z-index:2;box-shadow:1px 1px 2px rgba(0,0,0,.35);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+@media (max-width:639px){#shelfBooksContainer .shelf-slot.shelf-spine .shelf-reading-mark{top:-10px;width:5px;height:15px}}
+/* Quiero leer: más pálido y con una etiqueta de biblioteca abajo */
+#shelfBooksContainer .shelf-slot.shelf-spine[data-status="want"]{filter:saturate(.55) brightness(1.15)}
+#shelfBooksContainer .shelf-slot.shelf-spine[data-status="want"] .shelf-state-tint{inset:auto 16% 9px 16%;height:11px;
+  background:#f3ecdf;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.28)}
+#shelfBooksContainer .shelf-slot.shelf-spine[data-status="want"] .shelf-spine-txt{bottom:24px} /* el título no pisa la etiqueta */
+/* Leyenda en modo Lomos: los mismos signos que en las baldas */
+#shelfView .shelf-legend.is-spines i{width:10px;height:16px;background:#5a4a52;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#shelfView .shelf-legend.is-spines .sl-want i{background:#8f8790}
+#shelfView .shelf-legend.is-spines .sl-want i::after{content:"";position:absolute;left:2px;right:2px;bottom:2px;height:4px;background:#f3ecdf;border-radius:1px}
+#shelfView .shelf-legend.is-spines .sl-reading i{overflow:visible}
+#shelfView .shelf-legend.is-spines .sl-reading i::after{content:"";position:absolute;top:-4px;right:1px;width:4px;height:11px;background:#d4a94e;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);border:0;border-radius:0}
+</style>
 <style id="tarjetas-limpias">
 /* Tarjetas: año como texto pequeño; aviso único para visitantes sin sesión */
 #booksContainer .book-year{font-size:11px;color:var(--muted);margin:-.15rem 0 .4rem;letter-spacing:.02em}
@@ -3294,6 +3321,7 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
           <option value="author">Autora (A → Z)</option>
           <option value="year_desc">Año: más recientes</option>
           <option value="year_asc">Año: más antiguos</option>
+          <option value="color">🌈 Por color</option>
         </select>
         <button class="shelf-clear-btn" onclick="shelfClearFilters()" hidden>Limpiar</button>
         <button type="button" class="tbr-shelf-btn" id="tbrShelfBtn" data-tbr-open hidden>🎰 Sortear</button>
@@ -4520,7 +4548,7 @@ const SHELF_PAGE_SIZE=18;
 const SHELF_FILTERS=['all','want','reading','read','dnf','calendar'];
 const SHELF_VIEWS=['grid','list','shelf'];
 const SHELF_STYLES=['covers','spines']; // FASE E15.3.3: submodo de la estantería física
-const SHELF_SORTS=['recent','recentReading','az','za','author','year_desc','year_asc'];
+const SHELF_SORTS=['recent','recentReading','az','za','author','year_desc','year_asc','color'];
 // «Recién añadidos» = posición en books_data.json (el último del archivo es el más reciente). El id NO sirve: los libros se preparan en otro
 // data y luego se pasan al general, así que el orden de ids no coincide con el orden de añadido.
 let _addedPosMap=null,_addedPosLen=-1;
@@ -12498,6 +12526,7 @@ function _shelfPrepareBooks(){
   else if(shelfSort==='author') books=[...books].sort((a,b)=>((a.authors||[])[0]||'').localeCompare((b.authors||[])[0]||'','es'));
   else if(shelfSort==='year_desc') books=[...books].sort((a,b)=>(b.year||0)-(a.year||0));
   else if(shelfSort==='year_asc') books=[...books].sort((a,b)=>(a.year||0)-(b.year||0));
+  else if(shelfSort==='color') books=[...books].sort((a,b)=>_shelfColorKey(a)-_shelfColorKey(b)); // 🌈 arcoíris por color del lomo
   else if(shelfSort==='recentReading') books=sortBooksByLastReading(books); // FASE E3 (modelo E2): última lectura completada, más reciente primero; sin fecha al final
   else books=sortByAddedDesc(books); // 'recent' («Recién añadidos»): posición en books_data.json, último del archivo primero
   return {books,hadBooksBeforeFilters};
@@ -12723,7 +12752,7 @@ function _shelfMetrics(cw){
 // FASE E16 — Distribución dinámica por ANCHO REAL. Cada balda toma libros, en orden, mientras la suma de sus anchos reales (los mismos que aplica el CSS:
 // bw×escala en Portadas, sw×factor en Lomos) más los gaps quepa en el interior de la balda. No hay n fijo: cada balda aloja los que realmente caben.
 // La última balda NO se rellena ni se reequilibra (1 libro → 1 libro) y, como todas, queda alineada a la izquierda (como libros apoyados en una balda real).
-function _shelfBookW(b,m){ return shelfStyleMode==='spines'?m.sw*_shelfSpineWidthF(b.id):m.bw*_shelfBookScale(b.id); }
+function _shelfBookW(b,m){ return shelfStyleMode==='spines'?m.sw*_shelfSpineWidthF(b):m.bw*_shelfBookScale(b.id); }
 function _shelfPackRows(list,m,cw){
   const W=cw-2*m.pad-0.5, rows=[]; // 0,5 px de holgura frente al redondeo subpíxel del layout
   let row=[], used=0;
@@ -12792,7 +12821,7 @@ function _shelfImgFallback(img){
 }
 // FASE E15.3.3 — Lomos. Altura: la MISMA bw que calcula Portadas para ese ancho (Portadas→Lomos→Portadas no mueve las baldas verticalmente);
 // la anchura y el gap son propios. n se calcula con el lomo más ancho posible, así que ninguna fila puede desbordar.
-const _SHELF_SPINE_WF=[0.9,1,1.12], _SHELF_SPINE_WMAX=1.12;
+const _SHELF_SPINE_WMIN=0.7, _SHELF_SPINE_WMAX=1.4; // grosor del lomo según páginas (ver _shelfSpineWidthF)
 function _shelfSpineMetrics(cw){
   const cm=_shelfMetrics(cw);
   const t=Math.min(1,Math.max(0,(cw-280)/720));
@@ -12804,17 +12833,40 @@ function _shelfSpineMetrics(cw){
   return {n,bw:cm.bw,gap:r2(gap),pad:r2(pad),sw:r2(sw)};
 }
 function _shelfActiveMetrics(cw){ return shelfStyleMode==='spines'?_shelfSpineMetrics(cw):_shelfMetrics(cw); }
-// Variación determinista de anchura (hash propio, distinto del de la altura): mismo valor en cada render.
-function _shelfSpineWidthF(id){
-  const s='w|'+String(id); let h=374761393;
-  for(let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),2654435761);
-  h^=h>>>16; h=Math.imul(h,2246822507); h^=h>>>13;
-  return _SHELF_SPINE_WF[(h>>>0)%3];
+// Grosor del lomo según las páginas del libro (b.pages): ≤100 p. → 0,7× · 320 p. (mediana del catálogo) → 1× · ≥600 p. → 1,4×.
+// Sin dato de páginas → grosor normal. Determinista: mismo valor en cada render.
+function _shelfSpineWidthF(b){
+  const p=parseInt(b&&b.pages,10);
+  if(!(p>0)) return 1;
+  const f=p<=320?_SHELF_SPINE_WMIN+(1-_SHELF_SPINE_WMIN)*Math.max(0,p-100)/220
+                :1+(_SHELF_SPINE_WMAX-1)*Math.min(1,(p-320)/280);
+  return Math.round(f*100)/100;
+}
+// Cómo encajar el título en el lomo: cuántos caracteres caben a lo alto con la letra que le toca por su ancho.
+// '' cabe tal cual · 'sp-t-s' letra algo más pequeña · 'sp-t2' dos líneas (lomos anchos) · 'sp-t-xs' letra mínima (lomos finos).
+function _shelfSpineFit(title,wPx,hPx){
+  const n=String(title||'').length; if(!n) return '';
+  const fs=Math.min(12,Math.max(9,wPx*0.32)), cap=Math.max(4,(hPx-16)/(fs*0.56));
+  if(n<=cap) return '';
+  if(n<=cap*1.22) return 'sp-t-s';
+  if(wPx>=26) return 'sp-t2';
+  return 'sp-t-xs';
 }
 // Color del lomo: campo dedicado b.spine_color ('#rrggbb', precalculado fuera del navegador). Si falta o no es válido → _shelfPhColor(id).
 function _shelfSpineColor(b){
   const c=typeof b.spine_color==='string'?b.spine_color.trim():'';
   return /^#[0-9a-fA-F]{6}$/.test(c)?c.toLowerCase():_shelfPhColor(b.id);
+}
+// Orden «🌈 Por color»: el arcoíris (rojo → naranja → … → violeta) y, dentro de cada tono, de oscuro a claro;
+// los colores casi sin color (grises, blancos, negros) van al final, de oscuro a claro. Usa el mismo color que el lomo.
+function _shelfColorKey(b){
+  const n=parseInt(_shelfSpineColor(b).slice(1),16), r=(n>>16&255)/255, g=(n>>8&255)/255, bl=(n&255)/255;
+  const mx=Math.max(r,g,bl), mn=Math.min(r,g,bl), l=(mx+mn)/2, d=mx-mn;
+  const sat=d===0?0:d/(1-Math.abs(2*l-1));
+  if(sat<0.18||l<0.1||l>0.93) return 2000+l*100; // detrás de todos los tonos (el último, rosa-magenta, llega a 1199)
+  let h=mx===r?((g-bl)/d)%6:mx===g?(bl-r)/d+2:(r-g)/d+4; h=(h*60+360)%360;
+  if(h>=345) h-=360; // los rojos violáceos con los rojos
+  return Math.floor((h+15)/30)*100+l*100;
 }
 // Texto claro u oscuro por contraste WCAG (solo aritmética sobre el hex; no se leen píxeles).
 function _shelfSpineFg(hex){
@@ -12829,12 +12881,13 @@ function _shelfRenderSpines(pageBooks){
     const slots=row.map(b=>{
       const auth=(b.authors||[]).join(', ');
       const bg=_shelfSpineColor(b), fg=_shelfSpineFg(bg);
+      const hF=_shelfBookScale(b.id), wF=_shelfSpineWidthF(b), fit=_shelfSpineFit(b.title,m.sw*wF,m.bw*hF*1.5-(myReadingStatus[b.id]==='want'?16:0)); // «Quiero leer»: 16px para su etiqueta
       const tex=b.cover?`<img src="${escHtml(b.cover)}" alt="" loading="lazy" decoding="async">`:'';
       const cols=(b.title?`<span class="shelf-spine-t">${escHtml(b.title)}</span>`:'')+(auth?`<span class="shelf-spine-a">${escHtml(auth)}</span>`:'');
       const txt=cols?`<div class="shelf-spine-txt" aria-hidden="true"><div class="shelf-spine-cols">${cols}</div></div>`:'';
       const label=auth?`${b.title} — ${auth}`:String(b.title); // mismo aria-label que Portadas
       const st=_shelfState(b,true); // FASE E21.2
-      return `<div class="shelf-slot shelf-spine${fg==='#f2eadf'?' sp-light':''}" role="button" tabindex="0" aria-label="${escHtml(label)}" data-title="${escHtml(b.title)}" data-author="${escHtml(auth)}" data-book-id="${escHtml(b.id)}"${st.attr} style="--h:${_shelfBookScale(b.id)};--ww:${_shelfSpineWidthF(b.id)};--sp-bg:${bg};--sp-fg:${fg}">${tex}${st.layer}${txt}</div>`;
+      return `<div class="shelf-slot shelf-spine${fg==='#f2eadf'?' sp-light':''}${fit?' '+fit:''}" role="button" tabindex="0" aria-label="${escHtml(label)}" data-title="${escHtml(b.title)}" data-author="${escHtml(auth)}" data-book-id="${escHtml(b.id)}"${st.attr} style="--h:${hF};--ww:${wF};--sp-bg:${bg};--sp-fg:${fg}">${tex}${st.layer}${txt}</div>`;
     }).join('');
     return `<div class="shelf-row"><div class="shelf-books-area">${slots}</div><div class="shelf-board"></div></div>`;
   }).join('');
@@ -12911,7 +12964,7 @@ function _shelfInfoSync(){
   const lg=document.getElementById('shelfLegend'); // F8.2.2: leyenda de estados, solo en Estantería física + «Todos» y solo los estados presentes
   if(lg){ const c0=document.getElementById('shelfBooksContainer'); let any=false;
     lg.querySelectorAll('[data-k]').forEach(x=>{ const on=!!(shelfViewMode==='shelf'&&shelfFilter==='all'&&c0&&c0.querySelector('.shelf-slot[data-status="'+x.dataset.k+'"]')); x.hidden=!on; any=any||on; });
-    lg.hidden=!any; }
+    lg.hidden=!any; lg.classList.toggle('is-spines',shelfStyleMode==='spines'); } // iconos de la leyenda propios de Lomos
   let b=null;
   if(_shelfInfoId!=null&&shelfViewMode==='shelf'&&shelfFilter!=='calendar'){
     const c=document.getElementById('shelfBooksContainer');
