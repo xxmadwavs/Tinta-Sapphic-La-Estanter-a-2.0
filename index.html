@@ -3212,6 +3212,21 @@ html:has(#tbrDlg[open]){overflow:hidden}
       <button class="btn-primary" id="accPassBtn" onclick="handleChangePassword()">Cambiar contraseña</button>
     </div>
     <div class="auth-error" id="accPassMsg" role="alert" aria-live="polite"></div>
+
+    <div class="reset-step-tag" style="margin-top:1rem">Importar lecturas</div>
+    <p class="auth-sub" style="margin:.2rem 0 .7rem">Trae tus lecturas de Goodreads, StoryGraph u otra app (archivo CSV). Solo se añaden los libros que están en Tinta Sapphic.</p>
+    <div class="auth-form">
+      <button class="btn-primary" type="button" onclick="closeAccountModal();openImportModal()">Importar lecturas</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORTAR LECTURAS (Goodreads · StoryGraph · CSV genérico) -->
+<div class="modal-bg" id="importModal">
+  <div class="reset-modal im-modal" role="dialog" aria-modal="true" aria-labelledby="imTitle">
+    <button class="auth-close" onclick="closeImportModal()" aria-label="Cerrar">✕</button>
+    <div class="auth-title" id="imTitle">Importar lecturas</div>
+    <div id="imBody"></div>
   </div>
 </div>
 
@@ -3934,8 +3949,8 @@ function homeNextPickList(){
   const list=document.getElementById('homeNextList'), qEl=document.getElementById('homeNextQ'), cnt=document.getElementById('homeNextCount');
   if(!list) return;
   const q=((qEl&&qEl.value)||'').trim().toLowerCase(), chosen=_homeNextGet();
-  const items=allBooks.filter(b=>myReadingStatus[String(b.id)]==='want')
-    .filter(b=>!q||((b.title||'')+' '+(b.authors||[]).join(' ')).toLowerCase().includes(q));
+  const _wantList=allBooks.filter(b=>myReadingStatus[String(b.id)]==='want');
+  const items=tsFilter(_wantList,b=>(b.title||'')+' '+(b.authors||[]).join(' '),q);
   list.innerHTML=items.length?items.map(b=>{
     const id=escHtml(b.id), on=String(b.id)===chosen;
     const cov=b.cover?`<img src="${escHtml(b.cover)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=home-next-ph>✦</span>'">`:'<span class="home-next-ph" aria-hidden="true">✦</span>';
@@ -4427,11 +4442,76 @@ function _shelfNorm(s){
     .replace(/[\u200b-\u200d\ufeff]/g,'').split(/\s+/).filter(Boolean).join(' ');
 }
 // FASE E26.2 — coincidencia por campos SEPARADOS: título O cualquiera de las autoras (jamás título+autora concatenados). q ya normalizado y no vacío.
-function _shelfBookMatches(b,q){
-  if(_shelfNorm(b.title).includes(q)) return true;
+// Búsqueda tolerante: sin tildes ni mayúsculas y, si no hay resultados exactos, con erratas (tsMatch con fuzzy).
+function _shelfBookMatches(b,q,fuzzy){
   const au=Array.isArray(b.authors)?b.authors:(b.authors?[b.authors]:[]);
-  return au.some(a=>_shelfNorm(a).includes(q));
+  return tsMatch(b.title,q,fuzzy)!=null || au.some(a=>tsMatch(a,q,fuzzy)!=null);
 }
+
+/* ═════ BÚSQUEDA TOLERANTE (catálogo, buscador, estantería, siguiente lectura) ═════
+   tsMatch(texto, consulta, fuzzy) → nivel de coincidencia (0 = mejor) o null si no coincide.
+   · Siempre: sin tildes, sin mayúsculas, sin puntuación, y variantes de escritura (b/v, ll/y, z/s, h muda, letras dobles).
+   · Con fuzzy: además erratas (1 letra en palabras de 4–6, 2 en las de 7+; cuenta letras intercambiadas).
+   · Cada palabra de la consulta debe aparecer (en cualquier orden); las palabras cortas solo como inicio de palabra.
+   tsFilter() aplica primero la búsqueda exacta y solo usa la tolerante a erratas si la exacta no da nada. */
+const _tsCache=new Map();
+function tsNorm(s){
+  return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').normalize('NFC').toLowerCase()
+    .replace(/[’'`´]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
+function tsFold(w){ return w.replace(/v/g,'b').replace(/ll/g,'y').replace(/z/g,'s').replace(/(^|[^cs])h/g,'$1').replace(/([a-z])\1+/g,'$1'); }
+function _tsEntry(text){
+  let e=_tsCache.get(text);
+  if(!e){
+    const norm=tsNorm(text), words=norm?norm.split(' '):[];
+    e={norm,words,fold:words.map(tsFold)};
+    if(_tsCache.size>20000) _tsCache.clear();
+    _tsCache.set(text,e);
+  }
+  return e;
+}
+// Distancia de edición con trasposiciones (Damerau-OSA), cortando en cuanto supera max
+function _tsDist(a,b,max){
+  if(Math.abs(a.length-b.length)>max) return max+1;
+  let p2=null, p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const c=[i]; let rowMin=i;
+    for(let j=1;j<=b.length;j++){
+      let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1);
+      c[j]=v; if(v<rowMin) rowMin=v;
+    }
+    if(rowMin>max) return max+1;
+    p2=p; p=c;
+  }
+  return p[b.length];
+}
+function _tsToken(tok,e,fuzzy){
+  if(e.words.some(w=>w.startsWith(tok))) return 0;
+  if(tok.length>=3&&e.words.some(w=>w.includes(tok))) return 1;
+  const ft=tsFold(tok);
+  if(ft&&e.fold.some(w=>w.startsWith(ft))) return 2;
+  if(!fuzzy||tok.length<4) return null;
+  const tol=tok.length>=7?2:1;
+  const near=(t,w)=>_tsDist(t,w,tol)<=tol||(w.length>t.length&&_tsDist(t,w.slice(0,t.length),tol)<=tol);
+  for(let i=0;i<e.words.length;i++) if(near(tok,e.words[i])||near(ft,e.fold[i])) return 3;
+  return null;
+}
+function tsMatch(text,q,fuzzy){
+  const qn=tsNorm(q); if(!qn) return 0;
+  const e=_tsEntry(text);
+  if(e.norm.startsWith(qn)) return 0;
+  if(e.norm.includes(qn)) return 1;
+  let worst=0;
+  for(const tok of qn.split(' ')){ const l=_tsToken(tok,e,fuzzy); if(l==null) return null; if(l>worst) worst=l; }
+  return 2+worst;
+}
+function tsFilter(list,getText,q){
+  if(!tsNorm(q)) return list;
+  const exact=list.filter(x=>tsMatch(getText(x),q,false)!=null);
+  return exact.length?exact:list.filter(x=>tsMatch(getText(x),q,true)!=null);
+}
+function tsBookText(b){ return (b.title||'')+' '+(b.authors||[]).join(' ')+' '+(getSaga(b)||''); }
 function _shelfCancelPending(){ clearTimeout(_shelfApplyTimer); _shelfApplyTimer=null; }
 function _shelfFlushPending(){ if(_shelfApplyTimer!==null){ _shelfCancelPending(); shelfApplyFilters(); } }
 
@@ -6051,7 +6131,7 @@ function applyFilters(resetPage=true){
   filters.q=document.getElementById('searchInput').value.toLowerCase().trim();
   renderActivePills();
   let books=[...allBooks];
-  if(filters.q) books=books.filter(b=>(b.title+' '+(b.authors||[]).join(' ')+(getSaga(b)||'')).toLowerCase().includes(filters.q));
+  if(filters.q) books=tsFilter(books,tsBookText,filters.q); // sin tildes y, si no hay resultados exactos, con erratas
   if(filters.genres.length)    books=books.filter(b=>filters.genres.every(g=>(b.genres||[]).includes(g)));
   if(filters.subgenres.length) books=books.filter(b=>filters.subgenres.every(s=>(b.subgenres||[]).includes(s)));
   if(filters.dinamicas.length) books=books.filter(b=>filters.dinamicas.every(d=>[...(b.dinamicas||[]),...((communityTagsMap[b.id]||{}).dinamica||[])].includes(d)));
@@ -8695,6 +8775,339 @@ function closeAccountModal(){
 }
 document.getElementById('accountModal').addEventListener('click',e=>{if(e.target.id==='accountModal')closeAccountModal();});
 
+/* ═════════════════════════════════════════════════════════════
+   IMPORTAR LECTURAS — Goodreads · StoryGraph · CSV genérico
+   · Emparejado: ISBN (libro y ediciones) → título+autora exactos → parecidos (los confirma ella).
+   · Respeta lo que ya hay: nunca cambia un estado, una nota ni un historial de fechas existentes.
+   · No guarda nada hasta pulsar «Importar». Las reseñas no se importan (no hay dónde guardarlas).
+   ═════════════════════════════════════════════════════════════ */
+let imState=null; // {fmt, headers, rows(raw), mapped:[{row,book,how,cands}], opts}
+
+function openImportModal(){
+  if(!currentUser){ openAuthModal(); return; }
+  imState=null; imRenderStart();
+  openAnimatedModalBg(document.getElementById('importModal'));
+  document.body.style.overflow='hidden';
+}
+function closeImportModal(){
+  closeAnimatedModalBg(document.getElementById('importModal'));
+  document.body.style.overflow='';
+}
+document.getElementById('importModal').addEventListener('click',e=>{if(e.target.id==='importModal')closeImportModal();});
+
+function imRenderStart(msg){
+  document.getElementById('imBody').innerHTML=`
+    <p class="im-help"><b>Goodreads:</b> Mis libros → «Import and export» → «Export Library» y descarga el CSV.<br>
+    <b>StoryGraph:</b> Ajustes de la cuenta → «Export StoryGraph Library».<br>
+    <b>Otra app:</b> cualquier CSV con columnas de título y autora (opcional: ISBN, estado, valoración, fecha de lectura).</p>
+    <label class="im-drop">📄 Elige el archivo CSV
+      <input type="file" accept=".csv,.tsv,.txt,text/csv" style="display:none" onchange="imReadFile(this.files&&this.files[0])">
+    </label>
+    <div class="im-status" role="status">${msg?escHtml(msg):''}</div>`;
+}
+
+/* ── Lector CSV (comillas, saltos de línea dentro de campos, delimitador , ; o tabulador) ── */
+function imParseCSV(text){
+  text=String(text||'').replace(/^﻿/,'');
+  const first=text.split(/\r?\n/,1)[0]||'';
+  const count=ch=>first.split(ch).length;
+  const d=count('\t')>count(',')&&count('\t')>count(';')?'\t':(count(';')>count(',')?';':',');
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===d){ row.push(f); f=''; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f); f=''; if(row.some(x=>x.trim())) rows.push(row); row=[]; }
+    else f+=c;
+  }
+  row.push(f); if(row.some(x=>x.trim())) rows.push(row);
+  return rows;
+}
+
+/* ── Normalización y ayudas ── */
+function imNorm(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9฀-๿぀-ヿ一-鿿가-힯]+/g,' ').trim(); }
+function imCore(t){ return imNorm(String(t||'').split(/[:(\[]| - | – /)[0]); }
+function imAuthorMatch(a,b){
+  const x=imNorm(a), y=imNorm(b); if(!x||!y) return false;
+  if(x===y) return true;
+  const tx=x.split(' ').filter(t=>t.length>1), ty=y.split(' ').filter(t=>t.length>1);
+  return !!tx.length&&!!ty.length&&(tx.every(t=>ty.includes(t))||ty.every(t=>tx.includes(t)));
+}
+function imIsbn(v){
+  const s=String(v||'').toUpperCase().replace(/[^0-9X]/g,'');
+  if(s.length===13&&/^97[89]\d{10}$/.test(s)){ let t=0; for(let i=0;i<12;i++) t+=(+s[i])*(i%2?3:1); return ((10-t%10)%10)===+s[12]?s:null; }
+  if(s.length===10&&/^\d{9}[\dX]$/.test(s)){
+    let t=0; for(let i=0;i<10;i++) t+=(s[i]==='X'?10:+s[i])*(10-i); if(t%11) return null;
+    const b='978'+s.slice(0,9); let u=0; for(let i=0;i<12;i++) u+=(+b[i])*(i%2?3:1); return b+((10-u%10)%10);
+  }
+  return null;
+}
+function imLev(a,b){
+  if(Math.abs(a.length-b.length)>3) return 99;
+  let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){ const c=[i]; for(let j=1;j<=b.length;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; }
+  return p[b.length];
+}
+// Fecha → ISO (precisión día). Acepta AAAA/MM/DD, AAAA-MM-DD y DD/MM/AAAA (formato español si es ambiguo).
+function imDate(v){
+  const s=String(v||'').trim(); let y,m,d,r;
+  if((r=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/))){ y=+r[1]; m=+r[2]; d=+r[3]; }
+  else if((r=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/))){ y=+r[3]; d=+r[1]; m=+r[2]; if(m>12&&d<=12){ const t=d; d=m; m=t; } }
+  else return null;
+  if(m<1||m>12||d<1||d>31||y<1900||y>new Date().getFullYear()+1) return null;
+  const dt=new Date(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}T12:00:00`);
+  return isNaN(dt)?null:dt.toISOString();
+}
+function imRating(v,scale10){
+  let n=parseFloat(String(v||'').replace(',','.')); if(!isFinite(n)||n<=0) return null;
+  if(scale10||n>5) n=n/2;
+  n=Math.round(n*4)/4; return isValidRating(n)?n:null;
+}
+function imStatusWord(v){
+  const s=imNorm(v); if(!s) return null;
+  if(/(^| )(dnf|did not finish|abandon|abandonado|abandonados|dejado|lo deje|no terminado)( |$)/.test(s)) return 'dnf';
+  if(/(currently reading|^reading$|leyendo|en curso|en progreso|paused|pausado)/.test(s)) return 'reading';
+  if(/(to read|want to read|^want$|pendiente|quiero leer|por leer|wishlist|tbr)/.test(s)) return 'want';
+  if(/(^read$|^leido$|^leida$|finished|terminado|completado|^le[ií]do)/.test(s)) return 'read';
+  return null;
+}
+
+/* ── Formatos ── */
+function imDetect(h){
+  const H=h.map(x=>imNorm(x));
+  const has=n=>H.includes(n);
+  if(has('exclusive shelf')&&has('my rating')) return 'goodreads';
+  if(has('read status')&&has('star rating')) return 'storygraph';
+  return 'generic';
+}
+function imGuessColumns(h){
+  const H=h.map(x=>imNorm(x)), find=re=>{ const i=H.findIndex(x=>re.test(x)); return i<0?null:i; };
+  return {
+    title:find(/^(title|titulo|book title|libro|nombre)$/)??find(/(title|titulo)/),
+    author:find(/^(authors?|autor|autora|autores|autoras|author name|primary author)$/)??find(/(author|autor)/),
+    isbn:find(/isbn/), rating:find(/(rating|valoracion|puntuacion|nota|stars|estrellas)/),
+    status:find(/(status|estado|shelf|estanteria)/), date:find(/(date read|read date|date finished|finished|fecha.*(lectura|leido|fin))/),
+    start:find(/(date started|started|fecha.*inicio)/)
+  };
+}
+// Convierte una fila del CSV al formato común {title,authors,isbns,status,rating,reads:[{start,end}]}
+function imRowFromCSV(fmt,h,r,cols){
+  const get=name=>{ const i=h.findIndex(x=>imNorm(x)===name); return i<0?'':(r[i]||'').trim(); };
+  const at=i=>i==null?'':(r[i]||'').trim();
+  const out={title:'',authors:[],isbns:[],status:null,rating:null,reads:[]};
+  if(fmt==='goodreads'){
+    out.title=get('title');
+    out.authors=[get('author'),...get('additional authors').split(',')].map(s=>s.trim()).filter(Boolean);
+    out.isbns=[get('isbn13'),get('isbn')];
+    out.rating=imRating(get('my rating'));
+    const shelf=get('exclusive shelf'), shelves=get('bookshelves');
+    out.status=imStatusWord(shelf)||(/(dnf|did-not-finish|abandon)/i.test(shelves)?'dnf':null);
+    const end=imDate(get('date read')); if(end) out.reads.push({start:null,end});
+    if(!out.status&&(end||out.rating)) out.status='read';
+  } else if(fmt==='storygraph'){
+    out.title=get('title');
+    out.authors=get('authors').split(',').map(s=>s.trim()).filter(Boolean);
+    out.isbns=[get('isbn uid')];
+    out.rating=imRating(get('star rating'));
+    out.status=imStatusWord(get('read status').replace(/-/g,' '));
+    get('dates read').split(/,\s*/).forEach(p=>{
+      const [a,b]=p.split(/\s*-\s*(?=\d{4})/); const s=imDate(b?a:null), e=imDate(b||a);
+      if(e) out.reads.push({start:s,end:e});
+    });
+    if(!out.reads.length){ const e=imDate(get('last date read')); if(e) out.reads.push({start:null,end:e}); }
+  } else {
+    out.title=at(cols.title);
+    out.authors=at(cols.author).split(/\s*[,;&]\s*|\s+y\s+|\s+and\s+/).filter(Boolean);
+    out.isbns=[at(cols.isbn)];
+    out.rating=imRating(at(cols.rating));
+    out.status=imStatusWord(at(cols.status));
+    const e=imDate(at(cols.date)), s=imDate(at(cols.start)); if(e) out.reads.push({start:s,end:e});
+    if(!out.status&&(e||out.rating)) out.status='read';
+  }
+  out.isbns=out.isbns.map(imIsbn).filter(Boolean);
+  return out;
+}
+
+/* ── Emparejado con el catálogo ── */
+function imBuildIndex(){
+  const byIsbn=new Map(), byTitle=new Map(), byAuthorTok=new Map();
+  allBooks.forEach(b=>{
+    [b.isbn,...(b.editions||[]).map(e=>e&&e.isbn)].map(imIsbn).filter(Boolean).forEach(i=>{ if(!byIsbn.has(i)) byIsbn.set(i,b); });
+    const c=imCore(b.title); if(c){ if(!byTitle.has(c)) byTitle.set(c,[]); byTitle.get(c).push(b); }
+    (b.authors||[]).forEach(a=>imNorm(a).split(' ').filter(t=>t.length>2).forEach(t=>{ if(!byAuthorTok.has(t)) byAuthorTok.set(t,new Set()); byAuthorTok.get(t).add(b); }));
+  });
+  return {byIsbn,byTitle,byAuthorTok};
+}
+function imMatch(row,ix){
+  for(const i of row.isbns){ const b=ix.byIsbn.get(i); if(b) return {book:b,how:'isbn'}; }
+  const core=imCore(row.title); if(!core) return {book:null,cands:[]};
+  const authorOk=b=>(b.authors||[]).some(x=>row.authors.some(y=>imAuthorMatch(x,y)));
+  const same=ix.byTitle.get(core)||[];
+  const sure=same.find(authorOk); if(sure) return {book:sure,how:'titulo'};
+  // Parecidos: mismo título con otra autora, o misma autora con título casi igual
+  const cands=new Set(same);
+  const pool=new Set(); row.authors.forEach(a=>imNorm(a).split(' ').filter(t=>t.length>2).forEach(t=>(ix.byAuthorTok.get(t)||[]).forEach(b=>pool.add(b))));
+  pool.forEach(b=>{ if(!authorOk(b)) return; const c=imCore(b.title); if(!c) return;
+    const tol=Math.max(1,Math.floor(Math.min(c.length,core.length)*0.15));
+    if(c.startsWith(core)||core.startsWith(c)||imLev(c,core)<=tol) cands.add(b); });
+  return {book:null,cands:[...cands].sort((a,b)=>imLev(imCore(a.title),core)-imLev(imCore(b.title),core)).slice(0,3)};
+}
+
+/* ── Paso 1: leer archivo ── */
+function imReadFile(file){
+  if(!file) return;
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const rows=imParseCSV(fr.result);
+    if(rows.length<2){ imRenderStart('El archivo está vacío o no es un CSV.'); return; }
+    const headers=rows[0], fmt=imDetect(headers), cols=fmt==='generic'?imGuessColumns(headers):null;
+    imState={fmt,headers,raw:rows.slice(1),cols,opts:{rating:true,dates:true,want:true},choice:{}};
+    if(fmt==='generic'&&(cols.title==null||cols.author==null)) imRenderMapping(); else imPrepare();
+  };
+  fr.onerror=()=>imRenderStart('No se pudo leer el archivo.');
+  fr.readAsText(file,'UTF-8');
+}
+function imRenderMapping(){
+  const s=imState, opt=sel=>`<option value="">—</option>`+s.headers.map((h,i)=>`<option value="${i}" ${sel===i?'selected':''}>${escHtml(h)}</option>`).join('');
+  const fields=[['title','Título *'],['author','Autora *'],['isbn','ISBN'],['status','Estado'],['rating','Valoración'],['date','Fecha de lectura']];
+  document.getElementById('imBody').innerHTML=`
+    <p class="im-help">No reconozco este formato. Indica qué columna es cada dato (título y autora son obligatorios).</p>
+    <div class="im-map">${fields.map(([k,l])=>`<label for="imCol_${k}">${l}</label><select id="imCol_${k}">${opt(s.cols[k])}</select>`).join('')}</div>
+    <div class="im-actions"><button class="btn-primary" type="button" onclick="imApplyMapping()">Continuar</button>
+    <button class="im-link" type="button" onclick="imRenderStart()">Elegir otro archivo</button></div>
+    <div class="im-status" id="imStatus"></div>`;
+}
+function imApplyMapping(){
+  ['title','author','isbn','status','rating','date'].forEach(k=>{ const v=document.getElementById('imCol_'+k).value; imState.cols[k]=v===''?null:+v; });
+  if(imState.cols.title==null||imState.cols.author==null){ document.getElementById('imStatus').textContent='Elige las columnas de título y autora.'; return; }
+  imPrepare();
+}
+
+/* ── Paso 2: emparejar y vista previa ── */
+async function imPrepare(){
+  const s=imState;
+  if(!readingStatusLoaded) await loadMyReadingStatus();
+  const ix=imBuildIndex();
+  s.items=s.raw.map(r=>imRowFromCSV(s.fmt,s.headers,r,s.cols)).filter(x=>x.title).map(row=>({row,...imMatch(row,ix)}));
+  imRenderPreview();
+}
+function imLabel(row){
+  const st={read:'Leído',reading:'Leyendo',want:'Quiero leer',dnf:'Lo dejé'}[row.status]||'sin estado';
+  const bits=[st]; if(row.rating) bits.push('★ '+String(row.rating).replace('.',',')); if(row.reads.length) bits.push(row.reads.length>1?row.reads.length+' lecturas':new Date(row.reads[0].end).toLocaleDateString('es-ES'));
+  return bits.join(' · ');
+}
+// Qué se va a escribir para un libro, respetando lo que ya tiene la lectora
+function imPlanFor(book,row){
+  const o=imState.opts, p={status:null,rating:null,reads:[]};
+  if(row.status&&!myReadingStatus[book.id]&&(row.status!=='want'||o.want)) p.status=row.status;
+  if(o.rating&&row.rating&&myRatings[book.id]==null) p.rating=row.rating;
+  if(o.dates&&row.reads.length&&!(myReadingLog[book.id]||[]).length&&(row.status==='read'||!row.status)) p.reads=row.reads; // «Lo dejé» no lleva fecha de fin: contaría como leído
+  return (p.status||p.rating||p.reads.length)?p:null;
+}
+function imRenderPreview(){
+  const s=imState, found=s.items.filter(x=>x.book), doubt=s.items.filter(x=>!x.book&&x.cands.length), none=s.items.filter(x=>!x.book&&!x.cands.length);
+  const fmtName={goodreads:'Goodreads',storygraph:'StoryGraph',generic:'CSV'}[s.fmt];
+  const foundHTML=found.map(x=>{ const p=imPlanFor(x.book,x.row);
+    return `<div class="im-item">${escHtml(x.book.title)} <small>· ${escHtml((x.book.authors||[]).join(', '))} · ${x.how==='isbn'?'por ISBN':'por título y autora'}</small><br>
+      <small>${p?'Se añade: '+escHtml(imLabel({status:p.status,rating:p.rating,reads:p.reads})):'Ya está en tu estantería: no se cambia nada'}</small></div>`; }).join('');
+  const doubtHTML=doubt.map(x=>{ const k=s.items.indexOf(x);
+    return `<div class="im-item"><b>${escHtml(x.row.title)}</b> <small>· ${escHtml(x.row.authors.join(', '))} · ${escHtml(imLabel(x.row))}</small>
+      ${x.cands.map(b=>`<label class="im-choice"><input type="radio" name="imC${k}" value="${escHtml(b.id)}" ${s.choice[k]===b.id?'checked':''} onchange="imState.choice[${k}]=this.value;imRenderCounts()"> ${escHtml(b.title)} <small>· ${escHtml((b.authors||[]).join(', '))}${b.year?' · '+b.year:''}</small></label>`).join('')}
+      <label class="im-choice"><input type="radio" name="imC${k}" value="" ${!s.choice[k]?'checked':''} onchange="delete imState.choice[${k}];imRenderCounts()"> <small>Ninguno de estos</small></label></div>`; }).join('');
+  const noneHTML=none.slice(0,300).map(x=>`<div class="im-item">${escHtml(x.row.title)} <small>· ${escHtml(x.row.authors.join(', '))}</small></div>`).join('')+(none.length>300?`<div class="im-item"><small>…y ${none.length-300} más (descarga la lista completa)</small></div>`:'');
+  document.getElementById('imBody').innerHTML=`
+    <p class="im-help">Archivo de <b>${fmtName}</b> · ${s.items.length} libros. Solo se añade lo que falta: lo que ya tienes en tu estantería (estado, valoración o fechas) no se toca. Las reseñas no se importan.</p>
+    <div class="im-opts">
+      <label><input type="checkbox" ${s.opts.want?'checked':''} onchange="imState.opts.want=this.checked;imRenderPreview()"> «Quiero leer»</label>
+      <label><input type="checkbox" ${s.opts.rating?'checked':''} onchange="imState.opts.rating=this.checked;imRenderPreview()"> Valoraciones</label>
+      <label><input type="checkbox" ${s.opts.dates?'checked':''} onchange="imState.opts.dates=this.checked;imRenderPreview()"> Fechas de lectura</label>
+    </div>
+    <details class="im-sec"><summary>✓ Encontrados en Tinta Sapphic (${found.length})</summary><div class="im-list">${foundHTML||'<div class="im-item"><small>Ninguno</small></div>'}</div></details>
+    ${doubt.length?`<details class="im-sec" open><summary>? Para confirmar (${doubt.length}) — ¿es este el libro?</summary><div class="im-list">${doubtHTML}</div></details>`:''}
+    <details class="im-sec"><summary>✕ No están en Tinta Sapphic (${none.length})</summary><div class="im-list">${noneHTML||'<div class="im-item"><small>Ninguno</small></div>'}
+      ${none.length?'<div class="im-item"><button class="im-link" type="button" onclick="imDownloadMissing()">Descargar la lista (CSV)</button></div>':''}</div></details>
+    <div class="im-actions"><button class="btn-primary" type="button" id="imGo" onclick="imImport()"></button>
+      <button class="im-link" type="button" onclick="imRenderStart()">Elegir otro archivo</button></div>
+    <div class="im-status" id="imStatus" role="status"></div>`;
+  imRenderCounts();
+}
+function imCollect(){
+  const s=imState, byBook=new Map(), rank={read:4,dnf:3,reading:2,want:1};
+  const add=(book,row)=>{
+    const cur=byBook.get(book.id);
+    if(!cur){ byBook.set(book.id,{book,row:{...row,reads:[...row.reads]}}); return; }
+    const r=cur.row; // varias filas del mismo libro: se combinan
+    if((rank[row.status]||0)>(rank[r.status]||0)) r.status=row.status;
+    if(row.rating&&!r.rating) r.rating=row.rating;
+    row.reads.forEach(x=>{ if(!r.reads.some(y=>y.end===x.end)) r.reads.push(x); });
+  };
+  s.items.forEach((x,k)=>{ if(x.book) add(x.book,x.row); else if(s.choice[k]){ const b=allBooks.find(z=>z.id===s.choice[k]); if(b) add(b,x.row); } });
+  return [...byBook.values()].map(v=>({book:v.book,plan:imPlanFor(v.book,v.row)})).filter(v=>v.plan);
+}
+function imRenderCounts(){
+  const n=imCollect().length, btn=document.getElementById('imGo'); if(!btn) return;
+  btn.textContent=n?`Importar ${n} libro${n===1?'':'s'}`:'No hay nada nuevo que importar';
+  btn.disabled=!n;
+}
+function imDownloadMissing(){
+  const q=v=>'"'+String(v||'').replace(/"/g,'""')+'"';
+  const lines=['Título,Autora,ISBN'].concat(imState.items.filter(x=>!x.book&&!x.cands.length).map(x=>[q(x.row.title),q(x.row.authors.join(', ')),q(x.row.isbns[0]||'')].join(',')));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='no-estan-en-tinta-sapphic.csv'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ── Paso 3: guardar en Supabase ── */
+async function imImport(){
+  const work=imCollect(); if(!work.length||!currentUser) return;
+  const uid=currentUser.id, st=document.getElementById('imStatus'), btn=document.getElementById('imGo');
+  btn.disabled=true; let errors=0;
+  const chunks=(arr,n)=>{ const o=[]; for(let i=0;i<arr.length;i+=n) o.push(arr.slice(i,i+n)); return o; };
+  try{
+    // 1) Estados (ignoreDuplicates: si entretanto ya existía, no se sobrescribe)
+    const statusRows=work.filter(w=>w.plan.status).map(w=>({user_id:uid,book_id:w.book.id,status:w.plan.status}));
+    for(const c of chunks(statusRows,200)){
+      st.textContent=`Guardando estados… (${statusRows.length})`;
+      const {error}=await sb.from('reading_status').upsert(c,{onConflict:'user_id,book_id',ignoreDuplicates:true});
+      if(error){ errors+=c.length; console.error('[import] estados',error); }
+    }
+    // 2) Valoraciones (en bloque; si un bloque falla, se reintenta libro a libro)
+    const rateWork=work.filter(w=>w.plan.rating);
+    for(const c of chunks(rateWork,100)){
+      st.textContent=`Guardando valoraciones… (${rateWork.length})`;
+      const {error}=await sb.from('ratings').insert(c.map(w=>({user_id:uid,book_id:w.book.id,score:legacyScore(w.plan.rating),score_exact:w.plan.rating})));
+      if(!error){ c.forEach(w=>{ _rmUpdate(w.book.id,null,w.plan.rating); myRatings[w.book.id]=w.plan.rating; }); continue; }
+      console.warn('[import] valoraciones en bloque',error);
+      for(const w of c){ try{ if(myRatings[w.book.id]==null) await _submitRatingCore(w.book.id,uid,w.plan.rating); }catch(e){ errors++; console.error(e); } }
+    }
+    // 3) Fechas de lectura (solo libros sin historial previo)
+    const logRows=[]; work.forEach(w=>w.plan.reads.forEach(r=>{
+      const row={user_id:uid,book_id:w.book.id,read_at:r.end,read_precision:'day'};
+      if(r.start){ row.started_at=r.start; row.started_precision='day'; }
+      logRows.push(row);
+    }));
+    for(const c of chunks(logRows,200)){
+      st.textContent=`Guardando fechas… (${logRows.length})`;
+      const {error}=await sb.from('reading_log').insert(c);
+      if(error){ errors+=c.length; console.error('[import] fechas',error); }
+    }
+    st.textContent='Actualizando tu estantería…';
+    await Promise.all([loadMyReadingStatus(),loadMyRatings()]);
+    try{ renderShelfCounts(); }catch(e){} try{ renderShelfBadges(); }catch(e){}
+    if(document.getElementById('shelfView').classList.contains('active')) try{ openShelf(shelfFilter,true); }catch(e){}
+    try{ updateStats(); }catch(e){}
+    document.getElementById('imBody').innerHTML=`
+      <p class="im-help" style="font-size:15px;color:var(--text)">✓ Importación terminada: <b>${work.length}</b> libro${work.length===1?'':'s'} añadidos o completados en tu estantería.</p>
+      ${errors?`<p class="im-help">⚠ ${errors} dato(s) no se pudieron guardar. Puedes volver a importar el mismo archivo: lo que ya está no se duplica.</p>`:''}
+      <div class="im-actions"><button class="btn-primary" type="button" onclick="closeImportModal();openShelf('all')">Ver mi estantería</button>
+      <button class="im-link" type="button" onclick="closeImportModal()">Cerrar</button></div>`;
+  }catch(e){
+    console.error('[import]',e); st.textContent='Algo ha fallado al guardar. Lo que ya se guardó se conserva; puedes reintentar.'; btn.disabled=false;
+  }
+}
+
 function accErrorText(error){
   const m=(error&&error.message||'').toLowerCase();
   if(/already|registered|exists/.test(m)) return 'Ese email ya está en uso.';
@@ -10370,7 +10783,7 @@ function buildRDDDropdowns() {
 function getFilteredBooksForRuleta() {
   let books = [...allBooks];
   // Apply all current filters exactly as applyFilters does
-  if (filters.q) books = books.filter(b => (b.title + ' ' + (b.authors||[]).join(' ') + (getSaga(b)||'')).toLowerCase().includes(filters.q));
+  if (filters.q) books = tsFilter(books, tsBookText, filters.q);
   if (filters.genres.length)    books = books.filter(b => filters.genres.every(g => (b.genres||[]).includes(g)));
   if (filters.subgenres.length) books = books.filter(b => filters.subgenres.every(s => (b.subgenres||[]).includes(s)));
   if (filters.dinamicas.length) books = books.filter(b => filters.dinamicas.every(d => [...(b.dinamicas||[]), ...((communityTagsMap[b.id]||{}).dinamica||[])].includes(d)));
@@ -11680,7 +12093,10 @@ function _shelfPrepareBooks(){
   let books=shelfBaseBooks();
   const hadBooksBeforeFilters=books.length>0;
 
-  if(shelfSearch) books=books.filter(b=>_shelfBookMatches(b,shelfSearch)); // E26.2: título O autora, normalizados, sin cruce entre campos
+  if(shelfSearch){ // E26.2: título O autora, sin cruce entre campos; si no hay coincidencia exacta, se toleran erratas
+    const _ex=books.filter(b=>_shelfBookMatches(b,shelfSearch,false));
+    books=_ex.length?_ex:books.filter(b=>_shelfBookMatches(b,shelfSearch,true));
+  }
   if(shelfGenreFilter) books=books.filter(b=>(b.genres||[]).includes(shelfGenreFilter));
 
   if(shelfSort==='az') books=[...books].sort((a,b)=>a.title.localeCompare(b.title,'es'));
@@ -17777,6 +18193,30 @@ body.theme-halloween .reset-step-tag{color:var(--accent2)}
   .global-search-result{min-height:60px;padding:8px}
 }
 
+/* Importar lecturas */
+#importModal .im-modal{width:min(94vw,680px);max-width:680px;text-align:left}
+.im-help{font-size:13px;line-height:1.55;color:var(--muted);margin:.4rem 0 .9rem}
+.im-help b{color:var(--text)}
+.im-drop{display:block;border:1.5px dashed var(--border2);border-radius:var(--radius);padding:1.2rem;text-align:center;cursor:pointer;font-size:13.5px;color:var(--muted)}
+.im-drop:hover{border-color:var(--accent)}
+.im-opts{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin:.8rem 0;font-size:13px}
+.im-opts label{display:flex;align-items:center;gap:.35rem;cursor:pointer}
+.im-map{display:grid;grid-template-columns:auto 1fr;gap:.4rem .7rem;align-items:center;font-size:13px;margin:.6rem 0}
+.im-map select{padding:6px 8px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);color:var(--text)}
+.im-sec{border:1px solid var(--border2);border-radius:var(--radius);margin:.6rem 0;background:var(--surface2)}
+.im-sec>summary{cursor:pointer;padding:.7rem .9rem;font-size:13.5px;font-weight:600;list-style:none}
+.im-sec>summary::-webkit-details-marker{display:none}
+.im-list{max-height:260px;overflow:auto;padding:0 .9rem .7rem;font-size:12.5px;line-height:1.45}
+.im-item{padding:.4rem 0;border-top:1px solid var(--border)}
+.im-item small{color:var(--muted)}
+.im-choice{display:flex;align-items:center;gap:.4rem;margin:.2rem 0 0 .2rem;cursor:pointer}
+.im-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1rem}
+.im-status{font-size:13px;color:var(--muted);margin-top:.6rem;min-height:1.2em}
+.im-link{background:none;border:0;color:var(--accent);cursor:pointer;font-size:12.5px;text-decoration:underline;padding:0}
+#importModal input[type=checkbox],#importModal input[type=radio]{width:16px;height:16px;min-width:16px;min-height:16px;padding:0;margin:0;flex:0 0 auto;accent-color:var(--accent)}
+#importModal .im-choice{justify-content:flex-start;text-align:left;font-size:12.5px}
+#importModal .im-opts label{white-space:nowrap}
+
 </style>
 <style id="f1011-escritorio">
 /* F10.1.1 — Distribución de escritorio. Solo presentación (CSS), solo ≥1024px.
@@ -17974,16 +18414,23 @@ body.theme-halloween .reset-step-tag{color:var(--accent2)}
       }
       return;
     }
-    var q=normalize(query);
-    var matches=allBooks.map(function(book){
-      var title=normalize(book.title), authors=normalize((book.authors||[]).join(' '));
-      var hay=title+' '+authors;
-      var score=title.startsWith(q)?0:(authors.split(/\s+/).some(function(a){return a.startsWith(q);})?1:(hay.includes(q)?2:9));
-      return {book:book,score:score};
-    }).filter(function(item){return item.score<9;})
-      .sort(function(a,b){return a.score-b.score || String(a.book.title||'').localeCompare(String(b.book.title||''),'es');})
-      .slice(0,8);
+    // Búsqueda tolerante (tsMatch): primero coincidencias exactas (sin tildes ni mayúsculas); si no hay, con erratas.
+    function rank(fuzzy){
+      return allBooks.map(function(book){
+        var t=tsMatch(book.title||'',query,fuzzy), a=tsMatch((book.authors||[]).join(' '),query,fuzzy), h=tsMatch(tsBookText(book),query,fuzzy);
+        var score=Math.min(t==null?99:t, a==null?99:a+0.5, h==null?99:h+1);
+        return {book:book,score:score};
+      }).filter(function(item){return item.score<99;})
+        .sort(function(a,b){return a.score-b.score || String(a.book.title||'').localeCompare(String(b.book.title||''),'es');})
+        .slice(0,8);
+    }
+    var matches=rank(false), similar=false;
+    if(!matches.length){ matches=rank(true); similar=matches.length>0; }
     box.innerHTML='';
+    if(similar){
+      var note=document.createElement('div');note.className='global-search-empty';note.textContent='No hay coincidencias exactas. Resultados parecidos:';
+      box.appendChild(note);
+    }
     if(!matches.length){
       var empty=document.createElement('div');empty.className='global-search-empty';empty.textContent='No hay coincidencias para «'+query+'».';
       box.appendChild(empty);

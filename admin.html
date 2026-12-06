@@ -431,6 +431,9 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .ix-opt{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:.35rem;cursor:pointer}
 .ix-status{font-size:12.5px;color:var(--muted);min-height:1.2em;margin-bottom:.8rem}
 .ix-h{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:600;margin:1.2rem 0 .6rem}
+.ix-auto>summary{cursor:pointer;list-style:none}
+.ix-auto>summary::-webkit-details-marker{display:none}
+.ix-auto[open]>summary{margin-bottom:.6rem}
 .ix-row{border:1px solid var(--border2);border-radius:12px;padding:.7rem .8rem;margin-bottom:.6rem;background:var(--surface2)}
 .ix-row-hd{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline;flex-wrap:wrap}
 .ix-book{font-size:13.5px;font-weight:600}
@@ -928,14 +931,15 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
         <span class="ix-opt" style="cursor:default">Se guarda solo en este navegador. Sin clave o si Google limita, se usa Open Library.</span>
       </div>
       <div id="ixStatus" class="ix-status"></div>
-      <div id="ixAutoWrap" style="display:none">
-        <div class="ix-h">✓ Rellenados automáticamente</div>
-        <div id="ixAuto"></div>
-      </div>
       <div id="ixReviewWrap" style="display:none">
         <div class="ix-h">Para revisar</div>
         <div id="ixReview"></div>
       </div>
+      <!-- Los automáticos van plegados: solo un resumen; se abren si quieres comprobar o deshacer alguno -->
+      <details id="ixAutoWrap" class="ix-auto" style="display:none">
+        <summary class="ix-h">✓ <span id="ixAutoCount">0</span> rellenados automáticamente — ver o deshacer</summary>
+        <div id="ixAuto"></div>
+      </details>
     </div>
   </div><!-- /panelIsbn -->
 
@@ -5589,11 +5593,14 @@ function ixAddAuto(b,c){
     <span><span class="ix-tag">${c.lang}</span> ${c.isbn} <button class="btn small" type="button">Deshacer</button></span></div>`;
   d.querySelector('button').onclick=()=>ixUndoBook(b.id,d);
   document.getElementById('ixAuto').prepend(d);
+  ixAutoCountRefresh();
 }
+function ixAutoCountRefresh(){ document.getElementById('ixAutoCount').textContent=document.getElementById('ixAuto').children.length; }
 function ixUndoBook(id,row){
   const b=books.find(x=>x.id===id), snap=ixUndo.get(id); if(!b||!snap) return;
   const s=JSON.parse(snap); b.isbn=s.isbn; b.editions=s.editions; ixUndo.delete(id);
   ixMark(id,'descartado'); row.remove(); renderBookList(); ixRefreshCount();
+  ixAutoCountRefresh();
   if(!document.getElementById('ixAuto').children.length) document.getElementById('ixAutoWrap').style.display='none';
   showToast('ISBN deshecho — el libro queda como descartado');
 }
