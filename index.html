@@ -2050,6 +2050,21 @@ html:has(#tbrDlg[open]){overflow:hidden}
 }
 </style>
 
+<style id="bp-sin-huecos">
+/* Ficha sin huecos: Géneros y Ficha técnica a ancho completo (antes, a dos columnas, Géneros se estiraba
+   hasta la altura de la Ficha técnica y quedaba medio vacía). En ancho, los grupos de la ficha técnica
+   (Edición · Origen · Historia) van uno al lado del otro para que la tarjeta sea baja. */
+@media (min-width:900px){
+  #bookPage .bp-wrap>.bp-section{grid-column:1/-1 !important}
+  #bookPage .bp-wrap .bp-ficha-section .bp-ficha-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0}
+  #bookPage .bp-wrap .bp-ficha-section .bp-ficha-groups .bp-ficha-group,
+  #bookPage .bp-wrap .bp-ficha-section .bp-ficha-groups .bp-ficha-group:first-child,
+  #bookPage .bp-wrap .bp-ficha-section .bp-ficha-groups .bp-ficha-group:last-child{padding:0 1.25rem;border-top:0;border-left:1px solid var(--border)}
+  #bookPage .bp-wrap .bp-ficha-section .bp-ficha-groups .bp-ficha-group:first-child{padding-left:0;border-left:0}
+}
+/* «Si te gustó…» ya va en su propia tarjeta: sin el margen, relleno y línea que traía del modal antiguo */
+#bookPage .similar-section{margin-top:0;padding-top:0;border-top:0}
+</style>
 <style id="bp-prot-separada">
 /* Protagonistas en su propia sección a todo el ancho, debajo de Géneros + Ficha técnica; dos tarjetas por fila si caben */
 #bookPage .bp-prot-section .bp-prot-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:.7rem}
@@ -2159,6 +2174,172 @@ html:has(#tbrDlg[open]){overflow:hidden}
   .hp-btn{padding:.42rem .9rem;font-size:.8rem}
 }
 @media(prefers-reduced-motion:reduce){.hp-track{scroll-behavior:auto}.hp-img,.hp-book .hp-bc{transition:none}}
+</style>
+<style id="tarjetas-limpias">
+/* Tarjetas: año como texto pequeño; aviso único para visitantes sin sesión */
+#booksContainer .book-year{font-size:11px;color:var(--muted);margin:-.15rem 0 .4rem;letter-spacing:.02em}
+#booksContainer .guest-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;
+  margin:0 0 1rem;padding:.7rem 1rem;border:1px solid var(--border2);border-radius:var(--radius);background:var(--surface);font-size:13px;color:var(--muted)}
+#booksContainer .guest-note-btn{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+#booksContainer .guest-note-btn:hover{background:var(--accent);color:var(--bg)}
+</style>
+<style id="mapa-catalogo">
+/* Mapa del catálogo (Explorar → «🗺️ Ver en el mapa») */
+.cm-toggle{border:1px solid var(--border2);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--font-body)}
+.cm-toggle[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.cm{margin:0 0 1.2rem;padding:1rem 1.1rem;border:1px solid var(--border2);border-radius:var(--radius-lg,16px);background:var(--surface)}
+.cm[hidden]{display:none}
+.cm-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.4rem 1rem;margin-bottom:.6rem}
+.cm-title{font-family:var(--font-display);font-size:1.15rem;color:var(--text)}
+.cm-legend{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:11.5px;color:var(--muted)}
+.cm-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.cm-sw{display:inline-block;width:14px;height:10px;border-radius:3px}
+.cm-sw-1{background:color-mix(in srgb,var(--accent) 28%,var(--surface2))}
+.cm-sw-4{background:color-mix(in srgb,var(--accent) 90%,var(--surface2))}
+.cm-dot-sw{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--surface);border:1.5px solid var(--text)}
+.cm-wrap{position:relative;width:100%;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--accent) 5%,var(--surface2));touch-action:manipulation}
+.cm-loading{display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:160px;font-size:13px;color:var(--muted)}
+.cm-svg{display:block;width:100%;height:100%}
+.cm-c{fill:color-mix(in srgb,var(--text) 9%,var(--surface2));stroke:var(--surface);stroke-width:.6px;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .15s}
+.cm-c.has-books[data-lv="1"]{fill:color-mix(in srgb,var(--accent) 28%,var(--surface2))}
+.cm-c.has-books[data-lv="2"]{fill:color-mix(in srgb,var(--accent) 50%,var(--surface2))}
+.cm-c.has-books[data-lv="3"]{fill:color-mix(in srgb,var(--accent) 70%,var(--surface2))}
+.cm-c.has-books[data-lv="4"]{fill:color-mix(in srgb,var(--accent) 90%,var(--surface2))}
+.cm-c:hover{filter:brightness(1.08)}
+.cm-c.is-sel{stroke:var(--text);stroke-width:1.6px}
+.cm-mark{fill:transparent;cursor:pointer}
+.cm-mark.has-books{fill:color-mix(in srgb,var(--accent) 80%,var(--surface2));stroke:var(--surface);stroke-width:.8px;vector-effect:non-scaling-stroke}
+.cm-mark.is-sel{stroke:var(--text);stroke-width:1.6px}
+.cm-city{fill:var(--surface);stroke:var(--text);stroke-width:1.2px;vector-effect:non-scaling-stroke;cursor:pointer}
+.cm-city:hover,.cm-city.is-sel{fill:var(--accent);stroke:var(--surface)}
+.cm-tip{position:absolute;z-index:2;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--border2);border-radius:8px;padding:4px 9px;font-size:12px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.cm-tip[hidden]{display:none}
+.cm-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin-top:.6rem}
+.cm-hint{font-size:12.5px;color:var(--muted)}
+.cm-world{border:1px solid var(--border2);background:var(--surface2);color:var(--text);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:var(--font-body)}
+.cm-world[hidden]{display:none}
+.cm-list:empty{display:none}
+.cm-list{margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--border)}
+.cm-list-head{display:flex;align-items:baseline;gap:.6rem;margin-bottom:.5rem}
+.cm-list-title{font-family:var(--font-display);font-size:1.15rem;color:var(--text)}
+.cm-list-n{font-size:12.5px;color:var(--muted)}
+.cm-chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .8rem}
+.cm-chip{border:1px solid var(--border2);background:var(--surface2);color:var(--text);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:var(--font-body)}
+.cm-chip span{color:var(--muted);margin-left:.2rem}
+.cm-chip:hover{border-color:var(--accent)}
+.cm-chip-more{font-size:12px;color:var(--muted);align-self:center}
+.cm-books{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:.8rem .7rem}
+.cm-book{display:flex;flex-direction:column;gap:.25rem;text-decoration:none;color:inherit;min-width:0}
+.cm-book-cover{display:flex;align-items:center;justify-content:center;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--surface2);border:1px solid var(--border)}
+.cm-book-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cm-book-ph{font-size:22px}
+.cm-book-title{font-size:12.5px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cm-book-author{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-book:hover .cm-book-title{color:var(--accent)}
+.cm-more{display:block;margin:.9rem auto 0;border:1px solid var(--border2);background:var(--surface2);color:var(--text);border-radius:999px;padding:7px 16px;font-size:12.5px;cursor:pointer;font-family:var(--font-body)}
+.cm-empty{font-size:13px;color:var(--muted);margin:.2rem 0 0}
+@media (max-width:639px){
+  .cm{padding:.8rem .75rem;border-radius:14px}
+  .cm-books{grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem .5rem}
+  .cm-toggle{flex:0 0 auto}
+}
+</style>
+<style id="filtros-hoja-movil">
+/* Móvil: los filtros (Género, Autora, Año, Spicy… y «+ Filtros») se abren como hoja desde abajo, con un botón
+   fijo «Ver N libros» que cierra la hoja. Solo presentación; el comportamiento de cada filtro no cambia. */
+.dd-sheet-done{display:none}
+@media (max-width:639px){
+  #panelEstanteria .filter-dropdowns .dd-wrap.open>.dd-panel{
+    position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;max-height:80dvh!important;
+    border-radius:18px 18px 0 0!important;border-bottom:0!important;margin:0!important;
+    padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;z-index:201!important;
+    box-shadow:0 -12px 32px rgba(0,0,0,.3)!important;animation:ddSheetUp .22s ease-out;
+  }
+  #panelEstanteria .filter-dropdowns .dd-wrap.open>.dd-panel::before{
+    content:'';display:block;flex:0 0 auto;width:42px;height:4px;border-radius:2px;background:var(--border2);margin:8px auto 6px;
+  }
+  #panelEstanteria .filter-dropdowns .dd-wrap.open>.dd-panel:not(.more-filters-panel) .dd-list{max-height:none}
+  #panelEstanteria .filter-dropdowns .dd-wrap.open>.dd-sheet-done{
+    display:flex;align-items:center;justify-content:center;position:fixed;left:12px;right:12px;
+    bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:202;min-height:48px;border:0;border-radius:12px;
+    background:var(--accent);color:#fff;font-size:15px;font-weight:600;font-family:var(--font-body);cursor:pointer;
+    box-shadow:0 6px 18px rgba(0,0,0,.25);
+  }
+  #panelEstanteria .filter-dropdowns .dd-wrap.open>.dd-sheet-done.is-empty{background:var(--surface2);color:var(--muted);border:1px solid var(--border2)}
+}
+@keyframes ddSheetUp{from{translate:0 24px;opacity:.6}to{translate:0 0;opacity:1}} /* translate (no transform): el panel lleva transform:none!important */
+@media (prefers-reduced-motion:reduce){#panelEstanteria .filter-dropdowns .dd-wrap.open>.dd-panel{animation:none}}
+</style>
+<style id="escaparate-compacto">
+/* Escaparates de temporada (Navidad «bajo el árbol» y Halloween «colección de octubre») en formato franja:
+   título en una línea, 3 portadas pequeñas, «Ver más» y el botón de sorpresa al lado. Así el catálogo
+   y sus filtros quedan casi al principio. Solo presentación: mismo contenido, mismas funciones. */
+body.theme-christmas #panelEstanteria section.xm-collection,
+body.theme-halloween #panelEstanteria section.hw-forbidden{ /* solo con su tema activo: si no, siguen ocultos */
+  display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.4rem;
+  max-width:none;margin:0 0 1rem;padding:.9rem 1.2rem;min-height:0;
+}
+#panelEstanteria section.xm-collection .xm-collection-head,
+#panelEstanteria section.hw-forbidden .hw-forbidden-head{flex:1 1 200px;margin:0;padding:0;text-align:left;border:0;max-width:none}
+#panelEstanteria section.xm-collection .xm-collection-eyebrow,
+#panelEstanteria section.hw-forbidden .hw-forbidden-eyebrow{margin:0 0 .15rem;font-size:10.5px}
+#panelEstanteria section.xm-collection .xm-collection-title,
+#panelEstanteria section.hw-forbidden .hw-forbidden-title{font-size:clamp(1.15rem,2.2vw,1.45rem);line-height:1.2;margin:0}
+#panelEstanteria section.xm-collection .xm-collection-sub,
+#panelEstanteria section.xm-collection .xm-collection-grid-head,
+#panelEstanteria section.xm-collection .xm-gift-sub,
+#panelEstanteria section.hw-forbidden .hw-forbidden-sub,
+#panelEstanteria section.hw-forbidden .hw-forbidden-grid-head,
+#panelEstanteria section.hw-forbidden .hw-oracle-sub{display:none}
+/* Portadas pequeñas en fila (el título sale al pasar por encima; al pulsar se abre la ficha) */
+body #panelEstanteria section.xm-collection .xm-collection-grid.xm-preview,
+body #panelEstanteria section.hw-forbidden .hw-forbidden-grid.hw-preview{
+  display:flex;flex:0 0 auto;gap:.45rem;margin:0;padding:0;grid-template-columns:none;max-width:none;
+}
+#panelEstanteria .xm-preview .xm-collection-card,
+#panelEstanteria .hw-preview .hw-forbidden-card{width:54px;flex:0 0 54px;padding:0;border-radius:7px;overflow:hidden;min-height:0}
+#panelEstanteria .xm-preview .xm-collection-cover,#panelEstanteria .xm-preview .xm-collection-cover-ph,
+#panelEstanteria .hw-preview .hw-forbidden-cover,#panelEstanteria .hw-preview .hw-forbidden-cover-ph{
+  width:54px;height:80px;aspect-ratio:auto;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:20px;border-radius:7px;margin:0
+}
+#panelEstanteria .xm-preview .xm-collection-info,
+#panelEstanteria .hw-preview .hw-forbidden-info{display:none}
+#panelEstanteria .xm-preview .xm-collection-empty,
+#panelEstanteria .hw-preview .hw-forbidden-empty{font-size:12px;padding:0;margin:0}
+#panelEstanteria section.xm-collection .xm-more-wrap,
+#panelEstanteria section.hw-forbidden .hw-more-wrap{flex:0 0 auto;margin:0;padding:0}
+/* Bloque sorpresa: sin caja grande, título corto + botón */
+body #panelEstanteria section.xm-collection .xm-gift,
+body #panelEstanteria section.hw-forbidden .hw-oracle{
+  flex:1 1 230px;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;
+  margin:0;padding:.6rem .8rem;max-width:none;min-height:0;text-align:left;
+}
+body #panelEstanteria section.xm-collection .xm-gift-title,
+body #panelEstanteria section.hw-forbidden .hw-oracle-title{font-size:.98rem;line-height:1.3;margin:0;flex:1 1 160px}
+body #panelEstanteria section.xm-collection .xm-gift-btn,
+body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;padding:6px 14px;font-size:11px;letter-spacing:.08em;width:auto;margin:0}
+/* El libro sorpresa, cuando sale, ocupa la fila entera */
+#panelEstanteria section.xm-collection .xm-gift-result,
+#panelEstanteria section.hw-forbidden .hw-oracle-result{flex:1 1 100%;margin:.4rem 0 0;max-width:none;justify-content:flex-start}
+@media (max-width:767px){
+  body #panelEstanteria section.xm-collection,
+  body #panelEstanteria section.hw-forbidden{gap:.6rem .8rem;padding:.75rem .85rem}
+  #panelEstanteria section.xm-collection .xm-collection-head,
+  #panelEstanteria section.hw-forbidden .hw-forbidden-head{flex:1 1 100%}
+  #panelEstanteria .xm-preview .xm-collection-card,#panelEstanteria .hw-preview .hw-forbidden-card{width:46px;flex-basis:46px}
+  #panelEstanteria .xm-preview .xm-collection-cover,#panelEstanteria .xm-preview .xm-collection-cover-ph,
+  #panelEstanteria .hw-preview .hw-forbidden-cover,#panelEstanteria .hw-preview .hw-forbidden-cover-ph{width:46px;height:68px}
+  /* En el móvil, del bloque sorpresa queda solo el botón (sin caja ni título) */
+  body #panelEstanteria section.xm-collection .xm-gift,
+  body #panelEstanteria section.hw-forbidden .hw-oracle{flex:1 1 100%;padding:0;background:none;border:0;box-shadow:none}
+  body #panelEstanteria section.xm-collection .xm-gift::before,body #panelEstanteria section.xm-collection .xm-gift::after,
+  body #panelEstanteria section.hw-forbidden .hw-oracle::before,body #panelEstanteria section.hw-forbidden .hw-oracle::after{display:none}
+  body #panelEstanteria section.xm-collection .xm-gift-title,
+  body #panelEstanteria section.hw-forbidden .hw-oracle-title{display:none}
+  body #panelEstanteria section.xm-collection .xm-gift-btn,
+  body #panelEstanteria section.hw-forbidden .hw-oracle-btn{width:100%;justify-content:center}
+}
 </style>
 </head>
 <body>
@@ -2722,9 +2903,24 @@ html:has(#tbrDlg[open]){overflow:hidden}
     <div class="filter-bottom">
       <div class="active-filters" id="activeFilters"></div>
       <button class="clear-all-btn" id="clearAllBtn" onclick="clearAllFilters()" style="display:none">✕ Limpiar todo</button>
+      <button type="button" class="cm-toggle" id="cmToggle" onclick="cmToggle()" aria-expanded="false" aria-controls="catMap">🗺️ Ver en el mapa</button>
       <span class="results-count" id="resultsCount"></span>
     </div>
   </div>
+  <!-- MAPA DEL CATÁLOGO: dónde se ambientan los libros que se están viendo (sección + filtros activos).
+       Pulsar un país o una ciudad muestra sus libros debajo del mapa. -->
+  <section class="cm" id="catMap" hidden aria-label="Mapa de dónde se ambientan los libros">
+    <div class="cm-head">
+      <div class="cm-title">Dónde se ambientan</div>
+      <div class="cm-legend"><span><i class="cm-sw cm-sw-1"></i>Pocos</span><span><i class="cm-sw cm-sw-4"></i>Muchos libros</span><span><i class="cm-dot-sw"></i>Ciudad</span></div>
+    </div>
+    <div class="cm-wrap" id="cmWrap"><div class="cm-loading">Cargando el mapa…</div></div>
+    <div class="cm-bar">
+      <span class="cm-hint" id="cmHint">Pulsa un país o una ciudad para ver sus libros.</span>
+      <button type="button" class="cm-world" id="cmWorld" onclick="cmReset()" hidden>← Ver el mundo</button>
+    </div>
+    <div class="cm-list" id="cmList" aria-live="polite"></div>
+  </section>
   <div id="booksContainer"><div class="loading"><div class="spinner"></div>Cargando la estantería…</div></div>
   </div><!-- /panelEstanteria -->
 
@@ -4881,7 +5077,7 @@ function hwPickRandom(arr,n){
 function hwForbiddenCardHtml(b,inModal){
   const authorStr=(b.authors||[]).join(', ')||'—';
   const go=inModal?`hwCloseCollection();openBookPage('${b.id}')`:`openBookPage('${b.id}')`;
-  return `<div class="hw-forbidden-card" onclick="${go}">
+  return `<div class="hw-forbidden-card" onclick="${go}" title="${escHtml(b.title)} · ${escHtml(authorStr)}">
       ${hwForbiddenCoverHtml(b)}
       <div class="hw-forbidden-info">
         <div class="hw-forbidden-book-title">${escHtml(b.title)}</div>
@@ -5100,7 +5296,7 @@ function xmPickRandom(arr,n){
 function xmForbiddenCardHtml(b,inModal){
   const authorStr=(b.authors||[]).join(', ')||'—';
   const go=inModal?`xmCloseCollection();openBookPage('${b.id}')`:`openBookPage('${b.id}')`;
-  return `<div class="xm-collection-card" onclick="${go}">
+  return `<div class="xm-collection-card" onclick="${go}" title="${escHtml(b.title)} · ${escHtml(authorStr)}">
       ${xmForbiddenCoverHtml(b)}
       <div class="xm-collection-info">
         <div class="xm-collection-book-title">${escHtml(b.title)}</div>
@@ -6056,6 +6252,183 @@ function placeMoreFilters(){
   panel.style.right='auto';
 }
 window.addEventListener('resize',placeMoreFilters);
+// Móvil: cada filtro se abre como hoja desde abajo con un botón «Ver N libros» (el recuento se actualiza al momento,
+// porque los filtros se aplican en cuanto se marcan). En ordenador el botón está oculto por CSS.
+document.querySelectorAll('.filter-dropdowns .dd-wrap').forEach(w=>{
+  const b=document.createElement('button');
+  b.type='button'; b.className='dd-sheet-done'; b.textContent='Ver libros';
+  b.addEventListener('click',e=>{ e.stopPropagation(); closeAllDD(); });
+  w.appendChild(b);
+});
+function ddSheetCount(n){
+  const t=n===0?'Ningún libro coincide':('Ver '+n.toLocaleString('es-ES')+(n===1?' libro':' libros'));
+  document.querySelectorAll('.dd-sheet-done').forEach(b=>{ b.textContent=t; b.classList.toggle('is-empty',n===0); });
+}
+
+/* ═════ MAPA DEL CATÁLOGO («🗺️ Ver en el mapa» en Explorar) ═════
+   Pinta dónde se ambientan los libros que se están viendo (sección + filtros activos): país por pais_cultura
+   y por la ciudad de sus ubicaciones; ciudades como puntos. Pulsar un país o una ciudad muestra sus libros
+   debajo del mapa y, en un país, se acerca a él. Reutiliza la carga y los catálogos de Mi mundo
+   (wsLoadMap, wsResolveIso, wsResolveCity, wsSilBox) sin tocar su estado. */
+let _cmBooks=[], _cmOpen=false, _cmBuilt=false, _cmSel=null, _cmData=null, _cmShown=24, _cmTouchAt=0;
+const CM_NS='http://www.w3.org/2000/svg', CM_PAGE=24;
+const CM_ZOOM_PX=3; // zoom máximo: 1 unidad del mapa ≈ 3 px (Mi mundo usa 2; más de ~3 deja ver los escalones de la rejilla del mapa)
+function cmSvg(){ return document.querySelector('#cmWrap svg'); }
+function cmToggle(){
+  _cmOpen=!_cmOpen;
+  const sec=document.getElementById('catMap'), btn=document.getElementById('cmToggle');
+  sec.hidden=!_cmOpen; btn.setAttribute('aria-expanded',String(_cmOpen));
+  btn.textContent=_cmOpen?'🗺️ Ocultar mapa':'🗺️ Ver en el mapa';
+  if(_cmOpen) cmEnsure();
+}
+function cmEnsure(){
+  wsLoadMap().then(()=>{ if(!_cmBuilt) cmBuild(); cmPaint(); })
+    .catch(()=>{ document.getElementById('cmWrap').innerHTML='<div class="cm-loading">No se pudo cargar el mapa. <button type="button" class="cm-world" onclick="cmEnsure()">Reintentar</button></div>'; });
+}
+function cmBuild(){
+  const W=_wsMap.w,H=_wsMap.h,wrap=document.getElementById('cmWrap');
+  wrap.innerHTML=''; wrap.style.aspectRatio=W+'/'+H;
+  const svg=document.createElementNS(CM_NS,'svg');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('class','cm-svg');
+  svg.setAttribute('role','img'); svg.setAttribute('aria-label','Mapa mundial: países y ciudades donde se ambientan los libros. Pulsa uno para ver sus libros.');
+  const land=document.createElementNS(CM_NS,'g');
+  _wsMap.c.forEach(c=>{ const p=document.createElementNS(CM_NS,'path'); p.setAttribute('d',c.d); p.setAttribute('class','cm-c'); if(c.i) p.setAttribute('data-iso',c.i); land.appendChild(p); });
+  svg.appendChild(land);
+  const marks=document.createElementNS(CM_NS,'g'); // países diminutos: marcador para poder pulsarlos
+  (_wsMap.s||[]).forEach(m=>{ const h=document.createElementNS(CM_NS,'circle'); h.setAttribute('cx',m.x); h.setAttribute('cy',m.y); h.setAttribute('r',3.5); h.setAttribute('class','cm-mark'); h.setAttribute('data-iso',m.i); marks.appendChild(h); });
+  svg.appendChild(marks);
+  const cities=document.createElementNS(CM_NS,'g'); cities.setAttribute('class','cm-cities'); svg.appendChild(cities);
+  wrap.appendChild(svg);
+  const tip=document.createElement('div'); tip.className='cm-tip'; tip.hidden=true; wrap.appendChild(tip);
+  const pick=t=>{ const c=t&&t.closest&&t.closest('[data-city]'); if(c){ cmSelect('city',c.dataset.city); return; }
+    const k=t&&t.closest&&t.closest('#cmWrap [data-iso]'); if(k) cmSelect('iso',k.dataset.iso); };
+  // Táctil: punto exacto del pointerup (el click sintetizado puede caer en el país vecino); ratón: click
+  svg.addEventListener('pointerup',e=>{ if(e.pointerType==='mouse') return; _cmTouchAt=Date.now(); pick(document.elementFromPoint(e.clientX,e.clientY)); });
+  svg.addEventListener('click',e=>{ if(Date.now()-_cmTouchAt<800) return; pick(e.target); });
+  svg.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse') cmTip(e); });
+  svg.addEventListener('pointerleave',()=>{ tip.hidden=true; });
+  document.getElementById('cmList').addEventListener('click',e=>{
+    const b=e.target.closest('[data-book]'); if(b){ e.preventDefault(); openBookPage(b.dataset.book); return; }
+    const c=e.target.closest('[data-cm-city]'); if(c){ cmSelect('city',c.dataset.cmCity); return; }
+    const i=e.target.closest('[data-cm-iso]'); if(i){ cmSelect('iso',i.dataset.cmIso); return; }
+    if(e.target.closest('[data-cm-more]')){ _cmShown+=CM_PAGE; cmRenderList(); }
+  });
+  _cmBuilt=true;
+}
+// País de cada libro: pais_cultura + país de sus ciudades registradas. Ciudades: las de ubicaciones que están en el catálogo.
+function cmCompute(){
+  const countries=new Map(), cities=new Map(), add=(m,k,b)=>{ if(!m.has(k)) m.set(k,[]); m.get(k).push(b); };
+  _cmBooks.forEach(b=>{
+    const isos=new Set(), cids=new Set();
+    wsToList(b.pais_cultura).forEach(v=>{ const i=wsResolveIso(v); if(i) isos.add(i); });
+    if(_wsCityIndex&&Array.isArray(b.ubicaciones)) b.ubicaciones.forEach(u=>{
+      const r=wsResolveCity(u); if(r.status!=='ok') return;
+      cids.add(r.id); const c=_wsCityIndex.byId.get(r.id); if(c&&c.pais_iso) isos.add(c.pais_iso);
+    });
+    isos.forEach(i=>add(countries,i,b)); cids.forEach(id=>add(cities,id,b));
+  });
+  return {countries,cities};
+}
+function cmPaint(){
+  if(!_cmBuilt||!_cmOpen) return;
+  _cmData=cmCompute();
+  const svg=cmSvg(), max=Math.max(1,...[..._cmData.countries.values()].map(l=>l.length));
+  svg.querySelectorAll('[data-iso]').forEach(el=>{
+    const n=(_cmData.countries.get(el.dataset.iso)||[]).length;
+    el.classList.toggle('has-books',n>0);
+    el.classList.toggle('is-sel',!!_cmSel&&_cmSel.type==='iso'&&_cmSel.id===el.dataset.iso);
+    if(n) el.dataset.lv=String(max<=1?1:Math.min(4,1+Math.round(3*Math.log(n)/Math.log(max)))); else delete el.dataset.lv;
+  });
+  const g=svg.querySelector('.cm-cities'); g.textContent='';
+  _cmData.cities.forEach((list,id)=>{
+    const c=_wsCityIndex.byId.get(id); if(!c||c.x==null||c.y==null) return;
+    const d=document.createElementNS(CM_NS,'circle');
+    d.setAttribute('cx',c.x); d.setAttribute('cy',c.y); d.dataset.city=id; d.dataset.n=list.length;
+    d.setAttribute('class','cm-city'+(_cmSel&&_cmSel.type==='city'&&_cmSel.id===id?' is-sel':''));
+    g.appendChild(d);
+  });
+  cmScaleDots();
+  const nC=_cmData.countries.size, nP=_cmData.cities.size;
+  document.getElementById('cmHint').textContent=nC
+    ?`${nC} ${nC===1?'país':'países'} y ${nP} ${nP===1?'ciudad':'ciudades'} con libros. Pulsa uno para ver sus libros.`
+    :'Ninguno de los libros que estás viendo tiene ubicación en el mapa.';
+  cmRenderList();
+}
+// Los puntos mantienen su tamaño en pantalla al acercarse (radio en unidades del viewBox)
+function cmScaleDots(){
+  const svg=cmSvg(); if(!svg) return;
+  const k=svg.viewBox.baseVal.width/_wsMap.w;
+  svg.querySelectorAll('.cm-city').forEach(d=>{ const n=+d.dataset.n; d.setAttribute('r',((1.5+Math.min(3,Math.sqrt(n)*0.6))*k).toFixed(3)); });
+  svg.querySelectorAll('.cm-mark').forEach(m=>m.setAttribute('r',(3.5*k).toFixed(3)));
+}
+function cmZoomTo(iso){
+  const svg=cmSvg(), wrap=document.getElementById('cmWrap'), W=_wsMap.w, H=_wsMap.h;
+  const cw=wrap.clientWidth||360, ch=wrap.clientHeight||cw*H/W, ar=cw/ch;
+  let box=wsSilBox(iso);
+  if(!box){ // país diminuto: su marcador o sus ciudades
+    const pts=[...(_wsMap.s||[]).filter(m=>m.i===iso)];
+    _cmData.cities.forEach((l,id)=>{ const c=_wsCityIndex.byId.get(id); if(c&&c.pais_iso===iso) pts.push(c); });
+    if(!pts.length) return;
+    box=[Math.min(...pts.map(p=>p.x)),Math.min(...pts.map(p=>p.y)),Math.max(...pts.map(p=>p.x)),Math.max(...pts.map(p=>p.y))];
+  }
+  const [x0,y0,x1,y1]=box, sx=x1-x0, sy=y1-y0, mx=Math.max(WS_ZOOM_PAD_MIN,sx*WS_ZOOM_PAD), my=Math.max(WS_ZOOM_PAD_MIN,sy*WS_ZOOM_PAD);
+  const w=Math.max(sx+2*mx,(sy+2*my)*ar,cw/CM_ZOOM_PX), h=w/ar;
+  if(w>=W||h>=H){ svg.setAttribute('viewBox',`0 0 ${W} ${H}`); }
+  else{
+    const x=Math.min(Math.max((x0+x1)/2-w/2,0),W-w), y=Math.min(Math.max((y0+y1)/2-h/2,0),H-h);
+    svg.setAttribute('viewBox',`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+  }
+  cmScaleDots();
+}
+function cmSelect(type,id){
+  _cmSel={type,id}; _cmShown=CM_PAGE;
+  if(type==='iso') cmZoomTo(id);
+  else{ const c=_wsCityIndex.byId.get(id); if(c&&cmSvg().viewBox.baseVal.width>=_wsMap.w) cmZoomTo(c.pais_iso); }
+  document.getElementById('cmWorld').hidden=false;
+  document.getElementById('cmWrap').querySelector('.cm-tip').hidden=true;
+  cmPaint();
+  const list=document.getElementById('cmList');
+  if(list.getBoundingClientRect().top>window.innerHeight-80) list.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cmReset(){
+  _cmSel=null; const svg=cmSvg(); if(svg){ svg.setAttribute('viewBox',`0 0 ${_wsMap.w} ${_wsMap.h}`); }
+  document.getElementById('cmWorld').hidden=true; cmPaint();
+}
+function cmCountLabel(n){ return n+' '+(n===1?'libro':'libros'); }
+function cmRenderList(){
+  const el=document.getElementById('cmList');
+  if(!_cmSel||!_cmData){ el.innerHTML=''; return; }
+  const isIso=_cmSel.type==='iso', city=isIso?null:_wsCityIndex.byId.get(_cmSel.id);
+  const iso=isIso?_cmSel.id:(city&&city.pais_iso), countryName=_wsIsoToName.get(iso)||iso||'';
+  const list=[...((isIso?_cmData.countries:_cmData.cities).get(_cmSel.id)||[])]
+    .sort((a,b)=>((ratingsMap[b.id]||{}).count||0)-((ratingsMap[a.id]||{}).count||0)||String(a.title).localeCompare(String(b.title),'es'));
+  let sub='';
+  if(isIso){ // ciudades de este país con libros, de más a menos
+    const cs=[..._cmData.cities.entries()].map(([id,l])=>[_wsCityIndex.byId.get(id),id,l.length]).filter(([c])=>c&&c.pais_iso===iso).sort((a,b)=>b[2]-a[2]);
+    if(cs.length) sub=`<div class="cm-chips">${cs.slice(0,12).map(([c,id,n])=>`<button type="button" class="cm-chip" data-cm-city="${escHtml(id)}">📍 ${escHtml(c.ciudad)} <span>${n}</span></button>`).join('')}${cs.length>12?`<span class="cm-chip-more">y ${cs.length-12} más en el mapa</span>`:''}</div>`;
+  }else if(iso&&_cmData.countries.has(iso)){
+    sub=`<div class="cm-chips"><button type="button" class="cm-chip" data-cm-iso="${escHtml(iso)}">← Todo ${escHtml(countryName)} <span>${_cmData.countries.get(iso).length}</span></button></div>`;
+  }
+  const title=isIso?countryName:`${city?city.ciudad:''}${countryName?', '+countryName:''}`;
+  const books=list.slice(0,_cmShown).map(b=>{
+    const cov=b.cover?`<img src="${escHtml(b.cover)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=cm-book-ph>📖</span>'">`:'<span class="cm-book-ph">📖</span>';
+    return `<a class="cm-book" href="#libro/${encodeURIComponent(b.id)}" data-book="${escHtml(b.id)}"><span class="cm-book-cover">${cov}</span><span class="cm-book-title">${escHtml(b.title)}</span><span class="cm-book-author">${escHtml((b.authors||[]).join(', '))}</span></a>`;
+  }).join('');
+  el.innerHTML=`<div class="cm-list-head"><span class="cm-list-title">${escHtml(title)}</span><span class="cm-list-n">${cmCountLabel(list.length)}</span></div>${sub}`+
+    (list.length?`<div class="cm-books">${books}</div>${list.length>_cmShown?`<button type="button" class="cm-more" data-cm-more>Mostrar más (${list.length-_cmShown})</button>`:''}`
+      :`<p class="cm-empty">Ninguno de los libros que estás viendo se ambienta aquí.</p>`);
+}
+function cmTip(e){
+  const wrap=document.getElementById('cmWrap'), tip=wrap.querySelector('.cm-tip');
+  const el=e.target.closest&&e.target.closest('[data-city],[data-iso]'); if(!el||!_cmData){ tip.hidden=true; return; }
+  let name,n;
+  if(el.dataset.city){ const c=_wsCityIndex.byId.get(el.dataset.city); name=c?c.ciudad:''; n=+el.dataset.n; }
+  else{ name=_wsIsoToName.get(el.dataset.iso)||el.dataset.iso; n=(_cmData.countries.get(el.dataset.iso)||[]).length; }
+  tip.textContent=name+' · '+(n?cmCountLabel(n):'sin libros');
+  const r=wrap.getBoundingClientRect(); tip.hidden=false;
+  tip.style.left=Math.min(r.width-tip.offsetWidth-6,Math.max(6,e.clientX-r.left+12))+'px';
+  tip.style.top=Math.max(6,e.clientY-r.top-34)+'px';
+}
 function closeAllDD(){
   document.querySelectorAll('.dd-wrap.open').forEach(w=>w.classList.remove('open'));
   const bd=document.getElementById('mfBackdrop');
@@ -6195,11 +6568,13 @@ function applyFilters(resetPage=true){
   else if(sort==='year_asc') books.sort((a,b)=>(a.year||0)-(b.year||0));
   // Filter by active section
   if(activeSection!=='all') books=books.filter(b=>b.source===activeSection);
+  _cmBooks=books; if(_cmOpen) cmPaint(); // el mapa del catálogo sigue a la sección y a los filtros
   const total=books.length;
   const secAll=activeSection==='all'?allBooks.length:allBooks.filter(b=>b.source===activeSection).length;
   const totalPages=Math.max(1,Math.ceil(total/PAGE_SIZE));
   if(currentPage>totalPages) currentPage=totalPages;
   document.getElementById('resultsCount').textContent=`${total} de ${secAll} libros`;
+  ddSheetCount(total); // botón «Ver N libros» de las hojas de filtros en el móvil
   const start=(currentPage-1)*PAGE_SIZE;
   renderGrid(books.slice(start,start+PAGE_SIZE), total, totalPages);
   pushState();
@@ -6227,18 +6602,20 @@ function renderGrid(books, total, totalPages){
   });
   if(!total){c.innerHTML=`<div class="empty-state"><div class="empty-big">¿Dónde están?</div><p>Ningún libro coincide.</p></div>`;return;}
 
-  let html=`<div class="books-grid">${books.map(b=>{
+  // Sin sesión: un único aviso encima del catálogo en lugar de «🔒 Regístrate» + «Valorar» en cada tarjeta
+  const guestNote=currentUser?'':`<div class="guest-note"><span>🔒 Inicia sesión para valorar, ver el nivel spicy y guardar libros en tu estantería.</span><button type="button" class="guest-note-btn" onclick="openAuthModal()">Entrar o registrarme</button></div>`;
+  let html=guestNote+`<div class="books-grid">${books.map(b=>{
     const r=ratingsMap[b.id]||{avg:0,count:0};
     const myScore=myRatings[b.id]||0;
     const authorStr=(b.authors||[]).join(', ')||'—';
     const coverEl=b.cover?`<img class="book-cover" src="${b.cover}" alt="${escHtml(b.title)}" data-cover-state="loading" loading="lazy" decoding="async" onload="this.dataset.coverState='loaded';this.parentElement.classList.remove('cover-pending')" onerror="this.parentElement.classList.remove('cover-pending');this.parentElement.classList.add('cover-error');this.outerHTML='<div class=book-cover-ph>✦</div>'">`:`<div class="book-cover-ph book-cover-ph--missing" role="img" aria-label="Portada no disponible"><span aria-hidden="true">✦</span><small>Portada no disponible</small></div>`;
     const avgBadge=currentUser&&r.count>0?`<div class="avg-badge"><span style="color:var(--gold);font-size:11px">★</span><span style="font-size:11.5px;font-weight:600;color:var(--text)">${fmtAvg(r.avg)}</span><span style="font-size:10px;color:var(--muted)">(${r.count})</span></div>`:'';
     const spicyEff=effectiveSpicy(b);
-    const spicyBadge=currentUser?((spicyEff!=null&&spicyEff>0)?`<div class="spicy-badge">${SPICY_ICONS[spicyEff]}</div>`:(spicyEff==null)?`<div class="spicy-badge" title="Nivel spicy desconocido" style="opacity:.65">${SPICY_UNKNOWN_ICON}</div>`:''):`<div class="spicy-badge" title="Regístrate para ver el nivel spicy" style="opacity:.5;cursor:pointer" onclick="event.stopPropagation();openAuthModal()">🔒</div>`;
+    const spicyBadge=currentUser?((spicyEff!=null&&spicyEff>0)?`<div class="spicy-badge">${SPICY_ICONS[spicyEff]}</div>`:(spicyEff==null)?`<div class="spicy-badge" title="Nivel spicy desconocido" style="opacity:.65">${SPICY_UNKNOWN_ICON}</div>`:''):''; // sin sesión: sin candado en cada portada (hay un único aviso encima del catálogo)
     const genreTags=(b.genres||[]).slice(0,2).map(g=>`<span class="tag tag-genre">${g}</span>`).join('');
     const dinamicaTag=(b.dinamicas||[]).slice(0,1).map(d=>`<span class="tag tag-dinamica">${d}</span>`).join('');
     const tropeTags=!dinamicaTag?(b.tropes||[]).slice(0,1).map(t=>`<span class="tag tag-trope">${t}</span>`).join(''):'';
-    const yearTag=b.year?`<span class="tag tag-year">${b.year}</span>`:'';
+    const yearTxt=b.year?`<div class="book-year">${escHtml(String(b.year))}</div>`:''; // el año va como texto pequeño, no como etiqueta
     const formatoTag=b.formato&&!['Saga','Dúo','Trilogía'].includes(b.formato)?`<span class="tag tag-formato">${b.formato}</span>`:'';
     const adaptTag=b.adaptacion&&b.adaptacion!=='Sin adaptación'?`<span class="tag tag-adaptacion">${b.adaptacion}</span>`:'';
     const cardSagaName=getSaga(b);
@@ -6251,13 +6628,12 @@ function renderGrid(books, total, totalPages){
         <a class="book-title ts-book-link" href="#libro/${encodeURIComponent(b.id)}" onclick="openBookPage('${b.id}');return false;">${escHtml(b.title)}</a>
         ${cardSagaSub}
         <div class="book-author">${escHtml(authorStr)}</div>
-        <div class="book-tags">${genreTags}${yearTag}${tradTag(b)}</div>
-        <div class="book-footer">
-          ${currentUser
-            ? (r.count>0?`<span style="color:var(--gold);font-size:11px">★ ${fmtAvg(r.avg)}</span>`:`<span class="no-ratings">Sin valoraciones</span>`)
-            : `<span class="no-ratings" style="cursor:pointer" onclick="event.stopPropagation();openAuthModal()">🔒 Regístrate</span>`}
+        ${yearTxt}
+        <div class="book-tags">${genreTags}${tradTag(b)}</div>
+        ${currentUser?`<div class="book-footer">
+          ${r.count>0?`<span style="color:var(--gold);font-size:11px">★ ${fmtAvg(r.avg)}</span>`:`<span class="no-ratings">Sin valoraciones</span>`}
           <button class="vote-mini-btn${myScore>0?' voted':''}" onclick="event.stopPropagation();openBookPage('${b.id}')">${voteLabel}</button>
-        </div>
+        </div>`:''}
         ${currentUser?buildCardShelfBtnsHTML(b.id):''}
       </div>
     </div>`;
@@ -6818,23 +7194,41 @@ async function renderBookLocations(book){
 }
 
 /* ── SI TE GUSTÓ ESTE LIBRO… (recomendaciones dinámicas por género/trope) ── */
+// Pesos (de más a menos): misma categoría (thai, occidental, en español…) > ship en común > subgéneros > tropos > géneros.
+// Subgéneros y tropos muy repetidos en el catálogo (p. ej. «Queer», «Familia») cuentan menos que los poco frecuentes.
+const SIM_W={source:6, ship:5, subgenre:3, trope:2, genre:1};
+let _simFreq=null, _simFreqN=0;
+function _simTropes(b){ return [...(b.tropes||[]),...((communityTagsMap[b.id]||{}).trope||[])]; }
+function _simRarity(kind,v){
+  if(!_simFreq||_simFreqN!==allBooks.length){
+    _simFreq={subgenre:new Map(),trope:new Map()}; _simFreqN=allBooks.length;
+    allBooks.forEach(function(b){
+      new Set(b.subgenres||[]).forEach(function(s){ _simFreq.subgenre.set(s,(_simFreq.subgenre.get(s)||0)+1); });
+      new Set(b.tropes||[]).forEach(function(t){ _simFreq.trope.set(t,(_simFreq.trope.get(t)||0)+1); });
+    });
+  }
+  const share=(_simFreq[kind].get(v)||0)/Math.max(1,_simFreqN);
+  return share>0.3?0.35:(share>0.15?0.7:1); // en más del 30 % de los libros apenas distingue
+}
 function getSimilarBooks(book, limit){
   limit=limit||6;
-  const baseTropes=new Set([...(book.tropes||[]),...((communityTagsMap[book.id]||{}).trope||[])]);
-  const baseGenres=new Set(book.genres||[]);
-  if(!baseTropes.size && !baseGenres.size) return [];
+  const baseTropes=new Set(_simTropes(book)), baseGenres=new Set(book.genres||[]);
+  const baseSub=new Set(book.subgenres||[]), baseShip=new Set(book.ship||[]);
+  if(!baseTropes.size && !baseGenres.size && !baseSub.size && !baseShip.size) return [];
   const scored=[];
   allBooks.forEach(function(other){
     if(other.id===book.id) return;
-    const otherTropes=[...(other.tropes||[]),...((communityTagsMap[other.id]||{}).trope||[])];
-    const otherGenres=other.genres||[];
-    let tropeMatches=0, genreMatches=0;
-    otherTropes.forEach(function(t){ if(baseTropes.has(t)) tropeMatches++; });
-    otherGenres.forEach(function(g){ if(baseGenres.has(g)) genreMatches++; });
-    const score=tropeMatches*2+genreMatches*1;
-    if(score>0) scored.push({book:other,score:score});
+    let content=0; // lo que comparten de verdad (sin contar la categoría)
+    (other.ship||[]).forEach(function(s){ if(baseShip.has(s)) content+=SIM_W.ship; });
+    new Set(other.subgenres||[]).forEach(function(s){ if(baseSub.has(s)) content+=SIM_W.subgenre*_simRarity('subgenre',s); });
+    new Set(_simTropes(other)).forEach(function(t){ if(baseTropes.has(t)) content+=SIM_W.trope*_simRarity('trope',t); });
+    (other.genres||[]).forEach(function(g){ if(baseGenres.has(g)) content+=SIM_W.genre; });
+    if(content<=0) return; // la categoría sola no basta: tiene que compartir algo más
+    const score=content+(other.source&&other.source===book.source?SIM_W.source:0);
+    const r=ratingsMap[other.id];
+    scored.push({book:other,score:score,pop:r?r.count:0});
   });
-  scored.sort(function(a,b){ return b.score-a.score; });
+  scored.sort(function(a,b){ return b.score-a.score || b.pop-a.pop || String(a.book.id).localeCompare(String(b.book.id)); });
   return scored.slice(0,limit).map(function(s){ return s.book; });
 }
 
