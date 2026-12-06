@@ -4567,6 +4567,8 @@ function _addedPos(id){
   const v=_addedPosMap.get(id); return v===undefined?-1:v;
 }
 function sortByAddedDesc(arr){ return [...arr].sort((a,b)=>_addedPos(b.id)-_addedPos(a.id)); }
+// Libros de una sección de Explorar. «Todos los libros» no incluye «En el radar»: esos solo se ven en su pestaña.
+function booksOfSection(sec){ return sec==='all'?allBooks.filter(b=>b.source!=='radar'):allBooks.filter(b=>b.source===sec); }
 // FASE E25 — ordenación contextual. Válidos: «Leídos» → los 7; todos/want/reading/dnf → los 6 sin 'recentReading'; calendario → ninguno (sin selector).
 // Defecto: 'recentReading' en «Leídos» (E22), 'recent' en el resto. Política única: valor válido → se conserva; inválido → defecto del filtro.
 function _shelfSortValid(filter,s){
@@ -5876,7 +5878,7 @@ function updateStats(){
 /* ── DROPDOWNS ── */
 // Helper to get sorted unique values from a book field
 function uniqVals(key){
-  const sectionBooks=activeSection==='all'?[...allBooks]:allBooks.filter(b=>b.source===activeSection);
+  const sectionBooks=booksOfSection(activeSection);
   if(key==='authors') return [...new Set(sectionBooks.flatMap(b=>b.authors||[]))].sort();
   if(key==='years')   return [...new Set(sectionBooks.map(b=>b.year).filter(Boolean))].sort((a,z)=>z-a).map(String);
   if(key==='sagas')   return [...new Set(sectionBooks.map(b=>getSaga(b)).filter(Boolean))].sort();
@@ -5944,7 +5946,7 @@ function effectivePace(b){
   if(pv&&pv.count>=1) return Math.round(pv.avg); // con votos manda la media de las lectoras; sin votos, la editorial
   return rapidezRomance(b);
 }
-function rfBooks(){ return activeSection==='all'?allBooks:allBooks.filter(b=>b.source===activeSection); }
+function rfBooks(){ return booksOfSection(activeSection); }
 const RF={
   year:{wrap:'ddYear',panel:'listYear',cnt:'cntYear',param:'yearR',title:'Año de publicación',pill:'Año',step:1,ticks:false,
     get(b){const y=Number(b.year);return Number.isFinite(y)&&y>0?y:null;},
@@ -6606,10 +6608,10 @@ function applyFilters(resetPage=true){
   else if(sort==='year_desc') books.sort((a,b)=>(b.year||0)-(a.year||0));
   else if(sort==='year_asc') books.sort((a,b)=>(a.year||0)-(b.year||0));
   // Filter by active section
-  if(activeSection!=='all') books=books.filter(b=>b.source===activeSection);
+  books=activeSection==='all'?books.filter(b=>b.source!=='radar'):books.filter(b=>b.source===activeSection); // «Todos» sin radar
   _cmBooks=books; if(_cmOpen) cmPaint(); // el mapa del catálogo sigue a la sección y a los filtros
   const total=books.length;
-  const secAll=activeSection==='all'?allBooks.length:allBooks.filter(b=>b.source===activeSection).length;
+  const secAll=booksOfSection(activeSection).length;
   const totalPages=Math.max(1,Math.ceil(total/PAGE_SIZE));
   if(currentPage>totalPages) currentPage=totalPages;
   document.getElementById('resultsCount').textContent=`${total} de ${secAll} libros`;
@@ -10264,7 +10266,7 @@ function switchSection(section,silent){
   }catch(e){}
   filters.authors=[];
   filters.sagas=[];
-  const sectionBooks=section==='all'?[...allBooks]:allBooks.filter(b=>b.source===section);
+  const sectionBooks=booksOfSection(section);
   ['genres','subgenres','dinamicas','tropes','characters','years','spicy'].forEach(key=>{
     if(!filters[key].length) return;
     if(key==='spicy'){ filters[key]=filters[key].filter(v=>sectionBooks.some(b=>b.spicy===v)); return; }
