@@ -5110,16 +5110,27 @@ async function cargarBingosAdmin(){
   }).join('');
 }
 
+// Cambia «activo» de un bingo y comprueba que Supabase lo ha guardado de verdad: si la política RLS
+// no permite actualizar, Supabase no da error sino 0 filas, y antes el aviso decía «hecho» igualmente.
+async function bingoSetActivo(id,activo){
+  const {data,error}=await sb.from('bingo_challenges').update({activo}).eq('id',id).select('id');
+  if(error) return 'Supabase no lo ha guardado: '+(error.message||error.code);
+  if(!data||!data.length) return 'Supabase no ha cambiado nada: falta permiso para editar bingos (política RLS de bingo_challenges).';
+  return null;
+}
 async function activarBingo(id){
-  await sb.from('bingo_challenges').update({activo:false}).eq('activo',true);
-  await sb.from('bingo_challenges').update({activo:true}).eq('id',id);
-  showToast('Bingo activado ✦','success');
+  for(const c of bingoAdminChallenges.filter(c=>c.activo&&c.id!==id)){
+    const err=await bingoSetActivo(c.id,false);
+    if(err){ showToast(err,'error'); cargarBingosAdmin(); return; }
+  }
+  const err=await bingoSetActivo(id,true);
+  showToast(err||'Bingo activado ✦',err?'error':'success');
   cargarBingosAdmin();
 }
 
 async function desactivarBingo(id){
-  await sb.from('bingo_challenges').update({activo:false}).eq('id',id);
-  showToast('Bingo desactivado','success');
+  const err=await bingoSetActivo(id,false);
+  showToast(err||'Bingo desactivado',err?'error':'success');
   cargarBingosAdmin();
 }
 
