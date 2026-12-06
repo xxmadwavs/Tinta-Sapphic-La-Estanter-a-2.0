@@ -6802,6 +6802,7 @@ let _bpScrollBefore=0;
 /* FASE E4.5 — segundo origen: 'view' (una de las 6 vistas personales). Misma mecánica: la entrada #libro/ID se marca
    {bpFrom:'view', bpView, bpDepth:n} y «Volver» = history.go(-n); el popstate reabre la vista (su URL lleva ?view=). */
 let _bpOrigin=null; // null | {type:'shelf', scrollY:number|null} | {type:'view', view:string}
+let _bpFromHome=false; // FIX volver — con origen genérico, ¿la ficha se abrió desde Inicio? (solo cambia el texto del botón)
 // FIX móvil — repinta la ficha abierta cuando llegan datos que no estaban al abrirla (sin pisar un voto a medias ni perder el scroll)
 function _bpRefreshIfOpen(){
   try{
@@ -6838,7 +6839,10 @@ function openBookPage(id, pushState=true){
     // FASE E4.5: ficha abierta desde una vista personal (también Adelante y F5: la vista ya está restaurada cuando se abre la ficha)
     _bpOrigin={type:'view',view:_fromView};
   } else if(!document.getElementById('bookPage').classList.contains('active')) _bpOrigin=null; // otro origen (catálogo, Top10…)
-  const _bpDepth=(_fromShelf||_fromView)?1:((history.state&&history.state.bpDepth)?history.state.bpDepth+1:0); // 0 = desconocida (ficha→ficha tras perder el estado)
+  const _bpWasOpen=document.getElementById('bookPage').classList.contains('active');
+  // FIX volver — origen genérico (Inicio, catálogo, Top10…): la ficha también cuenta su profundidad para que «Volver» sea history.go(-n)
+  if(!_fromShelf&&!_fromView&&!_bpWasOpen) _bpFromHome=document.body.classList.contains('home-active');
+  const _bpDepth=(_fromShelf||_fromView||!_bpWasOpen)?1:((history.state&&history.state.bpDepth)?history.state.bpDepth+1:0); // 0 = desconocida (ficha→ficha tras perder el estado)
   document.getElementById('homeView')?.classList.remove('active');
   document.body.classList.remove('home-active');
   document.getElementById('homeNavBtn')?.classList.remove('active');
@@ -6861,13 +6865,14 @@ function openBookPage(id, pushState=true){
   // #bookModal vía openBook()). Mismo patrón de historial que openBook() usaba.
   if(pushState) history.pushState((_bpOrigin&&_bpOrigin.type==='shelf')?{bookId:id,bpFrom:'shelf',bpDepth:_bpDepth}
     :(_bpOrigin&&_bpOrigin.type==='view')?{bookId:id,bpFrom:'view',bpView:_bpOrigin.view,bpDepth:_bpDepth} // FASE E4.5
-    :{bookId:id},'',`#libro/${id}`);
+    :{bookId:id,bpFrom:'page',bpDepth:_bpDepth},'',`#libro/${id}`); // FIX volver — origen genérico
   if(_fromShelf){ try{ history.scrollRestoration='auto'; }catch(e){} }
 }
 // FASE E4.5 — D1: texto del botón de retorno según el origen real (solo shelf y view tienen origen propio; el resto sigue siendo el catálogo)
 function _bpBackLabel(){
   if(_bpOrigin&&_bpOrigin.type==='shelf') return '← Volver a mi estantería';
   if(_bpOrigin&&_bpOrigin.type==='view'&&PV_NAMES[_bpOrigin.view]) return '← Volver a '+PV_NAMES[_bpOrigin.view];
+  if(!_bpOrigin&&_bpFromHome) return '← Volver a Inicio';
   return '← Volver al catálogo';
 }
 function closeBookPage(){
@@ -6876,7 +6881,7 @@ function closeBookPage(){
   // FASE E4.3 — ficha abierta desde Mi estantería: «Volver» = retroceder en el historial hasta la entrada de la estantería;
   // el popstate restaura estado (URL de E4.2) y scroll, igual que el botón Atrás del navegador.
   const _st=history.state;
-  if(_st&&(_st.bpFrom==='shelf'||_st.bpFrom==='view')&&_st.bpDepth>0&&location.hash.startsWith('#libro/')){
+  if(_st&&(_st.bpFrom==='shelf'||_st.bpFrom==='view'||_st.bpFrom==='page')&&_st.bpDepth>0&&location.hash.startsWith('#libro/')){
     if(_bpGoingBack) return;
     _bpGoingBack=true; setTimeout(()=>{_bpGoingBack=false;},800);
     history.go(-_st.bpDepth);
@@ -14389,7 +14394,7 @@ function wsEntryYear(e){
   const m=/^(\d{4})/.exec(e.read_at);
   return m?parseInt(m[1],10):null;
 }
-function wsResolveIso(v){ const k=wsNorm(v); return _wsNameToIso.get(k)||WS_ALIASES[k]||null; }
+function wsResolveIso(v){ const k=wsNorm(v); return _wsNameToIso.get(k)||WS_ALIASES[k]||(_wsCityIndex&&_wsCityIndex.countryAliases.get(k))||null; }
 
 // Carga perezosa: solo cuando se abre Mi mundo sapphic, y cacheada
 function wsLoadMap(){
@@ -14400,7 +14405,9 @@ function wsLoadMap(){
         if(!d||!Array.isArray(d.c)) throw new Error('world_map_data.json inválido');
         _wsNameToIso=new Map(); _wsIsoToName=new Map();
         d.c.forEach(c=>{ if(c.i){ _wsNameToIso.set(wsNorm(c.n),c.i); if(!_wsIsoToName.has(c.i)) _wsIsoToName.set(c.i,c.n); } });
-        _wsMap=d; return d;
+        // aliases_pais (Inglaterra, Escocia, Fiyi…) vive en world_cities_data.json: se espera a ese catálogo para que
+        // wsResolveIso() ya los conozca cuando se calculen los países. Si falla, el mapa sigue sin esos alias.
+        return wsLoadCities().catch(()=>null).then(()=>{ _wsMap=d; return d; });
       })
       .catch(e=>{ _wsMapPromise=null; throw e; });
   }
@@ -15244,7 +15251,12 @@ function wsBuildCityIndex(d){
       if(!names.has(k)) names.set(k,c.id); else if(names.get(k)!==c.id) names.set(k,null);
     });
   });
-  return {byId,byIso,viewBox:d.proyeccion_mapa&&d.proyeccion_mapa.viewBox};
+  // aliases_pais: nombre de país de books_data.json sin polígono propio → ISO-2 (normalizado como wsResolveIso)
+  const countryAliases=new Map();
+  if(d.aliases_pais&&typeof d.aliases_pais==='object') Object.keys(d.aliases_pais).forEach(n=>{
+    const iso=d.aliases_pais[n]; if(typeof iso==='string'&&iso.trim()) countryAliases.set(wsNorm(n),iso.trim().toUpperCase());
+  });
+  return {byId,byIso,countryAliases,viewBox:d.proyeccion_mapa&&d.proyeccion_mapa.viewBox};
 }
 
 // Carga perezosa y cacheada, independiente de wsLoadMap(). Si falla, rechaza (y se reintenta tras un rato).
@@ -17909,6 +17921,11 @@ body.theme-halloween .reset-step-tag{color:var(--accent2)}
     if(input)input.setAttribute('aria-expanded','false');
     activeIndex=-1;
   }
+  function catalogVisible(){
+    return !document.body.classList.contains('home-active') && !document.body.classList.contains('bp-active') &&
+      !document.getElementById('shelfView')?.classList.contains('active') &&
+      typeof activeTab!=='undefined' && activeTab==='estanteria';
+  }
   function createResult(book,index){
     var button=document.createElement('button');
     button.type='button';button.className='global-search-result';button.setAttribute('role','option');
@@ -17930,7 +17947,13 @@ body.theme-halloween .reset-step-tag{color:var(--accent2)}
     button.appendChild(copy);
     button.addEventListener('click',function(){
       closeResults();
-      var input=document.getElementById(inputId);if(input)input.blur();
+      var input=document.getElementById(inputId);
+      if(input){
+        // FIX filtros — fuera del catálogo la consulta solo servía para encontrar la ficha: se borra para que no
+        // se convierta en el filtro de texto del catálogo (comparten #searchInput). En el catálogo se conserva.
+        if(!catalogVisible()){input.value='';lastQuery='';}
+        input.blur();
+      }
       if(typeof openBookPage==='function')openBookPage(book.id);
     });
     return button;
