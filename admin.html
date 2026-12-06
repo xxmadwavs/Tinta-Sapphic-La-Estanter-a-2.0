@@ -171,7 +171,8 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 #rapidezGrid .spicy-row:focus-within{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft)}
 
 /* EDITIONS */
-.edition-row{display:grid;grid-template-columns:100px 120px 1fr 30px;gap:.4rem;align-items:center}
+.edition-row{display:grid;grid-template-columns:100px 120px 1fr 150px 30px;gap:.4rem;align-items:center}
+.edition-row input.isbn-bad{border-color:#e0607e}
 .edition-row input,.edition-row select{padding:7px 10px;border-radius:10px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);font-size:13px;font-family:'Instrument Sans',sans-serif;outline:none;transition:border-color .15s;width:100%}
 .edition-row input:focus,.edition-row select:focus{border-color:var(--accent)}
 .edition-row input::placeholder{color:var(--muted)}
@@ -423,6 +424,26 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;border-radius:20px;font-size:10px;font-weight:700;padding:0 5px;background:var(--surface3);color:var(--muted);margin-left:6px;transition:all .17s}
 .main-panel{display:none}
 .main-panel.active{display:block}
+/* Pestaña ISBN */
+.ix-help{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 1rem}
+.ix-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-bottom:.6rem}
+.ix-count{font-size:13px;font-weight:600}
+.ix-opt{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:.35rem;cursor:pointer}
+.ix-status{font-size:12.5px;color:var(--muted);min-height:1.2em;margin-bottom:.8rem}
+.ix-h{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:600;margin:1.2rem 0 .6rem}
+.ix-row{border:1px solid var(--border2);border-radius:12px;padding:.7rem .8rem;margin-bottom:.6rem;background:var(--surface2)}
+.ix-row-hd{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline;flex-wrap:wrap}
+.ix-book{font-size:13.5px;font-weight:600}
+.ix-book small{font-weight:400;color:var(--muted)}
+.ix-cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.5rem;margin:.6rem 0}
+.ix-cand{display:flex;gap:.55rem;align-items:flex-start;border:1px solid var(--border2);border-radius:10px;padding:.5rem;cursor:pointer;font-size:12px;line-height:1.35}
+.ix-cand img,.ix-cand .ix-noimg{width:38px;height:56px;object-fit:cover;border-radius:4px;flex:0 0 auto;background:var(--surface)}
+.ix-cand b{font-size:12.5px}
+.ix-cand .ix-meta{color:var(--muted)}
+.ix-cand.ix-exact{border-color:var(--accent)}
+.ix-cand.ix-taken{opacity:.55}
+.ix-tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:8px;background:var(--accent-soft);color:var(--accent2);margin-right:4px}
+.ix-actions{display:flex;gap:.5rem;flex-wrap:wrap}
 
 /* ── TOP 10 (admin) ── */
 .top10-source-chips{display:flex;gap:.5rem;margin-bottom:1.5rem}
@@ -533,7 +554,8 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 #bookModal .cover-hint{display:inline;margin:0 0 0 6px}
 #bookModal .edition-row{grid-template-columns:84px minmax(0,1fr) 28px;gap:.35rem}
 #bookModal .edition-row>:nth-child(3){grid-column:1 / -1;grid-row:2}
-#bookModal .edition-row>:nth-child(4){grid-column:3;grid-row:1}
+#bookModal .edition-row>:nth-child(4){grid-column:1 / -1;grid-row:3}
+#bookModal .edition-row>:nth-child(5){grid-column:3;grid-row:1}
 
 /* CONTEXTO: un solo bloque, una fila por dato */
 .ctx-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:.6rem;padding:.4rem 0;border-top:1px solid var(--border)}
@@ -655,6 +677,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
     <button class="main-tab-btn" id="tabBtnBingo" onclick="switchMainTab('bingo')">🎲 Bingo</button>
     <button class="main-tab-btn" id="tabBtnTop10" onclick="switchMainTab('top10')">🏆 Top 10</button>
     <button class="main-tab-btn" id="tabBtnPosts" onclick="switchMainTab('posts')">✨ Posts</button>
+    <button class="main-tab-btn" id="tabBtnIsbn" onclick="switchMainTab('isbn')">🔢 ISBN</button>
   </div>
 
   <!-- ── PANEL LIBROS ── -->
@@ -886,6 +909,30 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
     </div>
   </div><!-- /panelPosts -->
 
+  <!-- ── PANEL ISBN (rellenar ISBN por edición desde Google Books) ── -->
+  <div class="main-panel" id="panelIsbn">
+    <div class="card">
+      <div class="card-title">🔢 Rellenar ISBN</div>
+      <p class="ix-help">Busca en Google Books los libros sin ISBN, por tandas. Si hay <b>un único ISBN</b> con título y autora exactos, se guarda solo en la edición de su idioma (se crea si no existe, sin enlace de compra). Lo demás queda abajo para que lo revises. Nada sale del admin hasta que <b>exportes el JSON</b>.</p>
+      <div class="ix-bar">
+        <span id="ixCount" class="ix-count">—</span>
+        <label class="ix-opt"><input type="checkbox" id="ixWattpad"> Incluir Wattpad</label>
+        <label class="ix-opt"><input type="checkbox" id="ixRetry"> Volver a buscar los descartados</label>
+        <button class="btn primary small" id="ixRunBtn" onclick="ixRunBatch()">Buscar siguiente tanda (20)</button>
+        <button class="btn small" id="ixStopBtn" onclick="ixStop=true" style="display:none">Parar</button>
+      </div>
+      <div id="ixStatus" class="ix-status"></div>
+      <div id="ixAutoWrap" style="display:none">
+        <div class="ix-h">✓ Rellenados automáticamente</div>
+        <div id="ixAuto"></div>
+      </div>
+      <div id="ixReviewWrap" style="display:none">
+        <div class="ix-h">Para revisar</div>
+        <div id="ixReview"></div>
+      </div>
+    </div>
+  </div><!-- /panelIsbn -->
+
   <!-- MODAL NUEVO/EDITAR POST -->
   <div class="modal-bg" id="postModal" style="display:none;align-items:flex-start;justify-content:center">
     <div class="modal" style="max-width:780px">
@@ -1063,7 +1110,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
     <input type="number" id="fPages" placeholder="320">
   </div>
   <div class="form-row" style="margin-bottom:0">
-    <label class="form-label">ISBN</label>
+    <label class="form-label">ISBN <span class="sub-hint">(principal: el de la edición ES si existe)</span></label>
     <input type="text" id="fIsbn" placeholder="978-…">
   </div>
 </div>
@@ -1136,7 +1183,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 <div class="chip-section" id="sec-ediciones">
   <div class="chip-section-hd" onclick="toggleChipSection(this)"><span class="chip-section-arrow">▾</span><span class="chip-section-lbl">Ediciones</span><span class="fold-sum" id="sum-ediciones"></span></div>
   <div class="chip-section-body">
-<div class="sub-lbl" style="margin-top:0">Dónde comprar <span class="sub-hint">(idioma · tienda · enlace)</span></div>
+<div class="sub-lbl" style="margin-top:0">Dónde comprar <span class="sub-hint">(idioma · tienda · enlace · ISBN; una edición sin enlace solo guarda su ISBN y no sale en la web)</span></div>
 <div id="editionsWrap" style="display:flex;flex-direction:column;gap:.4rem;margin-bottom:.5rem"></div>
 <button class="btn small" onclick="addEdition()" type="button">+ Añadir edición</button>
 <div class="sub-lbl" style="color:#FF6B2C">📙 Wattpad <span class="sub-hint">(enlace a la historia, si está disponible gratis)</span></div>
@@ -2800,7 +2847,7 @@ function saveBook() {
     sagaNum:   document.getElementById('fSagaNum').value!==''?parseFloat(document.getElementById('fSagaNum').value):null,
     source:    sel.source||'thais',
     traduccion: sel.source==='thais' ? (document.getElementById('fTraduccion').value||null) : null, // 'falta' | 'traducido' | null
-    editions:  editions.filter(e=>e.url).map(e=>({lang:e.lang,store:e.store,url:e.url})),
+    editions:  editions.filter(e=>e.url||isbnNormalize(e.isbn)).map(e=>{ const o={lang:e.lang,store:e.store||'',url:e.url||''}; const n=isbnNormalize(e.isbn); if(n) o.isbn=n; return o; }),
     saficlub: document.getElementById('fSafiClub').checked,
     safi_categories: document.getElementById('fSafiClub').checked
       ? (document.getElementById('fSafiCats').value.split(',').map(s=>s.trim()).filter(Boolean).length
@@ -2823,6 +2870,8 @@ function saveBook() {
           : ['Sin categoría'])
       : [],
   };
+  // ISBN principal: el de la edición ES si existe; si no, el del campo ISBN; si no, el de otra edición
+  bookData.isbn=isbnPrincipal(bookData.editions,isbnNormalize(bookData.isbn)||bookData.isbn);
 
   if(editingId){
     const idx=books.findIndex(b=>b.id===editingId);
@@ -2958,14 +3007,42 @@ function renderEditions(){
   if(!editions.length){wrap.innerHTML='';return;}
   wrap.innerHTML=editions.map((e,i)=>{
     const langOpts=LANGS.map(l=>`<option value="${l.code}" ${e.lang===l.code?'selected':''}>${l.label}</option>`).join('');
-    const storeOpts=STORES.map(s=>`<option value="${s}" ${e.store===s?'selected':''}>${s}</option>`).join('');
+    const storeOpts=`<option value="" ${!e.store?'selected':''}>— Sin tienda</option>`+STORES.map(s=>`<option value="${s}" ${e.store===s?'selected':''}>${s}</option>`).join('');
+    const isbnBad=e.isbn&&!isbnNormalize(e.isbn);
     return `<div class="edition-row">
       <select onchange="updateEdition(${i},'lang',this.value)">${langOpts}</select>
       <select onchange="updateEdition(${i},'store',this.value)">${storeOpts}</select>
       <input type="url" placeholder="https://…" value="${e.url||''}" oninput="updateEdition(${i},'url',this.value)">
+      <input type="text" placeholder="ISBN" value="${escIsbnAttr(e.isbn)}" class="${isbnBad?'isbn-bad':''}" title="${isbnBad?'ISBN no válido':'ISBN de esta edición'}" oninput="updateEdition(${i},'isbn',this.value);this.classList.toggle('isbn-bad',!!this.value.trim()&&!isbnNormalize(this.value))">
       <button class="edition-del" onclick="removeEdition(${i})" type="button">✕</button>
     </div>`;
   }).join('');
+}
+
+/* ── ISBN ── */
+function escIsbnAttr(v){ return String(v||'').replace(/[&"<>]/g,c=>({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;'}[c])); }
+// Devuelve el ISBN-13 sin guiones si el valor es un ISBN-10/13 válido (dígito de control incluido); si no, null.
+function isbnNormalize(v){
+  const s=String(v||'').toUpperCase().replace(/[^0-9X]/g,'');
+  if(s.length===13&&/^97[89]\d{10}$/.test(s)){
+    let t=0; for(let i=0;i<12;i++) t+=(+s[i])*(i%2?3:1);
+    return ((10-t%10)%10)===+s[12]?s:null;
+  }
+  if(s.length===10&&/^\d{9}[\dX]$/.test(s)){
+    let t=0; for(let i=0;i<10;i++) t+=(s[i]==='X'?10:+s[i])*(10-i);
+    if(t%11) return null;
+    const b='978'+s.slice(0,9); let u=0; for(let i=0;i<12;i++) u+=(+b[i])*(i%2?3:1);
+    return b+((10-u%10)%10);
+  }
+  return null;
+}
+// ISBN principal del libro: edición ES > el que ya tenía > primera edición con ISBN
+function isbnPrincipal(eds,current){
+  const es=(eds||[]).find(e=>e.lang==='ES'&&e.isbn);
+  if(es) return es.isbn;
+  if(current) return current;
+  const any=(eds||[]).find(e=>e.isbn);
+  return any?any.isbn:null;
 }
 
 function addEdition(){
@@ -4538,6 +4615,7 @@ function switchMainTab(tab) {
   if (tab === 'bingo') cargarBingosAdmin();
   if (tab === 'top10') renderAdminTop10();
   if (tab === 'posts') cargarPostsAdmin();
+  if (tab === 'isbn') ixRefreshCount();
 }
 
 function admSelChip(groupId, btn){
@@ -5348,6 +5426,155 @@ document.addEventListener('keydown', function(e) {
     openAddModal();
   }
 });
+
+/* ═════════════════════════════════════════════════════════════
+   RELLENAR ISBN (pestaña 🔢 ISBN)
+   · Fuente: Google Books (da idioma e ISBN por edición).
+   · Automático solo si hay UN único ISBN cuyo título y autora coinciden exactamente,
+     no lo tiene ya otro libro y no hay dos ediciones de ese idioma sin ISBN.
+   · El ISBN va a la edición de su idioma (se crea sin enlace si no existe);
+     el ISBN principal del libro sigue la regla isbnPrincipal() (prioridad ES).
+   · Descartes y "sin resultados" se recuerdan en este navegador (localStorage).
+   ═════════════════════════════════════════════════════════════ */
+const IX_BATCH=20, IX_DELAY=350, IX_SEEN_KEY='ts_isbn_seen';
+const IX_LANG={es:'ES',en:'EN',fr:'FR',pt:'PT',de:'DE',it:'IT',ja:'JP',ko:'KR',zh:'CN',th:'TH',ar:'AR'};
+let ixStop=false, ixRunning=false, ixInReview=new Set(), ixUndo=new Map();
+
+function ixEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function ixNorm(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9฀-๿぀-ヿ一-鿿가-힯]+/g,' ').trim(); }
+// Título sin subtítulo ni serie: "Cranium (Saga #1): Edición especial" → "cranium"
+function ixCore(t){ return ixNorm(String(t||'').split(/[:(\[]| - | – /)[0]); }
+function ixAuthorMatch(a,b){
+  const x=ixNorm(a), y=ixNorm(b); if(!x||!y) return false;
+  if(x===y) return true;
+  const tx=x.split(' '), ty=y.split(' ');
+  return tx.every(t=>ty.includes(t)) || ty.every(t=>tx.includes(t));
+}
+function ixSeen(){ try{ return JSON.parse(localStorage.getItem(IX_SEEN_KEY)||'{}'); }catch(e){ return {}; } }
+function ixMark(id,why){ const s=ixSeen(); s[id]=why; try{ localStorage.setItem(IX_SEEN_KEY,JSON.stringify(s)); }catch(e){} }
+function ixHasIsbn(b){ return !!(b.isbn||(b.editions||[]).some(e=>e.isbn)); }
+function ixAllIsbns(){ const m=new Map(); books.forEach(b=>{ if(b.isbn) m.set(isbnNormalize(b.isbn)||b.isbn,b); (b.editions||[]).forEach(e=>{ if(e.isbn) m.set(e.isbn,b); }); }); return m; }
+function ixQueue(){
+  const seen=ixSeen(), wp=document.getElementById('ixWattpad')?.checked, retry=document.getElementById('ixRetry')?.checked;
+  return books.filter(b=>!ixHasIsbn(b) && (wp||b.source!=='wattpad') && (retry||!seen[b.id]) && !ixInReview.has(b.id));
+}
+function ixRefreshCount(){
+  const total=books.filter(b=>!ixHasIsbn(b)).length, seen=ixSeen();
+  const desc=books.filter(b=>!ixHasIsbn(b)&&seen[b.id]).length;
+  document.getElementById('ixCount').textContent=`${total} libros sin ISBN · ${ixQueue().length} en cola · ${desc} descartados o sin resultados`;
+}
+const ixSleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function ixSearch(b){
+  const t=ixCore(b.title)||ixNorm(b.title), a=(b.authors||[])[0]||'';
+  const q='intitle:"'+String(b.title||'').split(/[:(\[]/)[0].trim()+'"'+(a?' inauthor:"'+a+'"':'');
+  const res=await fetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=20&printType=books&country=US');
+  if(res.status===429) throw new Error('LIMIT');
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const data=await res.json(), out=new Map();
+  (data.items||[]).forEach(it=>{
+    const v=it.volumeInfo||{}, ids=v.industryIdentifiers||[];
+    const raw=(ids.find(x=>x.type==='ISBN_13')||ids.find(x=>x.type==='ISBN_10')||{}).identifier;
+    const isbn=isbnNormalize(raw); if(!isbn||out.has(isbn)) return;
+    const exact=ixCore(v.title)===t && (b.authors||[]).some(x=>(v.authors||[]).some(y=>ixAuthorMatch(x,y)));
+    out.set(isbn,{isbn,exact,title:v.title||'',subtitle:v.subtitle||'',authors:v.authors||[],publisher:v.publisher||'',
+      year:(v.publishedDate||'').slice(0,4),lang:IX_LANG[(v.language||'').slice(0,2)]||'OTHER',
+      thumb:(v.imageLinks&&(v.imageLinks.smallThumbnail||v.imageLinks.thumbnail)||'').replace('http:','https:')});
+  });
+  return [...out.values()].sort((x,y)=>(y.exact-x.exact)||(x.lang==='ES'?-1:0)-(y.lang==='ES'?-1:0));
+}
+
+// Mete el ISBN en la edición de su idioma (o crea una sin enlace) y recalcula el principal
+function ixApply(b,c){
+  if(!ixUndo.has(b.id)) ixUndo.set(b.id,JSON.stringify({isbn:b.isbn??null,editions:b.editions||[]}));
+  if(!Array.isArray(b.editions)) b.editions=[];
+  const free=b.editions.filter(e=>e.lang===c.lang&&!e.isbn);
+  if(free.length===1) free[0].isbn=c.isbn;
+  else b.editions.push({lang:c.lang,store:'',url:'',isbn:c.isbn});
+  b.isbn=isbnPrincipal(b.editions,b.isbn||null);
+}
+
+async function ixRunBatch(){
+  if(ixRunning) return;
+  if(!books.length){ showToast('Importa primero el JSON de libros','error'); return; }
+  const queue=ixQueue().slice(0,IX_BATCH), st=document.getElementById('ixStatus');
+  if(!queue.length){ st.textContent='No queda ningún libro en la cola.'; return; }
+  ixRunning=true; ixStop=false;
+  document.getElementById('ixRunBtn').disabled=true; document.getElementById('ixStopBtn').style.display='';
+  let auto=0, rev=0, none=0, i=0;
+  try{
+    for(const b of queue){
+      if(ixStop) break;
+      i++; st.textContent=`Buscando ${i}/${queue.length}: ${b.title}…`;
+      let cands;
+      try{ cands=await ixSearch(b); }
+      catch(e){
+        if(e.message==='LIMIT'){ st.textContent='Google Books ha limitado las búsquedas por hoy (o por un rato). Prueba más tarde; lo hecho se conserva.'; break; }
+        console.warn('[ISBN]',b.title,e); continue; // error puntual: el libro sigue en la cola
+      }
+      if(!cands.length){ ixMark(b.id,'sin-resultados'); none++; }
+      else{
+        const taken=ixAllIsbns(), exact=cands.filter(c=>c.exact);
+        const sameLangFree=exact.length===1?(b.editions||[]).filter(e=>e.lang===exact[0].lang&&!e.isbn).length:0;
+        if(exact.length===1 && !taken.has(exact[0].isbn) && sameLangFree<=1){ ixApply(b,exact[0]); ixAddAuto(b,exact[0]); auto++; }
+        else{ ixInReview.add(b.id); ixAddReview(b,cands); rev++; }
+      }
+      await ixSleep(IX_DELAY);
+    }
+  } finally {
+    ixRunning=false;
+    document.getElementById('ixRunBtn').disabled=false; document.getElementById('ixStopBtn').style.display='none';
+    if(!/limitado/.test(st.textContent)) st.textContent=`Tanda terminada: ${auto} automáticos · ${rev} para revisar · ${none} sin resultados.`+(auto?' Recuerda exportar el JSON.':'');
+    if(auto) renderBookList();
+    ixRefreshCount();
+  }
+}
+
+function ixCandHTML(b,c,taken){
+  const other=taken.get(c.isbn), dis=other&&other.id!==b.id;
+  return `<label class="ix-cand${c.exact?' ix-exact':''}${dis?' ix-taken':''}">
+    <input type="checkbox" value="${c.isbn}" data-lang="${c.lang}" ${dis?'disabled':''}>
+    ${c.thumb?`<img src="${ixEsc(c.thumb)}" alt="" loading="lazy">`:'<span class="ix-noimg"></span>'}
+    <span><span class="ix-tag">${c.lang}</span>${c.exact?'<span class="ix-tag">exacto</span>':''}<br>
+      <b>${ixEsc(c.title)}</b>${c.subtitle?' — '+ixEsc(c.subtitle):''}<br>
+      <span class="ix-meta">${ixEsc(c.authors.join(', '))}${c.publisher?' · '+ixEsc(c.publisher):''}${c.year?' · '+c.year:''}<br>ISBN ${c.isbn}${dis?'<br>⚠ ya lo tiene «'+ixEsc(other.title)+'»':''}</span></span>
+  </label>`;
+}
+function ixAddAuto(b,c){
+  document.getElementById('ixAutoWrap').style.display='';
+  const d=document.createElement('div'); d.className='ix-row'; d.dataset.id=b.id;
+  d.innerHTML=`<div class="ix-row-hd"><span class="ix-book">${ixEsc(b.title)} <small>· ${ixEsc((b.authors||[]).join(', '))}</small></span>
+    <span><span class="ix-tag">${c.lang}</span> ${c.isbn} <button class="btn small" type="button">Deshacer</button></span></div>`;
+  d.querySelector('button').onclick=()=>ixUndoBook(b.id,d);
+  document.getElementById('ixAuto').prepend(d);
+}
+function ixUndoBook(id,row){
+  const b=books.find(x=>x.id===id), snap=ixUndo.get(id); if(!b||!snap) return;
+  const s=JSON.parse(snap); b.isbn=s.isbn; b.editions=s.editions; ixUndo.delete(id);
+  ixMark(id,'descartado'); row.remove(); renderBookList(); ixRefreshCount();
+  if(!document.getElementById('ixAuto').children.length) document.getElementById('ixAutoWrap').style.display='none';
+  showToast('ISBN deshecho — el libro queda como descartado');
+}
+function ixAddReview(b,cands){
+  document.getElementById('ixReviewWrap').style.display='';
+  const taken=ixAllIsbns(), list=cands.slice(0,8);
+  const d=document.createElement('div'); d.className='ix-row'; d.dataset.id=b.id;
+  d.innerHTML=`<div class="ix-row-hd"><span class="ix-book">${ixEsc(b.title)} <small>· ${ixEsc((b.authors||[]).join(', '))}${b.year?' · '+b.year:''}</small></span>
+    <span class="ix-meta" style="font-size:12px;color:var(--muted)">${cands.filter(c=>c.exact).length} exactos de ${cands.length}</span></div>
+    <div class="ix-cands">${list.map(c=>ixCandHTML(b,c,taken)).join('')}</div>
+    <div class="ix-actions"><button class="btn primary small" type="button" data-a="ok">Añadir seleccionados</button>
+    <button class="btn small" type="button" data-a="no">Ninguno es este libro</button></div>`;
+  d.querySelector('[data-a="ok"]').onclick=()=>{
+    const sel=[...d.querySelectorAll('input:checked')].map(x=>list.find(c=>c.isbn===x.value)).filter(Boolean);
+    if(!sel.length){ showToast('Marca al menos un ISBN','error'); return; }
+    const langs=sel.map(c=>c.lang); if(new Set(langs).size!==langs.length && !confirm('Has marcado dos ISBN del mismo idioma (p. ej. papel y ebook). Se guardarán como ediciones distintas. ¿Seguir?')) return;
+    sel.forEach(c=>ixApply(b,c)); ixInReview.delete(b.id); d.remove(); ixHideEmpty();
+    renderBookList(); ixRefreshCount(); showToast(`${sel.length} ISBN añadido(s) — recuerda exportar el JSON`);
+  };
+  d.querySelector('[data-a="no"]').onclick=()=>{ ixMark(b.id,'descartado'); ixInReview.delete(b.id); d.remove(); ixHideEmpty(); ixRefreshCount(); };
+  document.getElementById('ixReview').appendChild(d);
+}
+function ixHideEmpty(){ if(!document.getElementById('ixReview').children.length) document.getElementById('ixReviewWrap').style.display='none'; }
 </script>
 </body>
 </html>

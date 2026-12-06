@@ -6324,10 +6324,10 @@ function renderBookModal(){
         const preview=`<p class="modal-synopsis">${paras[0]||b.synopsis}</p>`;
         return `<div class="modal-synopsis-wrap">${full}</div>`;
       })():''}
-      ${b.editions&&b.editions.length?`
+      ${b.editions&&b.editions.some(e=>e&&e.url)?`
       <div class="buy-section">
         <div class="buy-title">Dónde comprarlo</div>
-        <div class="buy-links">${b.editions.map(e=>`
+        <div class="buy-links">${b.editions.filter(e=>e&&e.url).map(e=>`
           <a class="buy-link" href="${e.url}" target="_blank" rel="noopener">
             <span class="buy-lang">${e.lang}</span>
             <span class="buy-store">${e.store}</span>
@@ -7323,7 +7323,8 @@ function renderBookPage(book){
   const sobreEsteLibro=buildBpTagsSectionHTML(b);
 
   // DÓNDE CONSEGUIRLO
-  const buyLinks=(b.editions&&b.editions.length)?b.editions.map(e=>`
+  // Solo ediciones con enlace: las que no lo tienen únicamente guardan su ISBN
+  const buyLinks=(b.editions&&b.editions.some(e=>e&&e.url))?b.editions.filter(e=>e&&e.url).map(e=>`
     <a class="buy-link" href="${e.url}" target="_blank" rel="noopener">
       <span class="buy-lang">${e.lang}</span><span class="buy-store">${e.store}</span><span class="buy-arrow" aria-hidden="true">↗</span>
     </a>`).join(''):'';
