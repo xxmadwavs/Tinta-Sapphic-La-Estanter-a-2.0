@@ -2175,6 +2175,11 @@ html:has(#tbrDlg[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.hp-track{scroll-behavior:auto}.hp-img,.hp-book .hp-bc{transition:none}}
 </style>
+<style id="seccion-radar">
+/* Categoría «En el radar» (source:'radar'): mismo aspecto que el resto de pestañas, con su color */
+.section-tab.active-radar{background:rgba(58,166,160,0.15);border-color:#3aa6a0;color:#2f8f8a;box-shadow:0 2px 0 var(--accent);font-weight:600}
+.section-tab.active-radar .tab-count{background:#3aa6a0;color:#fff;border-color:#3aa6a0}
+</style>
 <style id="lomos-realistas">
 /* Lomos: títulos que caben (letra más pequeña o dos líneas) y estados reconocibles de un vistazo («Leyendo» y «Quiero leer»;
    «Lo dejé» no comparte balda con los demás —Todos = Quiero leer + Leyendo + Leídos— y conserva su tinte).
@@ -2390,6 +2395,7 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
         <button type="button" role="menuitem" class="categories-nav-item" data-section="asian" onclick="selectCatalogCategory('asian')">Asiáticas</button>
         <button type="button" role="menuitem" class="categories-nav-item" data-section="african" onclick="selectCatalogCategory('african')">Africanas</button>
         <button type="button" role="menuitem" class="categories-nav-item" data-section="wattpad" onclick="selectCatalogCategory('wattpad')">Wattpad</button>
+        <button type="button" role="menuitem" class="categories-nav-item" data-section="radar" onclick="selectCatalogCategory('radar')">En el radar</button>
       </div>
     </div>
     <button class="desktop-nav-link" id="recommendationsNavBtn" onclick="switchTab('myrec')">Recomendaciones</button>
@@ -2468,6 +2474,7 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
     <button class="mbn-category-item" type="button" onclick="selectCatalogCategory('asian')">Asiáticas</button>
     <button class="mbn-category-item" type="button" onclick="selectCatalogCategory('african')">Africanas</button>
     <button class="mbn-category-item" type="button" onclick="selectCatalogCategory('wattpad')">Wattpad</button>
+    <button class="mbn-category-item" type="button" onclick="selectCatalogCategory('radar')">En el radar</button>
   </div>
   <div class="mbn-more-group-label">Comunidad</div>
   <button class="mbn-more-item" id="mbnMoreTop10" type="button" onclick="showCatalog('top10');closeMobileMoreMenu()">
@@ -2792,6 +2799,7 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
     <button class="section-tab" id="tabAsian" onclick="switchSection('asian')">Asiáticas <span class="tab-count hidden" id="countAsian">0</span></button>
     <button class="section-tab" id="tabAfrican" onclick="switchSection('african')">Africanas <span class="tab-count hidden" id="countAfrican">0</span></button>
     <button class="section-tab" id="tabWattpad" onclick="switchSection('wattpad')">Wattpad <span class="tab-count hidden" id="countWattpad">0</span></button>
+    <button class="section-tab" id="tabRadar" onclick="switchSection('radar')">En el radar <span class="tab-count hidden" id="countRadar">0</span></button>
   </div>
   <div class="section-select-mobile" id="sectionSelectMobile">
     <button class="section-select-btn" id="sectionSelectBtn" onclick="toggleSectionMenu()" type="button">
@@ -2808,6 +2816,7 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
       <button class="section-select-item" data-section="asian" onclick="switchSection('asian')" type="button">Asiáticas <span class="section-select-item-count hidden" id="scountAsian">0</span></button>
       <button class="section-select-item" data-section="african" onclick="switchSection('african')" type="button">Africanas <span class="section-select-item-count hidden" id="scountAfrican">0</span></button>
       <button class="section-select-item" data-section="wattpad" onclick="switchSection('wattpad')" type="button">Wattpad <span class="section-select-item-count hidden" id="scountWattpad">0</span></button>
+      <button class="section-select-item" data-section="radar" onclick="switchSection('radar')" type="button">En el radar <span class="section-select-item-count hidden" id="scountRadar">0</span></button>
     </div>
   </div>
   <div class="filter-shell">
@@ -3145,6 +3154,7 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
           <button class="ruleta-tipo-btn" data-src="asian" onclick="ruletaSetSection('asian')">Asiáticas</button>
           <button class="ruleta-tipo-btn" data-src="african" onclick="ruletaSetSection('african')">Africanas</button>
           <button class="ruleta-tipo-btn" data-src="wattpad" onclick="ruletaSetSection('wattpad')">Wattpad</button>
+          <button class="ruleta-tipo-btn" data-src="radar" onclick="ruletaSetSection('radar')">En el radar</button>
         </div>
         <!-- Filtros propios: Género, Dinámica, Tropo -->
         <div class="ruleta-dd-row">
@@ -4579,9 +4589,10 @@ const SECTION_META={
   asian:{icon:'🏮',label:'Asiáticas'},
   african:{icon:'🪘',label:'Africanas'},
   wattpad:{icon:'📙',label:'Wattpad'},
+  radar:{icon:'📡',label:'En el radar'}, // libros que la comunidad tiene vistos o quiere leer
 };
-const SECTION_TAB_IDS={thais:'tabThais',other:'tabOther',spanish:'tabSpanish',baihee:'tabBaihee',asian:'tabAsian',african:'tabAfrican',wattpad:'tabWattpad'};
-const SECTION_CLS={thais:'active-thais',other:'active-other',spanish:'active-spanish',baihee:'active-baihee',asian:'active-asian',african:'active-african',wattpad:'active-wattpad'};
+const SECTION_TAB_IDS={thais:'tabThais',other:'tabOther',spanish:'tabSpanish',baihee:'tabBaihee',asian:'tabAsian',african:'tabAfrican',wattpad:'tabWattpad',radar:'tabRadar'};
+const SECTION_CLS={thais:'active-thais',other:'active-other',spanish:'active-spanish',baihee:'active-baihee',asian:'active-asian',african:'active-african',wattpad:'active-wattpad',radar:'active-radar'};
 function syncSectionTabsUI(section){
   Object.entries(SECTION_TAB_IDS).forEach(([key,id])=>{
     const el=document.getElementById(id);
@@ -6612,7 +6623,7 @@ function renderGrid(books, total, totalPages){
   const c=document.getElementById('booksContainer');
   // Update section tab counts (always from full filtered books before section split)
   const _all=[...allBooks];
-  [{id:'countThais',src:'thais'},{id:'countOther',src:'other'},{id:'countSpanish',src:'spanish'},{id:'countBaihee',src:'baihee'},{id:'countAsian',src:'asian'},{id:'countAfrican',src:'african'},{id:'countWattpad',src:'wattpad'}].forEach(({id,src})=>{
+  [{id:'countThais',src:'thais'},{id:'countOther',src:'other'},{id:'countSpanish',src:'spanish'},{id:'countBaihee',src:'baihee'},{id:'countAsian',src:'asian'},{id:'countAfrican',src:'african'},{id:'countWattpad',src:'wattpad'},{id:'countRadar',src:'radar'}].forEach(({id,src})=>{
     const el=document.getElementById(id);
     if(!el) return;
     const n=_all.filter(b=>b.source===src).length;
@@ -11013,7 +11024,7 @@ let ruletaAngle = 0;
 let ruletaCanvasCssSize = 420; // último tamaño CSS válido conocido del canvas (fallback si clientWidth es 0)
 let ruletaExcludeValorados = false;
 let ruletaOnlyPendientes = false;
-let ruletaSection = 'all'; // 'all' | 'thais' | 'other' | 'spanish' | 'baihee' | 'asian' | 'african' | 'wattpad'
+let ruletaSection = 'all'; // 'all' | 'thais' | 'other' | 'spanish' | 'baihee' | 'asian' | 'african' | 'wattpad' | 'radar'
 
 // Filtros propios de la ruleta (independientes de los de la estantería)
 const ruletaFilters = { genres: [], dinamicas: [], tropes: [], subgenres: [], spicy: [], spicyUnknown: false };
