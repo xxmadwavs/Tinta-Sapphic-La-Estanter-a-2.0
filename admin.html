@@ -921,6 +921,12 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
         <button class="btn primary small" id="ixRunBtn" onclick="ixRunBatch()">Buscar siguiente tanda (20)</button>
         <button class="btn small" id="ixStopBtn" onclick="ixStop=true" style="display:none">Parar</button>
       </div>
+      <div class="ix-bar">
+        <label class="ix-opt" for="ixKey">Clave API de Google Books (opcional):</label>
+        <input type="password" id="ixKey" placeholder="AIza…" autocomplete="off" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);font-size:12.5px;width:260px"
+          oninput="try{localStorage.setItem('ts_gbooks_key',this.value.trim())}catch(e){};ixGoogleOff=false">
+        <span class="ix-opt" style="cursor:default">Se guarda solo en este navegador. Sin clave o si Google limita, se usa Open Library.</span>
+      </div>
       <div id="ixStatus" class="ix-status"></div>
       <div id="ixAutoWrap" style="display:none">
         <div class="ix-h">✓ Rellenados automáticamente</div>
@@ -4615,7 +4621,7 @@ function switchMainTab(tab) {
   if (tab === 'bingo') cargarBingosAdmin();
   if (tab === 'top10') renderAdminTop10();
   if (tab === 'posts') cargarPostsAdmin();
-  if (tab === 'isbn') ixRefreshCount();
+  if (tab === 'isbn'){ ixRefreshCount(); try{ document.getElementById('ixKey').value=localStorage.getItem('ts_gbooks_key')||''; }catch(e){} }
 }
 
 function admSelChip(groupId, btn){
@@ -5465,11 +5471,47 @@ function ixRefreshCount(){
 }
 const ixSleep=ms=>new Promise(r=>setTimeout(r,ms));
 
+// Google primero; si limita (429) o rechaza la clave/cuota (403), el resto de la sesión va a Open Library
+let ixGoogleOff=false;
+const IX_OL_LANG={spa:'ES',eng:'EN',fre:'FR',fra:'FR',por:'PT',ger:'DE',deu:'DE',ita:'IT',jpn:'JP',kor:'KR',chi:'CN',zho:'CN',tha:'TH',ara:'AR'};
 async function ixSearch(b){
+  if(!ixGoogleOff){
+    try{ return {src:'Google Books',cands:await ixSearchGoogle(b)}; }
+    catch(e){ if(e.message!=='LIMIT') throw e; ixGoogleOff=true; }
+  }
+  return {src:'Open Library',cands:await ixSearchOpenLibrary(b)};
+}
+function ixSortCands(list){ return list.sort((x,y)=>(y.exact-x.exact)||(x.lang==='ES'?-1:0)-(y.lang==='ES'?-1:0)); }
+async function ixSearchOpenLibrary(b){
+  const t=ixCore(b.title)||ixNorm(b.title), a=(b.authors||[])[0]||'';
+  const res=await fetch('https://openlibrary.org/search.json?title='+encodeURIComponent(String(b.title||'').split(/[:(\[]/)[0].trim())
+    +(a?'&author='+encodeURIComponent(a):'')+'&limit=3&fields=key,title,author_name');
+  if(res.status===429) throw new Error('LIMIT');
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const works=((await res.json()).docs||[]).filter(w=>w.key);
+  const out=new Map();
+  for(const w of works.slice(0,2)){
+    const authorOk=(b.authors||[]).some(x=>(w.author_name||[]).some(y=>ixAuthorMatch(x,y)));
+    await ixSleep(IX_DELAY);
+    const r2=await fetch('https://openlibrary.org'+w.key+'/editions.json?limit=50');
+    if(r2.status===429) throw new Error('LIMIT');
+    if(!r2.ok) continue;
+    ((await r2.json()).entries||[]).forEach(ed=>{
+      const isbn=isbnNormalize((ed.isbn_13||[])[0]||(ed.isbn_10||[])[0]); if(!isbn||out.has(isbn)) return;
+      const lk=((ed.languages||[])[0]||{}).key||'', lang=IX_OL_LANG[lk.split('/').pop()]||'OTHER';
+      out.set(isbn,{isbn,exact:authorOk&&ixCore(ed.title||w.title)===t,title:ed.title||w.title||'',subtitle:ed.subtitle||'',
+        authors:w.author_name||[],publisher:(ed.publishers||[])[0]||'',year:((ed.publish_date||'').match(/\d{4}/)||[''])[0],lang,
+        thumb:(ed.covers&&ed.covers[0]>0)?'https://covers.openlibrary.org/b/id/'+ed.covers[0]+'-S.jpg':''});
+    });
+  }
+  return ixSortCands([...out.values()]);
+}
+async function ixSearchGoogle(b){
   const t=ixCore(b.title)||ixNorm(b.title), a=(b.authors||[])[0]||'';
   const q='intitle:"'+String(b.title||'').split(/[:(\[]/)[0].trim()+'"'+(a?' inauthor:"'+a+'"':'');
-  const res=await fetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=20&printType=books&country=US');
-  if(res.status===429) throw new Error('LIMIT');
+  let key=''; try{ key=(localStorage.getItem('ts_gbooks_key')||'').trim(); }catch(e){}
+  const res=await fetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=20&printType=books&country=US'+(key?'&key='+encodeURIComponent(key):''));
+  if(res.status===429||res.status===403) throw new Error('LIMIT');
   if(!res.ok) throw new Error('HTTP '+res.status);
   const data=await res.json(), out=new Map();
   (data.items||[]).forEach(it=>{
@@ -5481,7 +5523,7 @@ async function ixSearch(b){
       year:(v.publishedDate||'').slice(0,4),lang:IX_LANG[(v.language||'').slice(0,2)]||'OTHER',
       thumb:(v.imageLinks&&(v.imageLinks.smallThumbnail||v.imageLinks.thumbnail)||'').replace('http:','https:')});
   });
-  return [...out.values()].sort((x,y)=>(y.exact-x.exact)||(x.lang==='ES'?-1:0)-(y.lang==='ES'?-1:0));
+  return ixSortCands([...out.values()]);
 }
 
 // Mete el ISBN en la edición de su idioma (o crea una sin enlace) y recalcula el principal
@@ -5505,11 +5547,11 @@ async function ixRunBatch(){
   try{
     for(const b of queue){
       if(ixStop) break;
-      i++; st.textContent=`Buscando ${i}/${queue.length}: ${b.title}…`;
+      i++; st.textContent=`Buscando ${i}/${queue.length} en ${ixGoogleOff?'Open Library':'Google Books'}: ${b.title}…`;
       let cands;
-      try{ cands=await ixSearch(b); }
+      try{ cands=(await ixSearch(b)).cands; }
       catch(e){
-        if(e.message==='LIMIT'){ st.textContent='Google Books ha limitado las búsquedas por hoy (o por un rato). Prueba más tarde; lo hecho se conserva.'; break; }
+        if(e.message==='LIMIT'){ st.textContent='Google Books y Open Library han limitado las búsquedas por ahora. Prueba más tarde; lo hecho se conserva.'; break; }
         console.warn('[ISBN]',b.title,e); continue; // error puntual: el libro sigue en la cola
       }
       if(!cands.length){ ixMark(b.id,'sin-resultados'); none++; }
