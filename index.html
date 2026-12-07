@@ -2175,6 +2175,28 @@ html:has(#tbrDlg[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.hp-track{scroll-behavior:auto}.hp-img,.hp-book .hp-bc{transition:none}}
 </style>
+<style id="estanteria-acciones">
+/* Portada de «Mi estantería»: enlace real para «Abrir en pestaña nueva» + acciones rápidas de estado */
+#shelfView .shelf-book-link{display:block;width:100%;height:100%;color:inherit;text-decoration:none}
+#shelfView .shelf-acts{position:absolute;left:6px;right:6px;bottom:6px;z-index:3;display:flex;justify-content:center;gap:4px;padding:4px;border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+#shelfView .shelf-book:hover .shelf-acts,#shelfView .shelf-book-cover:focus-within .shelf-acts,#shelfView .shelf-book-cover.acts-open .shelf-acts{opacity:1;transform:none;pointer-events:auto}
+#shelfView .shelf-act{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+#shelfView .shelf-act .shelf-ico{width:17px;height:17px}
+#shelfView .shelf-act:hover,#shelfView .shelf-act:focus-visible{background:var(--surface2);color:var(--text)}
+#shelfView .shelf-act.is-on.is-read{background:var(--teal-text);color:#fff}
+#shelfView .shelf-act.is-on.is-want{background:var(--accent2);color:#fff}
+#shelfView .shelf-act.is-on.is-dnf{background:var(--rose);color:#fff}
+#shelfView .shelf-act.is-remove:hover,#shelfView .shelf-act.is-remove:focus-visible{color:var(--rose)}
+#shelfView .shelf-acts-toggle{display:none}
+@media (hover:none){
+  #shelfView .shelf-acts-toggle{display:flex;align-items:center;justify-content:center;position:absolute;top:6px;right:6px;z-index:3;width:28px;height:28px;border:0;border-radius:50%;
+    background:color-mix(in srgb,var(--surface) 90%,transparent);color:var(--text);font-size:16px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);padding:0;cursor:pointer}
+  #shelfView .shelf-book:hover .shelf-acts,#shelfView .shelf-book-cover:focus-within .shelf-acts{opacity:0;pointer-events:none} /* en táctil solo con «⋯» */
+  #shelfView .shelf-book-cover.acts-open .shelf-acts{opacity:1;pointer-events:auto}
+}
+@media (prefers-reduced-motion:reduce){#shelfView .shelf-acts{transition:none}}
+</style>
 <style id="seccion-radar">
 /* Categoría «En el radar» (source:'radar'): mismo aspecto que el resto de pestañas, con su color */
 .section-tab.active-radar{background:rgba(58,166,160,0.15);border-color:#3aa6a0;color:#2f8f8a;box-shadow:0 2px 0 var(--accent);font-weight:600}
@@ -7331,6 +7353,31 @@ function _bpRefreshIfOpen(){
 }
 let _bootViewKey=null; // FIX — vista personal que debía restaurarse bajo una ficha (?view=…#libro/ID) en la carga inicial
 let _bpGoingBack=false; // evita doble clic en «Volver» (un segundo history.go saldría de la estantería)
+// Ctrl/⌘+clic o clic con la rueda sobre un libro (tarjetas, estantería, listas…) → su ficha en otra pestaña, sin abrirla también aquí.
+function _tsBookFromEl(t){
+  const n=t.closest('a[href^="#libro/"],[data-book],[data-book-id],[onclick*="openBookPage("]');
+  if(!n) return null;
+  const ctl=t.closest('button,input,select,textarea,label');
+  if(ctl&&ctl!==n&&n.contains(ctl)&&!ctl.matches('[onclick*="openBookPage("]')) return null; // botones de acción dentro de la tarjeta: lo suyo
+  if(n.matches('a[href^="#libro/"]')) return {id:decodeURIComponent(n.getAttribute('href').slice(7)),link:true};
+  if(n.dataset.book) return {id:n.dataset.book};
+  if(n.dataset.bookId) return {id:n.dataset.bookId};
+  const m=/openBookPage\(\s*'([^']+)'/.exec(n.getAttribute('onclick')||'');
+  return m?{id:m[1]}:null;
+}
+function _tsBookNewTab(e){
+  if(e.type==='click'?!(e.ctrlKey||e.metaKey):e.button!==1) return;
+  if(!(e.target instanceof Element)) return;
+  const r=_tsBookFromEl(e.target); if(!r) return;
+  e.stopPropagation(); // que no se abra además en esta pestaña
+  if(e.type==='mousedown'){ if(!r.link) e.preventDefault(); return; } // sin auto-scroll de la rueda sobre tarjetas que no son enlaces
+  if(r.link) return; // enlace real: el navegador ya lo abre en otra pestaña
+  e.preventDefault();
+  window.open(location.pathname+location.search+'#libro/'+encodeURIComponent(r.id),'_blank','noopener');
+}
+document.addEventListener('click',_tsBookNewTab,true);
+document.addEventListener('auxclick',_tsBookNewTab,true);
+document.addEventListener('mousedown',_tsBookNewTab,true);
 function openBookPage(id, pushState=true){
   const book=allBooks.find(b=>String(b.id)===String(id));
   if(!book){ console.warn('[bookPage] libro no encontrado para id:',id); return; }
@@ -12599,6 +12646,21 @@ function _shelfReadExtras(id){
   out.all=[out.dur,out.reread].filter(Boolean).join(' · ');
   return out;
 }
+// Acciones rápidas sobre la portada (al pasar el cursor; en el móvil, con el botón «⋯»). Usan setReadingStatus() tal cual.
+const _SHELF_ACTS=[['read','Leído'],['want','Quiero leer'],['dnf','Lo dejé']];
+const _SHELF_ICO_QUITAR='<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>';
+function _shelfActsHTML(id){
+  const st=myReadingStatus[id], q=String(id).replace(/'/g,"\\'");
+  const btns=_SHELF_ACTS.map(([k,lb])=>`<button type="button" class="shelf-act is-${k}${st===k?' is-on':''}" aria-pressed="${st===k}" title="${st===k?'Ya está en «'+lb+'»':lb}" onclick="event.stopPropagation();shelfQuickAct('${q}','${k}',this)">${_shelfIco(k)}<span class="shelf-book-sr">${lb}</span></button>`).join('');
+  return `<button type="button" class="shelf-acts-toggle" aria-label="Cambiar estado" onclick="event.stopPropagation();this.parentElement.classList.toggle('acts-open')">⋯</button>`
+    +`<div class="shelf-acts" onclick="event.stopPropagation()">${btns}<button type="button" class="shelf-act is-remove" title="Quitar de mi estantería" onclick="event.stopPropagation();shelfQuickAct('${q}','remove',this)"><svg class="shelf-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_SHELF_ICO_QUITAR}</svg><span class="shelf-book-sr">Quitar de mi estantería</span></button></div>`;
+}
+function shelfQuickAct(id,k,btn){
+  const st=myReadingStatus[id];
+  if(k==='remove'){ if(st) setReadingStatus(id,st); return; } // setReadingStatus con el estado actual = quitarlo
+  if(st===k){ btn&&btn.closest('.shelf-book-cover')?.classList.remove('acts-open'); return; } // ya está así: no se desmarca por error
+  setReadingStatus(id,k); // «Leído» abre la ventana de valorar como siempre
+}
 function _shelfRenderGrid(pageBooks){
     return `<div class="shelf-grid">${pageBooks.map(b=>{
       const cov=b.cover?`<img src="${b.cover}" alt="${escHtml(b.title)}" loading="lazy" decoding="async">`:`<div class="shelf-book-cover-ph"><span>${escHtml(b.title)}</span></div>`;
@@ -12647,7 +12709,7 @@ function _shelfRenderGrid(pageBooks){
         }
       }
       return `<div class="shelf-book" onclick="openBookPage('${b.id}')">
-        <div class="shelf-book-cover">${cov}${badge}</div>
+        <div class="shelf-book-cover"><a class="shelf-book-link" href="#libro/${encodeURIComponent(b.id)}" onclick="return false" tabindex="-1" aria-hidden="true">${cov}</a>${badge}${_shelfActsHTML(b.id)}</div>
         <div class="shelf-book-body">
           <div class="shelf-book-title">${escHtml(b.title)}</div>
           <div class="shelf-book-author">${escHtml(auth)}</div>
