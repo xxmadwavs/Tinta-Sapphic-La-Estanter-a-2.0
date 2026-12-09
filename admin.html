@@ -5146,6 +5146,14 @@ async function cargarBingosAdmin(){
         <div class="book-name">
           ${escH(c.nombre)}
           ${c.activo ? '<span class="badge" style="background:rgba(192,111,196,0.2);color:var(--accent2);border:1px solid rgba(192,111,196,0.35)">✦ ACTIVO</span>' : ''}
+          ${(()=>{ // la web solo lo muestra entre sus fechas: se avisa si está activo pero fuera de ellas
+            if(!c.activo) return '';
+            const hoy=new Date().toLocaleDateString('sv-SE'), ini=c.fecha_inicio&&String(c.fecha_inicio).slice(0,10), fin=c.fecha_fin&&String(c.fecha_fin).slice(0,10);
+            const st='background:var(--gold-soft);color:var(--gold);border:1px solid rgba(201,151,90,0.25)';
+            if(fin&&fin<hoy) return `<span class="badge" style="${st}">⏹ terminado: ya no se ve en la web</span>`;
+            if(ini&&ini>hoy) return `<span class="badge" style="${st}">🗓 se verá desde el ${ini.split('-').reverse().join('/')}</span>`;
+            return '';
+          })()}
         </div>
         <div class="book-meta">${fi} → ${ff} · ${ncas} casillas${c.descripcion?' · '+escH(c.descripcion):''}</div>
       </div>

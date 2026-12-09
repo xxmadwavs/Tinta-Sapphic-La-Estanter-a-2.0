@@ -2176,26 +2176,35 @@ html:has(#tbrDlg[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.hp-track{scroll-behavior:auto}.hp-img,.hp-book .hp-bc{transition:none}}
 </style>
 <style id="estanteria-acciones">
-/* Portada de «Mi estantería»: enlace real para «Abrir en pestaña nueva» + acciones rápidas de estado */
+/* Acciones rápidas de estado sobre la portada: «Mi estantería» (.shelf-book) y Explorar (.book-card).
+   Ordenador: aparecen al pasar el cursor. Táctil: con el botón «⋯». */
 #shelfView .shelf-book-link{display:block;width:100%;height:100%;color:inherit;text-decoration:none}
-#shelfView .shelf-acts{position:absolute;left:6px;right:6px;bottom:6px;z-index:3;display:flex;justify-content:center;gap:4px;padding:4px;border-radius:999px;
-  background:color-mix(in srgb,var(--surface) 88%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
-#shelfView .shelf-book:hover .shelf-acts,#shelfView .shelf-book-cover:focus-within .shelf-acts,#shelfView .shelf-book-cover.acts-open .shelf-acts{opacity:1;transform:none;pointer-events:auto}
-#shelfView .shelf-act{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0}
-#shelfView .shelf-act .shelf-ico{width:17px;height:17px}
-#shelfView .shelf-act:hover,#shelfView .shelf-act:focus-visible{background:var(--surface2);color:var(--text)}
-#shelfView .shelf-act.is-on.is-read{background:var(--teal-text);color:#fff}
-#shelfView .shelf-act.is-on.is-want{background:var(--accent2);color:#fff}
-#shelfView .shelf-act.is-on.is-dnf{background:var(--rose);color:#fff}
-#shelfView .shelf-act.is-remove:hover,#shelfView .shelf-act.is-remove:focus-visible{color:var(--rose)}
-#shelfView .shelf-acts-toggle{display:none}
+.book-cover-box{position:relative}
+.card-qa{position:absolute;inset:0;z-index:3;pointer-events:none}
+.shelf-acts{position:absolute;left:6px;right:6px;bottom:6px;z-index:3;display:flex;justify-content:center;gap:2px;padding:4px;border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 90%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+@media (hover:hover){#shelfView .shelf-book:hover .shelf-acts,#booksContainer .book-card:hover .shelf-acts,.shelf-acts:focus-within{opacity:1;transform:none;pointer-events:auto}}
+.acts-open>.shelf-acts{opacity:1;transform:none;pointer-events:auto}
+.shelf-act{display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.shelf-act .shelf-ico{width:17px;height:17px}
+.shelf-act .shelf-book-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap} /* nombre solo para lectores de pantalla */
+.shelf-act:hover,.shelf-act:focus-visible{background:var(--surface2);color:var(--text)}
+.shelf-act.is-on.is-want{background:var(--accent2);color:#fff}
+.shelf-act.is-on.is-reading{background:var(--gold);color:#fff}
+.shelf-act.is-on.is-read{background:var(--teal-text);color:#fff}
+.shelf-act.is-on.is-dnf{background:var(--rose);color:#fff}
+.shelf-act.is-remove:hover,.shelf-act.is-remove:focus-visible{color:var(--rose)}
+.shelf-acts-toggle{display:none}
 @media (hover:none){
-  #shelfView .shelf-acts-toggle{display:flex;align-items:center;justify-content:center;position:absolute;top:6px;right:6px;z-index:3;width:28px;height:28px;border:0;border-radius:50%;
+  .shelf-acts-toggle{display:flex;align-items:center;justify-content:center;position:absolute;top:6px;right:6px;z-index:4;width:28px;height:28px;border:0;border-radius:50%;pointer-events:auto;
     background:color-mix(in srgb,var(--surface) 90%,transparent);color:var(--text);font-size:16px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);padding:0;cursor:pointer}
-  #shelfView .shelf-book:hover .shelf-acts,#shelfView .shelf-book-cover:focus-within .shelf-acts{opacity:0;pointer-events:none} /* en táctil solo con «⋯» */
-  #shelfView .shelf-book-cover.acts-open .shelf-acts{opacity:1;pointer-events:auto}
+  .card-qa .shelf-acts-toggle{top:auto;bottom:6px;left:6px;right:auto} /* en el catálogo, arriba están el spicy y los adornos de temporada */
+  .card-qa .shelf-acts{bottom:40px;gap:0;padding:3px} /* encima del «⋯», que está abajo a la izquierda */
+  .card-qa .shelf-act{width:28px;height:28px}
 }
-@media (prefers-reduced-motion:reduce){#shelfView .shelf-acts{transition:none}}
+@media (prefers-reduced-motion:reduce){.shelf-acts{transition:none}}
+.toast .toast-act{flex:none;margin-left:.25rem;padding:.3rem .7rem;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.toast .toast-act:hover,.toast .toast-act:focus-visible{background:color-mix(in srgb,currentColor 14%,transparent)}
 </style>
 <style id="seccion-radar">
 /* Categoría «En el radar» (source:'radar'): mismo aspecto que el resto de pestañas, con su color */
@@ -6691,7 +6700,7 @@ function renderGrid(books, total, totalPages){
     const cardSagaSub=cardSagaName?`<div class="card-saga-sub" onclick="event.stopPropagation();event.preventDefault();filterBySagaFromModal(decodeURIComponent('${encodeURIComponent(cardSagaName)}'))">${escHtml(cardSagaName)}${cardSagaNum}</div>`:'';
     const voteLabel=myScore>0?`${fmtRating(myScore)} ★ Mi voto`:'Valorar';
     return `<div class="book-card" onclick="openBookPage('${b.id}')">
-      <a class="book-cover-link ts-book-link" href="#libro/${encodeURIComponent(b.id)}" onclick="openBookPage('${b.id}');return false;" aria-label="Abrir ficha de ${escHtml(b.title)}"><div class="book-cover-wrap${b.cover?' cover-pending':' cover-missing'}">${spicyBadge}${coverEl}${avgBadge}</div></a>
+      <div class="book-cover-box"><a class="book-cover-link ts-book-link" href="#libro/${encodeURIComponent(b.id)}" onclick="openBookPage('${b.id}');return false;" aria-label="Abrir ficha de ${escHtml(b.title)}"><div class="book-cover-wrap${b.cover?' cover-pending':' cover-missing'}">${spicyBadge}${coverEl}${avgBadge}</div></a>${currentUser?buildCardShelfBtnsHTML(b.id):''}</div>
       <div class="book-card-body">
         <a class="book-title ts-book-link" href="#libro/${encodeURIComponent(b.id)}" onclick="openBookPage('${b.id}');return false;">${escHtml(b.title)}</a>
         ${cardSagaSub}
@@ -6699,10 +6708,8 @@ function renderGrid(books, total, totalPages){
         ${yearTxt}
         <div class="book-tags">${genreTags}${tradTag(b)}</div>
         ${currentUser?`<div class="book-footer">
-          ${r.count>0?`<span style="color:var(--gold);font-size:11px">★ ${fmtAvg(r.avg)}</span>`:`<span class="no-ratings">Sin valoraciones</span>`}
           <button class="vote-mini-btn${myScore>0?' voted':''}" onclick="event.stopPropagation();openBookPage('${b.id}')">${voteLabel}</button>
         </div>`:''}
-        ${currentUser?buildCardShelfBtnsHTML(b.id):''}
       </div>
     </div>`;
   }).join('')}</div>`;
@@ -9663,7 +9670,7 @@ async function handleChangePassword(){
 }
 
 var _toastTimer=null;
-function showToast(msg,type='success'){
+function showToast(msg,type='success',action){ // action opcional: {label, fn} → botón en el aviso (p. ej. «Deshacer»)
   const t=document.getElementById('toast');
   t.setAttribute('role',type==='error'?'alert':'status');t.setAttribute('aria-live',type==='error'?'assertive':'polite');
   t.innerHTML='';
@@ -9671,10 +9678,13 @@ function showToast(msg,type='success'){
   const tx=document.createElement('span');tx.className='toast-tx';tx.textContent=msg;
   const x=document.createElement('button');x.type='button';x.className='toast-x';x.setAttribute('aria-label','Cerrar mensaje');x.textContent='✕';
   x.onclick=()=>t.classList.remove('show');
-  t.append(ic,tx,x);t.className=`toast ${type}`;
+  t.append(ic,tx);
+  if(action){ const ab=document.createElement('button');ab.type='button';ab.className='toast-act';ab.textContent=action.label;
+    ab.onclick=()=>{ t.classList.remove('show'); action.fn(); }; t.append(ab); }
+  t.append(x);t.className=`toast ${type}`;
   clearTimeout(_toastTimer);
   setTimeout(()=>t.classList.add('show'),10);
-  _toastTimer=setTimeout(()=>t.classList.remove('show'),Math.min(9000,Math.max(3200,String(msg).length*70)));
+  _toastTimer=setTimeout(()=>t.classList.remove('show'),action?7000:Math.min(9000,Math.max(3200,String(msg).length*70))); // con botón, más tiempo para pulsarlo
 }
 
 function copyTabLink(){
@@ -11792,7 +11802,7 @@ async function setReadingStatus(bookId, newStatus){
       showToast('Error al eliminar 😞','error'); console.error(error); return;
     }
     // El historial de lecturas (reading_log) NO se borra: si vuelve a marcarlo como leído, conserva sus fechas anteriores.
-    showToast('Eliminado de tu estantería','success');
+    showToast('Eliminado de tu estantería','success',{label:'Deshacer',fn:()=>_undoQuitarEstante(bookId,current)});
   }
   _refreshShelfUI(bookId);
   try{ homeJourneyRender(); }catch(e){}
@@ -11800,6 +11810,17 @@ async function setReadingStatus(bookId, newStatus){
   } finally {
     _settingReadingStatus.delete(bookId);
   }
+}
+
+// «Deshacer» tras quitar un libro: vuelve a guardar el estado que tenía. Sin pasar por setReadingStatus(),
+// para no abrir otra vez la ventana de valorar al recuperar un «Leído». Las fechas (reading_log) nunca se borraron.
+async function _undoQuitarEstante(bookId,prev){
+  if(!currentUser||!prev||myReadingStatus[bookId]) return;
+  myReadingStatus[bookId]=prev; _refreshShelfUI(bookId);
+  const {error}=await sb.from('reading_status').upsert({user_id:currentUser.id,book_id:bookId,status:prev},{onConflict:'user_id,book_id'});
+  if(error){ delete myReadingStatus[bookId]; _refreshShelfUI(bookId); showToast('No se ha podido recuperar 😞','error'); console.error(error); return; }
+  showToast('Recuperado en tu estantería ✓','success');
+  try{ homeJourneyRender(); }catch(e){}
 }
 
 function _isCompleteDateStr(v){
@@ -12229,12 +12250,8 @@ function buildShelfButtonsHTML(bookId,opts){
 }
 
 function buildCardShelfBtnsHTML(bookId){
-  const s=myReadingStatus[bookId];
-  return `<div class="card-shelf-btns" id="cardShelf_${bookId}" role="group" aria-label="Estado de lectura">
-    <button class="card-shelf-btn${s==='want'?' want':''}" aria-pressed="${s==='want'}" onclick="event.stopPropagation();setReadingStatus('${bookId}','want')">${_shelfIco('want')}Quiero leer</button>
-    <button class="card-shelf-btn${s==='reading'?' reading':''}" aria-pressed="${s==='reading'}" onclick="event.stopPropagation();setReadingStatus('${bookId}','reading')">${_shelfIco('reading')}Leyendo</button>
-    <button class="card-shelf-btn${s==='read'?' read':''}" aria-pressed="${s==='read'}" onclick="event.stopPropagation();setReadingStatus('${bookId}','read')">${_shelfIco('read')}Leído</button>
-  </div>`;
+  // Barra de acciones rápidas sobre la portada (antes: 3 botones bajo la tarjeta)
+  return `<div class="card-qa" id="cardShelf_${bookId}">${_shelfActsHTML(bookId)}</div>`;
 }
 
 /* ══════════════════════════════════
@@ -12652,18 +12669,20 @@ function _shelfReadExtras(id){
   return out;
 }
 // Acciones rápidas sobre la portada (al pasar el cursor; en el móvil, con el botón «⋯»). Usan setReadingStatus() tal cual.
-const _SHELF_ACTS=[['read','Leído'],['want','Quiero leer'],['dnf','Lo dejé']];
+const _SHELF_ACTS=[['want','Quiero leer'],['reading','Leyendo'],['read','Leído'],['dnf','Lo dejé']];
 const _SHELF_ICO_QUITAR='<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>';
 function _shelfActsHTML(id){
   const st=myReadingStatus[id], q=String(id).replace(/'/g,"\\'");
   const btns=_SHELF_ACTS.map(([k,lb])=>`<button type="button" class="shelf-act is-${k}${st===k?' is-on':''}" aria-pressed="${st===k}" title="${st===k?'Ya está en «'+lb+'»':lb}" onclick="event.stopPropagation();shelfQuickAct('${q}','${k}',this)">${_shelfIco(k)}<span class="shelf-book-sr">${lb}</span></button>`).join('');
-  return `<button type="button" class="shelf-acts-toggle" aria-label="Cambiar estado" onclick="event.stopPropagation();this.parentElement.classList.toggle('acts-open')">⋯</button>`
-    +`<div class="shelf-acts" onclick="event.stopPropagation()">${btns}<button type="button" class="shelf-act is-remove" title="Quitar de mi estantería" onclick="event.stopPropagation();shelfQuickAct('${q}','remove',this)"><svg class="shelf-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_SHELF_ICO_QUITAR}</svg><span class="shelf-book-sr">Quitar de mi estantería</span></button></div>`;
+  const quitar=st?`<button type="button" class="shelf-act is-remove" title="Quitar de mi estantería" onclick="event.stopPropagation();shelfQuickAct('${q}','remove',this)"><svg class="shelf-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_SHELF_ICO_QUITAR}</svg><span class="shelf-book-sr">Quitar de mi estantería</span></button>`:'';
+  return `<button type="button" class="shelf-acts-toggle" aria-label="Cambiar estado" onclick="event.stopPropagation();event.preventDefault();this.parentElement.classList.toggle('acts-open')">⋯</button>`
+    +`<div class="shelf-acts" role="group" aria-label="Estado de lectura" onclick="event.stopPropagation()">${btns}${quitar}</div>`;
 }
 function shelfQuickAct(id,k,btn){
+  if(!currentUser){ openAuthModal(); return; }
   const st=myReadingStatus[id];
   if(k==='remove'){ if(st) setReadingStatus(id,st); return; } // setReadingStatus con el estado actual = quitarlo
-  if(st===k){ btn&&btn.closest('.shelf-book-cover')?.classList.remove('acts-open'); return; } // ya está así: no se desmarca por error
+  if(st===k){ btn&&btn.closest('.acts-open')?.classList.remove('acts-open'); return; } // ya está así: no se desmarca por error
   setReadingStatus(id,k); // «Leído» abre la ventana de valorar como siempre
 }
 function _shelfRenderGrid(pageBooks){
@@ -13365,7 +13384,10 @@ async function bingoInit(){
   wrap.innerHTML='<div class="loading"><div class="spinner"></div>Cargando bingo…</div>';
   try{
     const chData=await sbFetchAll('bingo_challenges','*',q=>q.eq('activo',true).order('fecha_inicio',{ascending:false}));
-    bingoChallenges=chData||[];
+    // Solo se muestra entre su fecha de inicio y su fecha de fin (ambas incluidas); sin fecha = sin límite por ese lado.
+    // Así termina solo al acabar la temporada aunque siga marcado como activo en el admin.
+    const hoyBingo=new Date().toLocaleDateString('sv-SE');
+    bingoChallenges=(chData||[]).filter(c=>(!c.fecha_inicio||String(c.fecha_inicio).slice(0,10)<=hoyBingo)&&(!c.fecha_fin||String(c.fecha_fin).slice(0,10)>=hoyBingo));
   }catch(e){
     wrap.innerHTML='<div class="bingo-empty">No se ha podido cargar el bingo. Inténtalo de nuevo en un momento.</div>';
     return;
