@@ -4684,7 +4684,7 @@ let communityTagsMap={}, myTags={};
 const VALID_TAGS={
   trope:['Age Gap','Alpha/Beta/Omega','Arranged Marriage','Childhood Friends','Coming Out tardío','Destined Lovers','Enemies to Lovers','Fake Relationship','Forbidden Love','Forced Proximity','Found Family','Friends to Lovers','Friends with Benefits','Hurt/Comfort','Jealousy Trope','Lesbian Awakening','Love Triangle','Marriage of Convenience','Opposites Attract','Revenge Romance','Rich/Poor Romance','Rivals to Lovers','Road Trip','Second Chance Romance','Secret Relationship','Sex Toys / Juguetes Sexuales','Slow Burn','Strangers to Lovers','Student × Teacher','Toaster Oven','Unrequited Love','Vacation Romance','Workplace Romance'],
   dinamica:['Bodyguard × VIP','Boss × Employee','Butch × Femme','Dominante × Sumisa','Femme × Femme','Fría × Cálida','Grumpy × Sunshine','Ice Queen × Softie','Ice Queen × Sunshine','Jefa × Subordinada','Masc × Femme','Mentora × Aprendiz','Nerd × Popular','Protectora × Delicada','Realeza × Plebeya','Rich × Poor','Soft Butch × Femme','Switch × Switch','Top × Bottom','Vampira × Humana'],
-  character:['Abogada','Actriz','Arqueóloga','Artista','Azafata','Bailarina','Bruja','CEO','Camarera','Cantante','Chef','Científica','Demonio','Deportista','Doctora / Médica','Empresaria','Escritora','Estudiante','Famosa','Femme','Florista','Futbolista','Granjera','Guardaespaldas','Ice Queen','Investigadora','Madre Soltera','Millonaria / Billonaria','Modelo','Mujer Lobo','Música','Piloto','Pirata','Policía','Política','Profesora','Psicóloga','Realeza','Reportera / Periodista','Sirena','Vampira','Veterinaria','Zombie','Ángel'],
+  character:['Abogada','Actriz','Agente secreta / Espía','Ángel','Arqueóloga','Artista','Asistente / Secretaria','Azafata','Bailarina','Barista','Bartender','Boxeadora / Luchadora','Bruja','Camarera','Cantante','Cazadora','CEO','Chef','Científica','Contable / Financiera','Criminal / Mafia','Curadora / Bibliotecaria','Demonio','Dentista','Deportista','Directora de cine','Diseñadora / Arquitecta','Diseñadora de moda','DJ / Productora musical','Doctora / Médica','Ejecutiva / Directiva','Empleada','Empresaria','Escort / Trabajadora sexual','Escritora','Estudiante','Famosa','Femme','Fisioterapeuta','Florista','Futbolista','Granjera','Guardaespaldas','Ice Queen','Idol','Ilustradora / Dibujante','Influencer / Creadora','Ingeniera / Informática','Investigadora','Jueza','Madre Soltera','Maquilladora / Estilista','Marketing / Ventas','Mercenaria / Asesina','Militar','Millonaria / Billonaria','Modelo','Mujer Lobo','Música','Niñera','Oficios / Mecánica','Organizadora de eventos','Panadera','Piloto','Pirata','Policía','Política','Profesora','Psicóloga','Realeza','Religiosa','Reportera / Periodista','Sirena','Streamer / Gamer','Stripper','Traductora','Vampira','Veterinaria','Zombie'],
   identidad:['Asexual','Bisexual','Butch','Femme','Grumpy','Ice Queen','Introvertida','Lesbiana','Masc','Nerd','Queer','Soft Butch','Sunshine'],
   edad:['Young Adult (15–18)','New Adult (18–24)','25–39','+40'],
   warning:['Abandono','Aborto','Abuso de Poder','Abuso Emocional / Gaslighting','Abuso Infantil','Abuso Sexual','Acoso / Hostigamiento','Acoso Cibernético','Acoso Sexual','Adopción Involuntaria','Adulto con Menor (relación)','Alcohol','Ansiedad / Ataques de Pánico','Anticoncepción sin Consentimiento','Autolesión','Bifobia','Bullying','Clasismo','Conflictos Familiares','Consentimiento Dudoso (Dub-Con)','Contenido Adulto (R18)','Crímenes de Odio','Crueldad Animal','Depresión','Disociación','Distanciamiento Familiar / Rechazo','Drogado sin Consentimiento','Drogas / Consumo de Sustancias','Embarazo Forzado','Enfermedad Mental','Enfermedad Terminal','Esclavitud','Esclavitud Sexual','Gordofobia / Fobia Corporal','Grooming','Guerra / Conflicto Armado','Homofobia','Hospitalización Psiquiátrica','Ideación Suicida','Incesto','Infantilización','Infertilidad / Pérdida Gestacional','Infidelidad','Islamofobia','Juego Patológico','Lesbofobia','Maltrato / Muerte de Animal','Maltrato Físico','Manipulación Psicológica','Matrimonio Forzado','Misoginia','Muerte','Muerte de un Ser Querido','Outing (revelar orientación sin consentimiento)','Parto / Complicaciones','Pensamientos Intrusivos / TOC','Persecución Religiosa','Pornografía de Venganza','Prostitución / Trabajo Sexual','PTSD / Trauma','Queerofobia / LGTBfobia','Racismo','Relación Tóxica','Secuestro / Cautiverio','Sin Consentimiento (Non-Con)','Sobredosis','Stalking','Suicidio / Intento de Suicidio','Terapia de Conversión','Terrorismo','Tráfico de Personas','Tráfico Sexual','Traición del Propio Cuerpo','Transfobia','Trastorno Bipolar','Trastornos Alimentarios','Trauma Mental','Trauma Religioso','Vergüenza Sexual (Slut Shaming)','Violación','Violación Grupal','Violencia Doméstica','Violencia Gráfica','Violencia sobre Personajes Secundarios']
@@ -5219,6 +5219,7 @@ function hwSurpriseMe(){
   result.innerHTML=`${cover}<div><div class="hw-oracle-tag">Tu lectura de esta noche</div><div class="hw-oracle-book-title">${escHtml(b.title)}</div><div class="hw-oracle-book-author">${escHtml(authorStr)}</div></div>`;
   result.style.display='flex';
   result.style.cursor='pointer';
+  result.dataset.book=b.id; // Ctrl/⌘+clic o rueda → otra pestaña (lo recoge _tsBookNewTab)
   result.onclick=()=>openBookPage(b.id);
 }
 
@@ -5436,6 +5437,7 @@ function xmSurpriseMe(){
   result.innerHTML=`${cover}<div><div class="xm-gift-tag">Tu regalo de esta noche</div><div class="xm-gift-book-title">${escHtml(b.title)}</div><div class="xm-gift-book-author">${escHtml(authorStr)}</div></div>`;
   result.style.display='flex';
   result.style.cursor='pointer';
+  result.dataset.book=b.id; // Ctrl/⌘+clic o rueda → otra pestaña (lo recoge _tsBookNewTab)
   result.onclick=()=>openBookPage(b.id);
 }
 
@@ -7956,15 +7958,12 @@ function renderBookPage(book){
 }
 
 /* «En el radar» en la ficha: explica qué es y deja pedir que entre en el canal (crea una solicitud, como el
-   formulario de «Solicitudes»). Si ya tiene fecha de llegada, se muestra la fecha en lugar del botón. */
+   formulario de «Solicitudes»). La fecha de llegada (radar_llega) es interna del admin y no se muestra. */
 function bpRadarHTML(b){
-  let fecha='';
-  if(b.radar_llega){ const [y,m,d]=b.radar_llega.split('-').map(Number); fecha=`${d} de ${_MESES_ES[m-1]}${y!==new Date().getFullYear()?' de '+y:''}`; }
-  const dest=b.radar_destino&&SECTION_META[b.radar_destino]?SECTION_META[b.radar_destino].label:'';
   return `<div class="bp-radar" id="bpRadar">
     <div class="bp-radar-tx"><strong>📡 En el radar</strong>
-      <span>Todavía no está en el canal: lo tenemos fichado porque interesa a la comunidad.${fecha?` <b>Llega el ${fecha}</b>${dest?` a ${escHtml(dest)}`:''}.`:' Si te gustaría leerlo, pídelo y lo tendremos en cuenta.'}</span></div>
-    ${fecha?'':`<button type="button" class="bp-radar-btn" id="bpRadarBtn" onclick="bpPedirRadar('${String(b.id).replace(/'/g,"\\'")}')">Pedir que entre en el canal</button>`}
+      <span>Todavía no está en el canal: lo tenemos fichado porque interesa a la comunidad. Si te gustaría leerlo, pídelo y lo tendremos en cuenta.</span></div>
+    <button type="button" class="bp-radar-btn" id="bpRadarBtn" onclick="bpPedirRadar('${String(b.id).replace(/'/g,"\\'")}')">Pedir que entre en el canal</button>
   </div>`;
 }
 function _bpRadarIdioma(b){ // idioma disponible para la solicitud, según las ediciones del libro
@@ -7977,7 +7976,7 @@ function _bpRadarPedidoUI(){
   btn.disabled=true; btn.classList.add('is-done'); btn.textContent='✓ Ya lo has pedido';
 }
 async function bpRadarCheckPedido(b){
-  if(!currentUser||b.radar_llega) return;
+  if(!currentUser) return;
   try{
     const {data}=await sb.from('solicitudes').select('id').eq('user_id',currentUser.id).ilike('titulo',b.title).limit(1);
     if(data&&data.length&&activeBook&&activeBook.id===b.id) _bpRadarPedidoUI();
@@ -11154,7 +11153,7 @@ const ruletaFilters = { genres: [], dinamicas: [], tropes: [], subgenres: [], sp
 /* ── RULETA DD HELPERS ── */
 function rddUniqVals(key) {
   // Pool base: todos los libros (o los de la sección si está activa)
-  let base = ruletaSection === 'all' ? [...allBooks] : allBooks.filter(b => b.source === ruletaSection);
+  let base = booksOfSection(ruletaSection); // «Todos» sin «En el radar», igual que en Explorar
   const tagTypeMap = { tropes: 'trope', dinamicas: 'dinamica' };
   if (tagTypeMap[key]) {
     const tagType = tagTypeMap[key];
@@ -11361,9 +11360,7 @@ function getFilteredBooksForRuleta() {
   if (filters.pais_origen.length) books = books.filter(b => filters.pais_origen.includes(b.pais_origen));
   if (filters.adaptacion === 'serie') books = books.filter(b => b.adaptacion === 'Tiene serie');
   // section filter — la ruleta tiene su propio selector, independiente de la estantería
-  if (ruletaSection !== 'all') {
-    books = books.filter(b => b.source === ruletaSection);
-  }
+  books = ruletaSection === 'all' ? books.filter(b => b.source !== 'radar') : books.filter(b => b.source === ruletaSection); // «Todos» sin radar
   // filtros propios de la ruleta (géneros, dinámicas, tropos, subgéneros, spicy)
   if (ruletaFilters.genres.length)    books = books.filter(b => ruletaFilters.genres.every(g => (b.genres||[]).includes(g)));
   if (ruletaFilters.subgenres.length) books = books.filter(b => ruletaFilters.subgenres.every(s => (b.subgenres||[]).includes(s)));

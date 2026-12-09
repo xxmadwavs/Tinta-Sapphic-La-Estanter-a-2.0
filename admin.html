@@ -789,6 +789,9 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
     </div>
     <div class="sol-admin-body">
 
+      <!-- Libros de «En el radar» ordenados por cuántas personas los han pedido (solicitudes pendientes) -->
+      <div class="sol-add-form" id="solRadarTop"></div>
+
       <!-- Añadir solicitud manualmente -->
       <div class="sol-add-form">
         <div class="sol-add-title">Añadir solicitud manualmente</div>
@@ -1488,18 +1491,20 @@ const SUBGENRES = [
 ];
 
 // ── 3. PERSONAJES · Profesiones ──────────────────────────────────────────
-const CHARACTERS = [
-  'Abogada','Actriz','Ángel','Arqueóloga','Artista','Azafata',
-  'Bailarina','Bombera','Bruja','Camarera','Cambiaformas','Cantante',
-  'CEO','Chef','Científica','Demonio','Deportista','Detective','Diosa','Doctora / Médica',
-  'Editora','Empresaria','Enfermera','Escritora','Espíritu / Fantasma','Estudiante',
-  'Famosa','Farmacéutica','Florista','Fotógrafa','Futbolista',
-  'Granjera','Guardaespaldas','Hacker','Hada',
-  'Inspectora','Investigadora','Jardinera',
-  'Madre Soltera','Millonaria / Billonaria','Modelo','Mujer Lobo','Música',
-  'Piloto','Pirata','Policía','Política','Profesora','Psicóloga',
-  'Realeza','Reportera / Periodista',
-  'Sirena','Tatuadora','Vampira','Veterinaria','Zombie'
+const CHARACTERS = [ // incluye las categorías genéricas que ya usa el catálogo (Ejecutiva / Directiva, Stripper…)
+  'Abogada','Actriz','Agente secreta / Espía','Ángel','Arqueóloga','Artista','Asistente / Secretaria',
+  'Azafata','Bailarina','Barista','Bartender','Bombera','Boxeadora / Luchadora','Bruja','Camarera',
+  'Cambiaformas','Cantante','Cazadora','CEO','Chef','Científica','Contable / Financiera','Criminal / Mafia',
+  'Curadora / Bibliotecaria','Demonio','Dentista','Deportista','Detective','Diosa','Directora de cine',
+  'Diseñadora / Arquitecta','Diseñadora de moda','DJ / Productora musical','Doctora / Médica','Editora',
+  'Ejecutiva / Directiva','Empleada','Empresaria','Enfermera','Escort / Trabajadora sexual','Escritora',
+  'Espíritu / Fantasma','Estudiante','Famosa','Farmacéutica','Fisioterapeuta','Florista','Fotógrafa',
+  'Futbolista','Granjera','Guardaespaldas','Hacker','Hada','Idol','Ilustradora / Dibujante','Influencer / Creadora',
+  'Ingeniera / Informática','Inspectora','Investigadora','Jardinera','Jueza','Madre Soltera','Maquilladora / Estilista',
+  'Marketing / Ventas','Mercenaria / Asesina','Militar','Millonaria / Billonaria','Modelo','Mujer Lobo',
+  'Música','Niñera','Oficios / Mecánica','Organizadora de eventos','Panadera','Piloto','Pirata',
+  'Policía','Política','Profesora','Psicóloga','Realeza','Religiosa','Reportera / Periodista',
+  'Sirena','Streamer / Gamer','Stripper','Tatuadora','Traductora','Vampira','Veterinaria','Zombie'
 ];
 
 // ── 4. IDENTIDAD Y EXPRESIÓN DE GÉNERO ──────────────────────────────────
@@ -3511,7 +3516,8 @@ async function applyBookResult(i){
    Spicy: solo según el nº de escenas explícitas. */
 var TP_PAISES_EXTRA=['Perú','Rusia','Irlanda','Portugal','Grecia','Turquía','Egipto','Marruecos','Cuba','Venezuela','Uruguay','Ecuador','Bolivia','Paraguay','Camboya','Laos','Myanmar','Indonesia','Malasia','Singapur','Hong Kong','Suecia','Noruega','Dinamarca','Finlandia','Islandia','Suiza','Austria','Bélgica','Polonia','Ucrania','Nueva Zelanda','Países Bajos','Nepal','Pakistán','Israel','Irán','Arabia Saudita','Kenia','Nigeria','Sudáfrica'];
 var TP_ALIAS_PAIS={'inglaterra':['Reino Unido','Inglaterra'],'escocia':['Reino Unido','Escocia'],'gales':['Reino Unido','Gales'],'irlandadelnorte':['Reino Unido','Irlanda del Norte'],'granbretana':['Reino Unido',''],'uk':['Reino Unido',''],'eeuu':['Estados Unidos',''],'usa':['Estados Unidos',''],'corea':['Corea del Sur',''],'holanda':['Países Bajos','']};
-var TP_PROF={actriz:'Actriz',famosa:'Famosa',abogada:'Abogada',arqueologa:'Arqueóloga',artista:'Artista',azafata:'Azafata',bailarina:'Bailarina',bombera:'Bombera',bruja:'Bruja',camarera:'Camarera',cantante:'Cantante',ceo:'CEO',chef:'Chef',cientifica:'Científica',deportista:'Deportista',tenista:'Deportista',detective:'Detective',diosa:'Diosa',doctora:'Doctora / Médica',medica:'Doctora / Médica',editora:'Editora',empresaria:'Empresaria',enfermera:'Enfermera',escritora:'Escritora',estudiante:'Estudiante',farmaceutica:'Farmacéutica',florista:'Florista',fotografa:'Fotógrafa',futbolista:'Futbolista',granjera:'Granjera',guardaespaldas:'Guardaespaldas',hacker:'Hacker',inspectora:'Inspectora',investigadora:'Investigadora',jardinera:'Jardinera',millonaria:'Millonaria / Billonaria',billonaria:'Millonaria / Billonaria',piloto:'Piloto',pirata:'Pirata',policia:'Policía',politica:'Política',profesora:'Profesora',psicologa:'Psicóloga',reportera:'Reportera / Periodista',periodista:'Reportera / Periodista',tatuadora:'Tatuadora',veterinaria:'Veterinaria'};
+var TP_PROF={actriz:'Actriz',famosa:'Famosa',abogada:'Abogada',arqueologa:'Arqueóloga',artista:'Artista',azafata:'Azafata',bailarina:'Bailarina',bombera:'Bombera',bruja:'Bruja',camarera:'Camarera',cantante:'Cantante',ceo:'CEO',chef:'Chef',cientifica:'Científica',deportista:'Deportista',tenista:'Deportista',detective:'Detective',diosa:'Diosa',doctora:'Doctora / Médica',medica:'Doctora / Médica',editora:'Editora',empresaria:'Empresaria',enfermera:'Enfermera',escritora:'Escritora',estudiante:'Estudiante',farmaceutica:'Farmacéutica',florista:'Florista',fotografa:'Fotógrafa',futbolista:'Futbolista',granjera:'Granjera',guardaespaldas:'Guardaespaldas',hacker:'Hacker',inspectora:'Inspectora',investigadora:'Investigadora',jardinera:'Jardinera',millonaria:'Millonaria / Billonaria',billonaria:'Millonaria / Billonaria',piloto:'Piloto',pirata:'Pirata',policia:'Policía',politica:'Política',profesora:'Profesora',psicologa:'Psicóloga',reportera:'Reportera / Periodista',periodista:'Reportera / Periodista',tatuadora:'Tatuadora',veterinaria:'Veterinaria',
+  empleada:'Empleada',ejecutiva:'Ejecutiva / Directiva',directiva:'Ejecutiva / Directiva',arquitecta:'Diseñadora / Arquitecta',disenadora:'Diseñadora / Arquitecta',marketing:'Marketing / Ventas',vendedora:'Marketing / Ventas',militar:'Militar',soldado:'Militar',mafiosa:'Criminal / Mafia',mafia:'Criminal / Mafia',criminal:'Criminal / Mafia',ladrona:'Criminal / Mafia',ingeniera:'Ingeniera / Informática',informatica:'Ingeniera / Informática',programadora:'Ingeniera / Informática',mecanica:'Oficios / Mecánica',carpintera:'Oficios / Mecánica',fontanera:'Oficios / Mecánica',bibliotecaria:'Curadora / Bibliotecaria',curadora:'Curadora / Bibliotecaria',influencer:'Influencer / Creadora',youtuber:'Influencer / Creadora',cazadora:'Cazadora',escort:'Escort / Trabajadora sexual',prostituta:'Escort / Trabajadora sexual',fisioterapeuta:'Fisioterapeuta',religiosa:'Religiosa',monja:'Religiosa',sacerdotisa:'Religiosa',stripper:'Stripper',panadera:'Panadera',repostera:'Panadera',espia:'Agente secreta / Espía',secretaria:'Asistente / Secretaria',asistente:'Asistente / Secretaria',barista:'Barista',bartender:'Bartender',boxeadora:'Boxeadora / Luchadora',luchadora:'Boxeadora / Luchadora',contable:'Contable / Financiera',financiera:'Contable / Financiera',banquera:'Contable / Financiera',dentista:'Dentista',jueza:'Jueza',maquilladora:'Maquilladora / Estilista',estilista:'Maquilladora / Estilista',peluquera:'Maquilladora / Estilista',mercenaria:'Mercenaria / Asesina',asesina:'Mercenaria / Asesina',sicaria:'Mercenaria / Asesina',ninera:'Niñera',streamer:'Streamer / Gamer',gamer:'Streamer / Gamer',traductora:'Traductora',idol:'Idol',ilustradora:'Ilustradora / Dibujante',dibujante:'Ilustradora / Dibujante',dj:'DJ / Productora musical'};
 var TP_ENTORNO={hospital:'Hospital',oficina:'Oficina',universidad:'Universidad',instituto:'Instituto',cafeteria:'Cafetería',restaurante:'Restaurante',libreria:'Librería',palacio:'Palacio',isla:'Isla',empresa:'Empresa',plantacion:'Campo',finca:'Campo',granja:'Campo',hacienda:'Campo',pueblo:'Pueblo pequeño',universitario:'Universidad',universitaria:'Universidad',universitarios:'Universidad',universitarias:'Universidad'};
 var TP_NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
 
@@ -4775,6 +4781,30 @@ async function admSetFecha(id, fechaVal){
 
 function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
+// «Los más pedidos del radar»: cruza las solicitudes pendientes con los libros «En el radar» por título
+// (sin tildes ni mayúsculas). Solo lee: no toca Supabase ni el catálogo.
+function renderRadarPedidos(sols){
+  const box=document.getElementById('solRadarTop'); if(!box) return;
+  const radar=books.filter(b=>b.source==='radar');
+  const head='<div class="sol-add-title">📡 Los más pedidos del radar</div>';
+  if(!radar.length){ box.innerHTML=head+'<div style="font-size:13px;color:var(--muted)">'+(books.length?'No hay libros en «En el radar».':'Importa el JSON de libros para ver qué libros del radar pide más la gente.')+'</div>'; return; }
+  const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+  const porTitulo=new Map();
+  sols.filter(x=>x.subido!=='SI').forEach(x=>{ const k=norm(x.titulo); if(!porTitulo.has(k)) porTitulo.set(k,[]); porTitulo.get(k).push(x); });
+  const filas=radar.map(b=>({b,p:porTitulo.get(norm(b.title))||[]})).filter(r=>r.p.length)
+    .sort((a,z)=>z.p.length-a.p.length||a.b.title.localeCompare(z.b.title,'es'));
+  if(!filas.length){ box.innerHTML=head+'<div style="font-size:13px;color:var(--muted)">Todavía nadie ha pedido ningún libro del radar.</div>'; return; }
+  const N=10;
+  box.innerHTML=head+'<div style="display:flex;flex-direction:column;gap:6px">'+filas.slice(0,N).map((r,i)=>{
+    const quien=r.p.map(x=>'@'+(x.telegram||'?')).join(', ');
+    return `<div style="display:flex;align-items:center;gap:10px;font-size:13px">
+      <span style="flex:none;min-width:2.2em;text-align:center;font-weight:700;color:#2f8f8a" title="${escH(quien)}">${r.p.length}</span>
+      <span style="flex:1;min-width:0"><strong>${escH(r.b.title)}</strong> <span style="color:var(--muted)">· ${escH((r.b.authors||[]).join(', '))}</span></span>
+      <button class="btn small" onclick="openEditModal('${String(r.b.id).replace(/'/g,"\\'")}')" title="Editar (p. ej. ponerle fecha o cambiarlo de categoría)">✏ Editar</button>
+    </div>`;}).join('')+'</div>'
+    +`<div style="font-size:12px;color:var(--muted);margin-top:6px">Número = personas que lo han pedido y aún no se ha marcado como subido (pasa el cursor para ver quién).${filas.length>N?` Hay ${filas.length-N} más con alguna petición.`:''}</div>`;
+}
+
 async function renderAdminSolicitudes(){
   const grid=document.getElementById('solAdminGrid');
   if(!grid) return;
@@ -4783,6 +4813,8 @@ async function renderAdminSolicitudes(){
   const orden = document.getElementById('solAdminOrden')?.value || 'asc';
   const {data:raw, error}=await sb.from('solicitudes').select('*').order('fecha',{ascending: orden==='asc'});
   if(error){grid.innerHTML='<div class="sol-adm-empty">Error al cargar</div>';return;}
+
+  renderRadarPedidos(raw||[]);
 
   const q = (document.getElementById('solAdminBusqueda')?.value||'').toLowerCase().trim();
   const lista = q ? (raw||[]).filter(s=>
