@@ -2207,6 +2207,15 @@ html:has(#tbrDlg[open]){overflow:hidden}
 .toast .toast-act:hover,.toast .toast-act:focus-visible{background:color-mix(in srgb,currentColor 14%,transparent)}
 </style>
 <style id="seccion-radar">
+/* Ficha de un libro «En el radar» */
+#bookPage .bp-radar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .9rem;margin:.2rem 0 .9rem;padding:.7rem .85rem;border-radius:12px;
+  background:rgba(58,166,160,0.09);border:1px solid rgba(58,166,160,0.3)}
+#bookPage .bp-radar-tx{flex:1 1 240px;font-size:13px;line-height:1.45;color:var(--text)}
+#bookPage .bp-radar-tx strong{display:block;color:#2f8f8a;font-size:13.5px;margin-bottom:.1rem}
+#bookPage .bp-radar-btn{flex:none;padding:.5rem .95rem;border-radius:999px;border:1px solid #3aa6a0;background:#3aa6a0;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#bookPage .bp-radar-btn:hover{background:#2f8f8a}
+#bookPage .bp-radar-btn.is-done,#bookPage .bp-radar-btn:disabled{background:transparent;color:#2f8f8a;cursor:default}
+@media (max-width:700px){#bookPage .bp-radar{justify-content:center}}
 /* Categoría «En el radar» (source:'radar'): mismo aspecto que el resto de pestañas, con su color */
 .section-tab.active-radar{background:rgba(58,166,160,0.15);border-color:#3aa6a0;color:#2f8f8a;box-shadow:0 2px 0 var(--accent);font-weight:600}
 .section-tab.active-radar .tab-count{background:#3aa6a0;color:#fff;border-color:#3aa6a0}
@@ -7924,6 +7933,7 @@ function renderBookPage(book){
         <h1 class="bp-title">${escHtml(b.title)}</h1>
         <p class="bp-author">por ${authorStr}</p>
         ${tradTag(b)?`<div class="book-tags" style="margin-bottom:.6rem">${tradTag(b)}</div>`:''}
+        ${b.source==='radar'?bpRadarHTML(b):''}
         ${sagaRow}
         ${generalRow}
         ${miPanel}
@@ -7942,6 +7952,54 @@ function renderBookPage(book){
   attachBpStarTouch();
   attachBpSpicyTouch();
   if(currentUser){ diaryRenderBp(); diaryEnsureLoaded(); } // FASE 8 — diario
+  if(b.source==='radar') bpRadarCheckPedido(b);
+}
+
+/* «En el radar» en la ficha: explica qué es y deja pedir que entre en el canal (crea una solicitud, como el
+   formulario de «Solicitudes»). Si ya tiene fecha de llegada, se muestra la fecha en lugar del botón. */
+function bpRadarHTML(b){
+  let fecha='';
+  if(b.radar_llega){ const [y,m,d]=b.radar_llega.split('-').map(Number); fecha=`${d} de ${_MESES_ES[m-1]}${y!==new Date().getFullYear()?' de '+y:''}`; }
+  const dest=b.radar_destino&&SECTION_META[b.radar_destino]?SECTION_META[b.radar_destino].label:'';
+  return `<div class="bp-radar" id="bpRadar">
+    <div class="bp-radar-tx"><strong>📡 En el radar</strong>
+      <span>Todavía no está en el canal: lo tenemos fichado porque interesa a la comunidad.${fecha?` <b>Llega el ${fecha}</b>${dest?` a ${escHtml(dest)}`:''}.`:' Si te gustaría leerlo, pídelo y lo tendremos en cuenta.'}</span></div>
+    ${fecha?'':`<button type="button" class="bp-radar-btn" id="bpRadarBtn" onclick="bpPedirRadar('${String(b.id).replace(/'/g,"\\'")}')">Pedir que entre en el canal</button>`}
+  </div>`;
+}
+function _bpRadarIdioma(b){ // idioma disponible para la solicitud, según las ediciones del libro
+  const langs=(b.editions||[]).map(e=>String(e.lang||'').toUpperCase());
+  if(langs.includes('ES')) return 'Español'; if(langs.includes('EN')) return 'Inglés'; if(langs.includes('TH')) return 'Thai';
+  return {'Español':'Español','Inglés':'Inglés','Tailandés':'Thai'}[b.idioma_original]||'Otro'; // sin ediciones: el idioma original
+}
+function _bpRadarPedidoUI(){
+  const btn=document.getElementById('bpRadarBtn'); if(!btn) return;
+  btn.disabled=true; btn.classList.add('is-done'); btn.textContent='✓ Ya lo has pedido';
+}
+async function bpRadarCheckPedido(b){
+  if(!currentUser||b.radar_llega) return;
+  try{
+    const {data}=await sb.from('solicitudes').select('id').eq('user_id',currentUser.id).ilike('titulo',b.title).limit(1);
+    if(data&&data.length&&activeBook&&activeBook.id===b.id) _bpRadarPedidoUI();
+  }catch(e){}
+}
+async function bpPedirRadar(id){
+  if(!currentUser){ openAuthModal(); return; }
+  const b=allBooks.find(x=>x.id===id); if(!b) return;
+  const btn=document.getElementById('bpRadarBtn'); if(btn){ btn.disabled=true; btn.textContent='Enviando…'; }
+  const {data:dup}=await sb.from('solicitudes').select('id').eq('user_id',currentUser.id).ilike('titulo',b.title).limit(1);
+  if(dup&&dup.length){ _bpRadarPedidoUI(); showToast('Ya lo habías pedido 🌹','success'); return; }
+  const {error}=await sb.from('solicitudes').insert({
+    id:'s_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),
+    user_id:currentUser.id,
+    telegram:currentUser.user_metadata?.telegram_username||currentUser.email.split('@')[0],
+    safico:'SI', tipo:'Libro', titulo:b.title, autor:(b.authors||[]).join(', '),
+    idioma:_bpRadarIdioma(b), subido:'NO', fecha_disponible:null
+  });
+  if(error){ if(btn){ btn.disabled=false; btn.textContent='Pedir que entre en el canal'; } showToast('No se ha podido enviar: '+error.message,'error'); return; }
+  _bpRadarPedidoUI();
+  showToast('¡Pedido! Te avisaremos cuando esté en el canal 🌹','success');
+  try{ checkNewLogros(); }catch(e){}
 }
 
 
