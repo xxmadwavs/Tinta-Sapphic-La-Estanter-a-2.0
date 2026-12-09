@@ -1173,6 +1173,18 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
   <button class="source-chip" id="sourceWattpad" onclick="setSource('wattpad')">📙 Wattpad</button>
   <button class="source-chip" id="sourceRadar" onclick="setSource('radar')">📡 En el radar</button>
 </div>
+<div id="radarRow" style="display:none;margin-top:10px">
+  <label class="form-label">📡 Llega al canal el… (opcional: ese día deja el radar y pasa a la categoría elegida, el primero en «Recién añadidos»)</label>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <input type="date" id="fRadarLlega" style="max-width:200px">
+    <select id="fRadarDestino" style="max-width:220px">
+      <option value="">Pasará a…</option>
+      <option value="thais">🌸 Thais</option><option value="other">🌍 Occidentales</option><option value="spanish">💜 Español</option>
+      <option value="baihee">🐉 Baihee</option><option value="asian">🏮 Asiáticas</option><option value="african">🪘 Africanas</option><option value="wattpad">📙 Wattpad</option>
+    </select>
+    <button type="button" class="btn small" onclick="document.getElementById('fRadarLlega').value='';document.getElementById('fRadarDestino').value=''">Quitar fecha</button>
+  </div>
+</div>
   </div>
 </div>
 <div class="chip-section" id="sec-media">
@@ -1477,17 +1489,17 @@ const SUBGENRES = [
 
 // ── 3. PERSONAJES · Profesiones ──────────────────────────────────────────
 const CHARACTERS = [
-  'Abogada','Actriz','Ángel','Artista','Bailarina','Bombera','Bruja','Camarera','Cambiaformas',
-  'Cantante','Cazadora','CEO','Chef','Científica','Criminal / Mafia','Curadora / Bibliotecaria',
-  'Demonio','Deportista','Detective','Diosa','Diseñadora / Arquitecta','Doctora / Médica',
-  'Ejecutiva / Directiva','Empleada','Empresaria','Enfermera','Escort / Trabajadora sexual',
-  'Escritora','Espíritu / Fantasma','Estudiante','Famosa','Farmacéutica','Fisioterapeuta',
-  'Florista','Fotógrafa','Granjera','Guardaespaldas','Hacker','Hada','Influencer / Creadora',
-  'Ingeniera / Informática','Investigadora','Madre Soltera','Marketing / Ventas','Militar',
-  'Millonaria / Billonaria','Modelo','Mujer Lobo','Música','Oficios / Mecánica','Organizadora de eventos',
-  'Piloto','Pirata','Policía','Política','Profesora','Psicóloga','Realeza','Religiosa',
-  'Reportera / Periodista','Sirena','Stripper','Tatuadora','Vampira','Veterinaria',
-  'Zombie'
+  'Abogada','Actriz','Ángel','Arqueóloga','Artista','Azafata',
+  'Bailarina','Bombera','Bruja','Camarera','Cambiaformas','Cantante',
+  'CEO','Chef','Científica','Demonio','Deportista','Detective','Diosa','Doctora / Médica',
+  'Editora','Empresaria','Enfermera','Escritora','Espíritu / Fantasma','Estudiante',
+  'Famosa','Farmacéutica','Florista','Fotógrafa','Futbolista',
+  'Granjera','Guardaespaldas','Hacker','Hada',
+  'Inspectora','Investigadora','Jardinera',
+  'Madre Soltera','Millonaria / Billonaria','Modelo','Mujer Lobo','Música',
+  'Piloto','Pirata','Policía','Política','Profesora','Psicóloga',
+  'Realeza','Reportera / Periodista',
+  'Sirena','Tatuadora','Vampira','Veterinaria','Zombie'
 ];
 
 // ── 4. IDENTIDAD Y EXPRESIÓN DE GÉNERO ──────────────────────────────────
@@ -1940,12 +1952,13 @@ function renderBookList() {
     const authorStr=(b.authors||[]).join(', ')||'—';
     const votes=vc[b.id]||0;
     const hoyISO=new Date().toLocaleDateString('sv-SE');
+    const radarBadge=(b.source==='radar'&&b.radar_llega)?`<span class="badge" style="background:rgba(58,166,160,0.12);color:#2f8f8a;border:1px solid rgba(58,166,160,0.3)">📡 llega ${b.radar_llega.split('-').reverse().join('/')} → ${TP_SECCION_LBL[b.radar_destino]||b.radar_destino}</span>`:'';
     const progBadge=(b.publicar_desde&&b.publicar_desde>hoyISO)?`<span class="badge" style="background:var(--gold-soft);color:var(--gold);border:1px solid rgba(201,151,90,0.2)">🗓️ programado ${b.publicar_desde.split('-').reverse().join('/')}</span>`:'';
     const sagaStr=b.sagaName?` · ${b.sagaName}${b.sagaNum!=null?' #'+b.sagaNum:''}`:'';
     return `<div class="book-item">
       ${cover}
       <div class="book-info">
-        <div class="book-name">${b.title} ${genreBadges}${spicyLabel}${progBadge}</div>
+        <div class="book-name">${b.title} ${genreBadges}${spicyLabel}${progBadge}${radarBadge}</div>
         <div class="book-meta">${authorStr}${b.year?' · '+b.year:''}${sagaStr} · ${votes} voto${votes!==1?'s':''}</div>
       </div>
       <div class="book-actions">
@@ -2102,6 +2115,8 @@ function openEditModal(id) {
   document.getElementById('fThaiCats').value=(b.thai_categories||[]).join(', ');
   // Canal Rec
   document.getElementById('fPublicarDesde').value=b.publicar_desde||'';
+  document.getElementById('fRadarLlega').value=b.radar_llega||'';
+  document.getElementById('fRadarDestino').value=b.radar_destino||'';
   document.getElementById('fCanalRec').checked=!!b.canal_rec;
   document.getElementById('canalRecField').style.display=b.canal_rec?'block':'none';
   document.getElementById('fCanalMonth').value=b.canal_month||'';
@@ -2156,7 +2171,7 @@ function renderRecChips(){
 }
 
 function clearForm() {
-  ['fTitle','fYear','fCover','fSynopsis','fPages','fIsbn','fWattpad','fSagaName','fSagaNum'].forEach(id=>document.getElementById(id).value='');
+  ['fTitle','fYear','fCover','fSynopsis','fPages','fIsbn','fWattpad','fSagaName','fSagaNum','fRadarLlega','fRadarDestino'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('dupWarning').classList.remove('show');
   document.getElementById('dupOk').classList.remove('show');
   authors=[];editions=[];
@@ -2565,6 +2580,8 @@ function setSource(v){
   if(shipRow) shipRow.style.display=(v==='thais')?'':'none';
   const transRow=document.getElementById('transRow');
   if(transRow) transRow.style.display=(v==='thais')?'':'none';
+  const radarRow=document.getElementById('radarRow');
+  if(radarRow) radarRow.style.display=(v==='radar')?'':'none';
 }
 
 
@@ -2897,6 +2914,8 @@ function saveBook() {
       ? (v=>v.length?v:['Sin categoría'])(document.getElementById('fThaiCats').value.split(',').map(s=>s.trim()).filter(Boolean))
       : [],
     publicar_desde: document.getElementById('fPublicarDesde').value||null,
+    radar_llega:   sel.source==='radar'?(document.getElementById('fRadarLlega').value||null):null,
+    radar_destino: sel.source==='radar'?(document.getElementById('fRadarDestino').value||null):null,
     canal_rec: document.getElementById('fCanalRec').checked,
     canal_month: document.getElementById('fCanalRec').checked
       ? (document.getElementById('fCanalMonth').value.trim()||'Sin fecha')
@@ -2911,13 +2930,17 @@ function saveBook() {
   // ISBN principal: el de la edición ES si existe; si no, el del campo ISBN; si no, el de otra edición
   bookData.isbn=isbnPrincipal(bookData.editions,isbnNormalize(bookData.isbn)||bookData.isbn);
 
+  if(bookData.radar_llega&&!bookData.radar_destino){openFold('sec-basic');showToast('Elige a qué categoría pasará el libro cuando llegue','error');return;}
+  if(!bookData.radar_llega&&bookData.radar_destino) bookData.radar_destino=null; // sin fecha, la categoría de destino no sirve
+  // Los campos del radar solo se guardan en el JSON si tienen valor
+  if(!bookData.radar_llega){ delete bookData.radar_llega; delete bookData.radar_destino; }
   let movedFromRadar=false;
   if(editingId){
     const idx=books.findIndex(b=>b.id===editingId);
     if(idx>=0){
       // Conserva cualquier campo del libro original que este formulario no gestione
       const extra={};
-      Object.keys(books[idx]).forEach(k=>{ if(!(k in bookData)) extra[k]=books[idx][k]; });
+      Object.keys(books[idx]).forEach(k=>{ if(!(k in bookData)&&k!=='radar_llega'&&k!=='radar_destino') extra[k]=books[idx][k]; }); // los del radar los decide el formulario
       const leavesRadar=books[idx].source==='radar'&&bookData.source!=='radar';
       books[idx]=Object.assign(bookData,extra);
       // Sale de «En el radar» hacia otra categoría: se mueve al final del JSON para que en la web
@@ -2981,10 +3004,26 @@ async function importJSON(input){
   });
 
   books=data;
+  const llegados=radarAplicarLlegadas();
   renderBookList();
   updateStats();
   input.value='';
-  showToast(`${data.length} libros importados ✓`+(rapidezInvalid?` — ${rapidezInvalid} con rapidez_romance inválida (puesta a vacío)`:''));
+  showToast(`${data.length} libros importados ✓`+(llegados?` — ${llegados} del radar ya han llegado y han cambiado de categoría (exporta el JSON para guardarlo)`:'')+(rapidezInvalid?` — ${rapidezInvalid} con rapidez_romance inválida (puesta a vacío)`:''));
+}
+
+// «En el radar» con fecha de llegada cumplida: pasa a su categoría de destino y se mueve al final del array
+// (= el primero en «Recién añadidos» de la web), en orden de fecha. La web hace lo mismo al cargar, así que
+// funciona aunque no se exporte; exportar lo deja guardado. Devuelve cuántos libros ha cambiado.
+const RADAR_DESTINOS=['thais','other','spanish','baihee','asian','african','wattpad'];
+function radarAplicarLlegadas(){
+  const hoy=new Date().toLocaleDateString('sv-SE');
+  const llegados=books.filter(b=>b.source==='radar'&&b.radar_llega&&b.radar_llega<=hoy&&RADAR_DESTINOS.includes(b.radar_destino))
+    .sort((a,b)=>a.radar_llega.localeCompare(b.radar_llega));
+  if(!llegados.length) return 0;
+  const set=new Set(llegados);
+  llegados.forEach(b=>{ b.source=b.radar_destino; delete b.radar_llega; delete b.radar_destino; });
+  books=books.filter(b=>!set.has(b)).concat(llegados);
+  return llegados.length;
 }
 
 function onCoverUrlInput(url){
@@ -4703,25 +4742,34 @@ async function admAddSol(){
   renderAdminSolicitudes();
 }
 
+// Edita o borra en Supabase y comprueba que ha cambiado algo de verdad. Si la política RLS no deja,
+// Supabase no da error: devuelve 0 filas. Devuelve null si ha ido bien o el motivo del fallo.
+async function sbCambia(q){
+  const {data,error}=await q.select('id');
+  if(error) return error.message||error.code||'error desconocido';
+  if(!data||!data.length) return 'Supabase no ha cambiado nada (falta permiso o ya no existe)';
+  return null;
+}
+
 async function admToggleEstado(id, estadoActual){
   const nuevoEstado = estadoActual==='SI' ? 'NO' : 'SI';
-  const {error} = await sb.from('solicitudes').update({subido:nuevoEstado}).eq('id',id);
-  if(error){showToast('Error al actualizar','error');return;}
+  const err = await sbCambia(sb.from('solicitudes').update({subido:nuevoEstado}).eq('id',id));
+  if(err){showToast('Error al actualizar: '+err,'error');return;}
   renderAdminSolicitudes();
 }
 
 async function admDelete(id){
   if(!confirm('¿Borrar esta solicitud?')) return;
-  const {error} = await sb.from('solicitudes').delete().eq('id',id);
-  if(error){showToast('Error al borrar','error');return;}
+  const err = await sbCambia(sb.from('solicitudes').delete().eq('id',id));
+  if(err){showToast('Error al borrar: '+err,'error');return;}
   showToast('Solicitud eliminada');
   renderAdminSolicitudes();
 }
 
 async function admSetFecha(id, fechaVal){
   const val = fechaVal || null;
-  const {error} = await sb.from('solicitudes').update({fecha_disponible: val}).eq('id', id);
-  if(error){showToast('Error al guardar fecha','error');return;}
+  const err = await sbCambia(sb.from('solicitudes').update({fecha_disponible: val}).eq('id', id));
+  if(err){showToast('Error al guardar fecha: '+err,'error');return;}
   showToast(val ? 'Fecha guardada ✓' : 'Fecha eliminada ✓', 'success');
 }
 
@@ -4900,16 +4948,16 @@ async function cargarPostsAdmin(){
 }
 
 async function togglePostActivo(id, val){
-  const {error} = await sb.from('home_posts').update({activo:val, updated_at:new Date().toISOString()}).eq('id',id);
-  if(error){ showToast('Error: '+error.message,'error'); return; }
+  const err = await sbCambia(sb.from('home_posts').update({activo:val, updated_at:new Date().toISOString()}).eq('id',id));
+  if(err){ showToast('Error: '+err,'error'); cargarPostsAdmin(); return; }
   showToast(val?'Post visible en el Inicio ✦':'Post oculto','success');
   cargarPostsAdmin();
 }
 async function borrarPost(id){
   if(!confirm('¿Borrar este post? También se borrará su imagen.')) return;
   const r = postsAdminData.find(x=>x.id===id);
-  const {error} = await sb.from('home_posts').delete().eq('id',id);
-  if(error){ showToast('Error al borrar: '+error.message,'error'); return; }
+  const err = await sbCambia(sb.from('home_posts').delete().eq('id',id));
+  if(err){ showToast('Error al borrar: '+err,'error'); return; } // la imagen solo se borra si el post se ha borrado
   if(r && r.imagen_path) sb.storage.from('home-posts').remove([r.imagen_path]).catch(()=>{});
   showToast('Post borrado','success');
   cargarPostsAdmin();
@@ -5054,10 +5102,10 @@ async function guardarPost(){
       items, activo: document.getElementById('pfActivo').checked,
       updated_at: new Date().toISOString()
     };
-    let error;
-    if(postEditingId) ({error} = await sb.from('home_posts').update(payload).eq('id',postEditingId));
-    else ({error} = await sb.from('home_posts').insert(payload));
-    if(error){ showToast('Error al guardar: '+error.message,'error'); return; }
+    let err;
+    if(postEditingId) err = await sbCambia(sb.from('home_posts').update(payload).eq('id',postEditingId));
+    else { const {error} = await sb.from('home_posts').insert(payload); err = error && (error.message||error.code); }
+    if(err){ showToast('Error al guardar: '+err,'error'); return; }
     // imagen anterior ya sustituida o quitada → se limpia de Storage
     if(postImg.oldPath && postImg.oldPath!==imagen_path) sb.storage.from('home-posts').remove([postImg.oldPath]).catch(()=>{});
     showToast(postEditingId?'Post actualizado ✓':'Post creado ✓','success');
@@ -5136,10 +5184,17 @@ async function desactivarBingo(id){
 
 async function borrarBingo(id){
   if(!confirm('¿Borrar este bingo? Se borrará también todo el progreso de las usuarias en él.')) return;
-  await sb.from('bingo_progreso').delete().eq('challenge_id',id);
-  const {error} = await sb.from('bingo_challenges').delete().eq('id',id);
-  if(error){ showToast('Error al borrar','error'); return; }
-  showToast('Bingo borrado','success');
+  // Orden seguro: primero el bingo. Si no se puede borrar (permisos), el progreso de las usuarias no se toca.
+  let err = await sbCambia(sb.from('bingo_challenges').delete().eq('id',id));
+  if(err && /foreign key|violates|23503/i.test(err)){
+    // El progreso depende del bingo y bloquea el borrado: se borra el progreso y se reintenta
+    const {error:ep} = await sb.from('bingo_progreso').delete().eq('challenge_id',id);
+    if(ep){ showToast('No se ha borrado nada: '+(ep.message||ep.code),'error'); return; }
+    err = await sbCambia(sb.from('bingo_challenges').delete().eq('id',id));
+  }
+  if(err){ showToast('Error al borrar el bingo: '+err,'error'); cargarBingosAdmin(); return; }
+  const {error:ep} = await sb.from('bingo_progreso').delete().eq('challenge_id',id); // limpia progreso que haya quedado suelto
+  showToast(ep?'Bingo borrado, pero no su progreso: '+(ep.message||ep.code):'Bingo borrado', ep?'error':'success');
   cargarBingosAdmin();
 }
 
@@ -5225,8 +5280,11 @@ async function guardarBingo(){
 
   const activo = document.getElementById('bfActivo').checked;
   if(activo){
-    // Desactivar el resto
-    await sb.from('bingo_challenges').update({activo:false}).eq('activo',true);
+    // Desactivar el resto (si alguno no se puede, se para aquí para no dejar dos bingos activos)
+    for(const c of bingoAdminChallenges.filter(c=>c.activo&&c.id!==bingoEditingId)){
+      const e=await bingoSetActivo(c.id,false);
+      if(e){ showToast('No se ha guardado: '+e,'error'); return; }
+    }
   }
 
   const payload = {
@@ -5238,14 +5296,14 @@ async function guardarBingo(){
     casillas
   };
 
-  let error;
+  let err;
   if(bingoEditingId){
-    ({error} = await sb.from('bingo_challenges').update(payload).eq('id', bingoEditingId));
+    err = await sbCambia(sb.from('bingo_challenges').update(payload).eq('id', bingoEditingId));
   } else {
-    ({error} = await sb.from('bingo_challenges').insert(payload));
+    const {error} = await sb.from('bingo_challenges').insert(payload); err = error && (error.message||error.code);
   }
 
-  if(error){ showToast('Error al guardar: '+error.message,'error'); return; }
+  if(err){ showToast('Error al guardar: '+err,'error'); return; }
   showToast(bingoEditingId ? 'Bingo actualizado ✓' : 'Bingo creado ✓','success');
   cerrarBingoModal();
   cargarBingosAdmin();

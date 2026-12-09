@@ -5802,6 +5802,11 @@ async function loadBooks(){
       if(!b.authors) b.authors=b.author?[b.author]:[];
       return b;
     });
+    // «En el radar» con fecha de llegada (radar_llega) ya cumplida: se muestra en su categoría de destino
+    // y se pone al final (= el primero en «Recién añadidos»), en orden de fecha. El admin lo deja fijo al importar/exportar.
+    const _llegados=allBooks.filter(b=>b.source==='radar'&&b.radar_llega&&b.radar_llega<=hoyISO&&b.radar_destino&&b.radar_destino!=='radar'&&SECTION_META[b.radar_destino])
+      .sort((a,b)=>a.radar_llega.localeCompare(b.radar_llega));
+    if(_llegados.length){ const _set=new Set(_llegados); _llegados.forEach(b=>{ b.source=b.radar_destino; }); allBooks=allBooks.filter(b=>!_set.has(b)).concat(_llegados); }
   }catch(e){
     allBooks=[];
     document.getElementById('booksContainer').innerHTML=`<div class="empty-state"><div class="empty-big">Sin libros</div><p>No se encontró el archivo books_data.json.</p></div>`;
