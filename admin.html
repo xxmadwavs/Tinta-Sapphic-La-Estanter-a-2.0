@@ -792,6 +792,9 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
       <!-- Libros de «En el radar» ordenados por cuántas personas los han pedido (solicitudes pendientes) -->
       <div class="sol-add-form" id="solRadarTop"></div>
 
+      <!-- Etiquetas oficiales que las lectoras proponen quitar («No encaja» en la ficha) -->
+      <div class="sol-add-form" id="tagReportsBox"></div>
+
       <!-- Añadir solicitud manualmente -->
       <div class="sol-add-form">
         <div class="sol-add-title">Añadir solicitud manualmente</div>
@@ -1492,19 +1495,21 @@ const SUBGENRES = [
 
 // ── 3. PERSONAJES · Profesiones ──────────────────────────────────────────
 const CHARACTERS = [ // incluye las categorías genéricas que ya usa el catálogo (Ejecutiva / Directiva, Stripper…)
-  'Abogada','Actriz','Agente secreta / Espía','Ángel','Arqueóloga','Artista','Asistente / Secretaria',
+  'Abogada','Actriz','Agente secreta / Espía','Ángel','Arqueóloga','Artista','Artista de circo','Asistente / Secretaria',
   'Azafata','Bailarina','Barista','Bartender','Bombera','Boxeadora / Luchadora','Bruja','Camarera',
-  'Cambiaformas','Cantante','Cazadora','CEO','Chef','Científica','Contable / Financiera','Criminal / Mafia',
-  'Curadora / Bibliotecaria','Demonio','Dentista','Deportista','Detective','Diosa','Directora de cine',
-  'Diseñadora / Arquitecta','Diseñadora de moda','DJ / Productora musical','Doctora / Médica','Editora',
-  'Ejecutiva / Directiva','Empleada','Empresaria','Enfermera','Escort / Trabajadora sexual','Escritora',
-  'Espíritu / Fantasma','Estudiante','Famosa','Farmacéutica','Fisioterapeuta','Florista','Fotógrafa',
-  'Futbolista','Granjera','Guardaespaldas','Hacker','Hada','Idol','Ilustradora / Dibujante','Influencer / Creadora',
-  'Ingeniera / Informática','Inspectora','Investigadora','Jardinera','Jueza','Madre Soltera','Maquilladora / Estilista',
-  'Marketing / Ventas','Mercenaria / Asesina','Militar','Millonaria / Billonaria','Modelo','Mujer Lobo',
-  'Música','Niñera','Oficios / Mecánica','Organizadora de eventos','Panadera','Piloto','Pirata',
-  'Policía','Política','Profesora','Psicóloga','Realeza','Religiosa','Reportera / Periodista',
-  'Sirena','Streamer / Gamer','Stripper','Tatuadora','Traductora','Vampira','Veterinaria','Zombie'
+  'Cambiaformas','Cantante','Cazadora','CEO','Chef','Científica','Consultora','Contable / Financiera',
+  'Costurera','Criminal / Mafia','Curadora / Bibliotecaria','Demonio','Dentista','Deportista','Detective',
+  'Diosa','Directora de cine','Diseñadora / Arquitecta','Diseñadora de moda','DJ / Productora musical',
+  'Doctora / Médica','Editora','Ejecutiva / Directiva','Empleada','Empleada doméstica','Empresaria',
+  'Enfermera','Entrenadora','Escort / Trabajadora sexual','Escritora','Espíritu / Fantasma','Estudiante',
+  'Famosa','Farmacéutica','Fisioterapeuta','Florista','Fotógrafa','Futbolista','Granjera','Guardaespaldas',
+  'Hacker','Hada','Idol','Ilustradora / Dibujante','Influencer / Creadora','Ingeniera / Informática',
+  'Inspectora','Investigadora','Jardinera','Jueza','Librera','Madre Soltera','Maquilladora / Estilista',
+  'Marketing / Ventas','Médium','Mercenaria / Asesina','Militar','Millonaria / Billonaria','Modelo',
+  'Modista','Mujer Lobo','Música','Niñera','Oficios / Mecánica','Organizadora de eventos','Panadera',
+  'Perfumista','Piloto','Pirata','Poeta','Policía','Política','Profesora','Psicóloga','Realeza','Recursos Humanos',
+  'Religiosa','Reportera / Periodista','Sirena','Streamer / Gamer','Stripper','Tatuadora','Terapeuta sexual',
+  'Traductora','Vampira','Veterinaria','Zombie'
 ];
 
 // ── 4. IDENTIDAD Y EXPRESIÓN DE GÉNERO ──────────────────────────────────
@@ -2176,7 +2181,7 @@ function renderRecChips(){
 }
 
 function clearForm() {
-  ['fTitle','fYear','fCover','fSynopsis','fPages','fIsbn','fWattpad','fSagaName','fSagaNum','fRadarLlega','fRadarDestino'].forEach(id=>document.getElementById(id).value='');
+  ['fTitle','fYear','fCover','fSynopsis','fPages','fIsbn','fWattpad','fSagaName','fSagaNum','fRadarLlega','fRadarDestino','fPublicarDesde'].forEach(id=>document.getElementById(id).value=''); // fPublicarDesde: antes se arrastraba al libro nuevo
   document.getElementById('dupWarning').classList.remove('show');
   document.getElementById('dupOk').classList.remove('show');
   authors=[];editions=[];
@@ -3517,7 +3522,8 @@ async function applyBookResult(i){
 var TP_PAISES_EXTRA=['Perú','Rusia','Irlanda','Portugal','Grecia','Turquía','Egipto','Marruecos','Cuba','Venezuela','Uruguay','Ecuador','Bolivia','Paraguay','Camboya','Laos','Myanmar','Indonesia','Malasia','Singapur','Hong Kong','Suecia','Noruega','Dinamarca','Finlandia','Islandia','Suiza','Austria','Bélgica','Polonia','Ucrania','Nueva Zelanda','Países Bajos','Nepal','Pakistán','Israel','Irán','Arabia Saudita','Kenia','Nigeria','Sudáfrica'];
 var TP_ALIAS_PAIS={'inglaterra':['Reino Unido','Inglaterra'],'escocia':['Reino Unido','Escocia'],'gales':['Reino Unido','Gales'],'irlandadelnorte':['Reino Unido','Irlanda del Norte'],'granbretana':['Reino Unido',''],'uk':['Reino Unido',''],'eeuu':['Estados Unidos',''],'usa':['Estados Unidos',''],'corea':['Corea del Sur',''],'holanda':['Países Bajos','']};
 var TP_PROF={actriz:'Actriz',famosa:'Famosa',abogada:'Abogada',arqueologa:'Arqueóloga',artista:'Artista',azafata:'Azafata',bailarina:'Bailarina',bombera:'Bombera',bruja:'Bruja',camarera:'Camarera',cantante:'Cantante',ceo:'CEO',chef:'Chef',cientifica:'Científica',deportista:'Deportista',tenista:'Deportista',detective:'Detective',diosa:'Diosa',doctora:'Doctora / Médica',medica:'Doctora / Médica',editora:'Editora',empresaria:'Empresaria',enfermera:'Enfermera',escritora:'Escritora',estudiante:'Estudiante',farmaceutica:'Farmacéutica',florista:'Florista',fotografa:'Fotógrafa',futbolista:'Futbolista',granjera:'Granjera',guardaespaldas:'Guardaespaldas',hacker:'Hacker',inspectora:'Inspectora',investigadora:'Investigadora',jardinera:'Jardinera',millonaria:'Millonaria / Billonaria',billonaria:'Millonaria / Billonaria',piloto:'Piloto',pirata:'Pirata',policia:'Policía',politica:'Política',profesora:'Profesora',psicologa:'Psicóloga',reportera:'Reportera / Periodista',periodista:'Reportera / Periodista',tatuadora:'Tatuadora',veterinaria:'Veterinaria',
-  empleada:'Empleada',ejecutiva:'Ejecutiva / Directiva',directiva:'Ejecutiva / Directiva',arquitecta:'Diseñadora / Arquitecta',disenadora:'Diseñadora / Arquitecta',marketing:'Marketing / Ventas',vendedora:'Marketing / Ventas',militar:'Militar',soldado:'Militar',mafiosa:'Criminal / Mafia',mafia:'Criminal / Mafia',criminal:'Criminal / Mafia',ladrona:'Criminal / Mafia',ingeniera:'Ingeniera / Informática',informatica:'Ingeniera / Informática',programadora:'Ingeniera / Informática',mecanica:'Oficios / Mecánica',carpintera:'Oficios / Mecánica',fontanera:'Oficios / Mecánica',bibliotecaria:'Curadora / Bibliotecaria',curadora:'Curadora / Bibliotecaria',influencer:'Influencer / Creadora',youtuber:'Influencer / Creadora',cazadora:'Cazadora',escort:'Escort / Trabajadora sexual',prostituta:'Escort / Trabajadora sexual',fisioterapeuta:'Fisioterapeuta',religiosa:'Religiosa',monja:'Religiosa',sacerdotisa:'Religiosa',stripper:'Stripper',panadera:'Panadera',repostera:'Panadera',espia:'Agente secreta / Espía',secretaria:'Asistente / Secretaria',asistente:'Asistente / Secretaria',barista:'Barista',bartender:'Bartender',boxeadora:'Boxeadora / Luchadora',luchadora:'Boxeadora / Luchadora',contable:'Contable / Financiera',financiera:'Contable / Financiera',banquera:'Contable / Financiera',dentista:'Dentista',jueza:'Jueza',maquilladora:'Maquilladora / Estilista',estilista:'Maquilladora / Estilista',peluquera:'Maquilladora / Estilista',mercenaria:'Mercenaria / Asesina',asesina:'Mercenaria / Asesina',sicaria:'Mercenaria / Asesina',ninera:'Niñera',streamer:'Streamer / Gamer',gamer:'Streamer / Gamer',traductora:'Traductora',idol:'Idol',ilustradora:'Ilustradora / Dibujante',dibujante:'Ilustradora / Dibujante',dj:'DJ / Productora musical'};
+  empleada:'Empleada',ejecutiva:'Ejecutiva / Directiva',directiva:'Ejecutiva / Directiva',arquitecta:'Diseñadora / Arquitecta',disenadora:'Diseñadora / Arquitecta',marketing:'Marketing / Ventas',vendedora:'Marketing / Ventas',militar:'Militar',soldado:'Militar',mafiosa:'Criminal / Mafia',mafia:'Criminal / Mafia',criminal:'Criminal / Mafia',ladrona:'Criminal / Mafia',ingeniera:'Ingeniera / Informática',informatica:'Ingeniera / Informática',programadora:'Ingeniera / Informática',mecanica:'Oficios / Mecánica',carpintera:'Oficios / Mecánica',fontanera:'Oficios / Mecánica',bibliotecaria:'Curadora / Bibliotecaria',curadora:'Curadora / Bibliotecaria',influencer:'Influencer / Creadora',youtuber:'Influencer / Creadora',cazadora:'Cazadora',escort:'Escort / Trabajadora sexual',prostituta:'Escort / Trabajadora sexual',fisioterapeuta:'Fisioterapeuta',religiosa:'Religiosa',monja:'Religiosa',sacerdotisa:'Religiosa',stripper:'Stripper',panadera:'Panadera',repostera:'Panadera',espia:'Agente secreta / Espía',secretaria:'Asistente / Secretaria',asistente:'Asistente / Secretaria',barista:'Barista',bartender:'Bartender',boxeadora:'Boxeadora / Luchadora',luchadora:'Boxeadora / Luchadora',contable:'Contable / Financiera',financiera:'Contable / Financiera',banquera:'Contable / Financiera',dentista:'Dentista',jueza:'Jueza',maquilladora:'Maquilladora / Estilista',estilista:'Maquilladora / Estilista',peluquera:'Maquilladora / Estilista',mercenaria:'Mercenaria / Asesina',asesina:'Mercenaria / Asesina',sicaria:'Mercenaria / Asesina',ninera:'Niñera',streamer:'Streamer / Gamer',gamer:'Streamer / Gamer',traductora:'Traductora',idol:'Idol',ilustradora:'Ilustradora / Dibujante',dibujante:'Ilustradora / Dibujante',dj:'DJ / Productora musical',
+  entrenadora:'Entrenadora',instructora:'Entrenadora',librera:'Librera',costurera:'Costurera',modista:'Modista',poeta:'Poeta',poetisa:'Poeta',perfumista:'Perfumista',medium:'Médium',consultora:'Consultora',criada:'Empleada doméstica',sirvienta:'Empleada doméstica',acrobata:'Artista de circo',trapecista:'Artista de circo'};
 var TP_ENTORNO={hospital:'Hospital',oficina:'Oficina',universidad:'Universidad',instituto:'Instituto',cafeteria:'Cafetería',restaurante:'Restaurante',libreria:'Librería',palacio:'Palacio',isla:'Isla',empresa:'Empresa',plantacion:'Campo',finca:'Campo',granja:'Campo',hacienda:'Campo',pueblo:'Pueblo pequeño',universitario:'Universidad',universitaria:'Universidad',universitarios:'Universidad',universitarias:'Universidad'};
 var TP_NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
 
@@ -4783,6 +4789,69 @@ function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 
 // «Los más pedidos del radar»: cruza las solicitudes pendientes con los libros «En el radar» por título
 // (sin tildes ni mayúsculas). Solo lee: no toca Supabase ni el catálogo.
+// ── Etiquetas reportadas («No encaja») ─────────────────────────────────────────
+// Cada fila de tag_reports = una lectora que propone quitar una etiqueta oficial de un libro.
+// «Quitar etiqueta» la borra del libro (en memoria: hay que exportar el JSON) y limpia los reportes;
+// «Mantener» solo limpia los reportes. En protagonistas el valor llega como «idProtagonista§valor».
+const TR_CAMPO={genre:'genres',subgenre:'subgenres',trope:'tropes',dinamica:'dinamicas',character:'characters',identidad:'identidades',warning:'content_warnings'};
+const TR_PROT={character:'profesiones',identidad:'identidades'};
+const TR_LBL={genre:'Género',subgenre:'Subgénero',trope:'Tropo',dinamica:'Dinámica',character:'Profesión',identidad:'Identidad',warning:'Advertencia'};
+let tagReportsData=[];
+async function cargarTagReports(){
+  const box=document.getElementById('tagReportsBox'); if(!box) return;
+  const {data,error}=await sb.from('tag_reports').select('id,book_id,tag_type,tag_value,created_at').order('created_at',{ascending:false});
+  if(error){ box.innerHTML='<div class="sol-add-title">🏷 Etiquetas que proponen quitar</div><div style="font-size:13px;color:var(--muted)">No se han podido cargar: '+escH(error.message)+'. ¿Has ejecutado el SQL de <code>tag_reports</code>?</div>'; return; }
+  tagReportsData=data||[]; renderTagReports();
+}
+function _trParse(r){ const i=r.tag_value.indexOf('§'); return i>0&&TR_PROT[r.tag_type]?{pid:r.tag_value.slice(0,i),val:r.tag_value.slice(i+1)}:{pid:null,val:r.tag_value}; }
+function renderTagReports(){
+  const box=document.getElementById('tagReportsBox'); if(!box) return;
+  const head='<div class="sol-add-title">🏷 Etiquetas que proponen quitar</div>';
+  const g=new Map();
+  tagReportsData.forEach(r=>{ const k=r.book_id+'|'+r.tag_type+'|'+r.tag_value; if(!g.has(k)) g.set(k,{book_id:r.book_id,tag_type:r.tag_type,tag_value:r.tag_value,n:0}); g.get(k).n++; });
+  const filas=[...g.values()].sort((a,z)=>z.n-a.n);
+  if(!filas.length){ box.innerHTML=head+'<div style="font-size:13px;color:var(--muted)">Nadie ha propuesto quitar ninguna etiqueta.</div>'; return; }
+  if(!books.length){ box.innerHTML=head+`<div style="font-size:13px;color:var(--muted)">Hay ${filas.length} propuesta(s). Importa el JSON de libros para revisarlas.</div>`; return; }
+  box.innerHTML=head+'<div style="display:flex;flex-direction:column;gap:6px">'+filas.map((f,i)=>{
+    const b=books.find(x=>x.id===f.book_id), {pid,val}=_trParse(f);
+    const prot=pid&&b?((b.protagonistas||[]).find(p=>p.id===pid)||{}).nombre:'';
+    const sigue=b&&_trTiene(b,f);
+    return `<div style="display:flex;align-items:center;gap:10px;font-size:13px;flex-wrap:wrap">
+      <span style="flex:none;min-width:2.2em;text-align:center;font-weight:700;color:var(--rose)" title="Personas que lo proponen">${f.n}</span>
+      <span style="flex:1;min-width:200px">${escH(TR_LBL[f.tag_type]||f.tag_type)}${prot?' de '+escH(prot):''}: <strong>${escH(val)}</strong> <span style="color:var(--muted)">· ${b?escH(b.title):'(libro no encontrado)'}${b&&!sigue?' · ya no la tiene':''}</span></span>
+      ${b&&sigue?`<button class="btn small" onclick="tagReportResolver(${i},true)" title="Quita la etiqueta del libro (exporta el JSON después) y borra estas propuestas">🗑 Quitar etiqueta</button>`:''}
+      <button class="btn small" onclick="tagReportResolver(${i},false)" title="Deja la etiqueta y borra estas propuestas">${b&&sigue?'Mantener':'Borrar aviso'}</button>
+    </div>`;}).join('')+'</div>'
+    +'<div style="font-size:12px;color:var(--muted);margin-top:6px">Número = personas que han pulsado «No encaja». Al quitar una etiqueta, recuerda «Exportar JSON» y subirlo.</div>';
+  box._filas=filas;
+}
+function _trTiene(b,f){
+  const {pid,val}=_trParse(f);
+  if(pid) return ((b.protagonistas||[]).find(p=>p.id===pid)?.[TR_PROT[f.tag_type]]||[]).includes(val);
+  return (b[TR_CAMPO[f.tag_type]]||[]).includes(val);
+}
+async function tagReportResolver(i,quitar){
+  const box=document.getElementById('tagReportsBox'); const f=box&&box._filas&&box._filas[i]; if(!f) return;
+  const b=books.find(x=>x.id===f.book_id), {pid,val}=_trParse(f);
+  if(quitar&&b){
+    const campo=TR_CAMPO[f.tag_type], pc=TR_PROT[f.tag_type], prots=b.protagonistas||[];
+    if(pid){
+      const p=prots.find(x=>x.id===pid); if(p&&p[pc]) p[pc]=p[pc].filter(v=>v!==val);
+      // del libro solo si ninguna otra protagonista la tiene (el admin vuelca las de las protagonistas al libro)
+      if(!prots.some(x=>(x[pc]||[]).includes(val))&&b[campo]) b[campo]=b[campo].filter(v=>v!==val);
+    } else {
+      if(b[campo]) b[campo]=b[campo].filter(v=>v!==val);
+      if(pc) prots.forEach(p=>{ if(p[pc]) p[pc]=p[pc].filter(v=>v!==val); }); // si no, volvería al guardar el libro
+    }
+  }
+  const err=await sbCambia(sb.from('tag_reports').delete().eq('book_id',f.book_id).eq('tag_type',f.tag_type).eq('tag_value',f.tag_value));
+  if(err){ showToast((quitar?'Etiqueta quitada del libro, pero no se han borrado las propuestas: ':'No se han borrado las propuestas: ')+err,'error'); }
+  else showToast(quitar?`«${val}» quitada de «${b?b.title:''}» ✓ — exporta el JSON para guardarlo`:'Propuestas borradas ✓');
+  if(quitar){ try{ renderBookList(); updateStats(); }catch(e){} }
+  tagReportsData=tagReportsData.filter(r=>!(r.book_id===f.book_id&&r.tag_type===f.tag_type&&r.tag_value===f.tag_value)||err);
+  renderTagReports();
+}
+
 function renderRadarPedidos(sols){
   const box=document.getElementById('solRadarTop'); if(!box) return;
   const radar=books.filter(b=>b.source==='radar');
@@ -4815,6 +4884,7 @@ async function renderAdminSolicitudes(){
   if(error){grid.innerHTML='<div class="sol-adm-empty">Error al cargar</div>';return;}
 
   renderRadarPedidos(raw||[]);
+  cargarTagReports();
 
   const q = (document.getElementById('solAdminBusqueda')?.value||'').toLowerCase().trim();
   const lista = q ? (raw||[]).filter(s=>

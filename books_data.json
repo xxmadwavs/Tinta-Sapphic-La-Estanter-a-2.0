@@ -98772,9 +98772,22 @@
     "ship": [],
     "genres": [
       "Contemporánea",
-      "Romance"
+      "Romance",
+      "Drama",
+      "Comedia Romántica"
     ],
-    "subgenres": [],
+    "subgenres": [
+      "Queer",
+      "Familia",
+      "GL Thai 🇹🇭",
+      "Autodescubrimiento",
+      "Bisexual",
+      "Coming Out",
+      "Small Town",
+      "Wattpad",
+      "Trans",
+      "No Binarie"
+    ],
     "identidades": [
       "Bisexual",
       "Lesbiana",
@@ -98784,19 +98797,52 @@
     "characters": [
       "Chef",
       "CEO",
-      "Madre Soltera"
+      "Madre Soltera",
+      "Chef ejecutiva del club gastronómico Aureum",
+      "Directora del club gastronómico Aureum"
+    ],
+    "protagonistas": [
+      {
+        "id": "pmxklrp0gvux",
+        "nombre": "Mireya",
+        "profesiones": [
+          "Chef ejecutiva del club gastronómico Aureum"
+        ],
+        "identidades": [
+          "Femme"
+        ],
+        "edad": null
+      },
+      {
+        "id": "pmxklrp0gbt5",
+        "nombre": "Astrid",
+        "profesiones": [
+          "Directora del club gastronómico Aureum"
+        ],
+        "identidades": [
+          "Femme"
+        ],
+        "edad": null
+      }
     ],
     "dinamicas": [
       "Grumpy × Sunshine",
       "Jefa × Subordinada",
       "Boss × Employee",
-      "Ice Queen × Sunshine"
+      "Ice Queen × Sunshine",
+      "Femme × Femme",
+      "Ice Queen × Softie"
     ],
     "tropes": [
       "Enemies to Lovers",
       "Forbidden Love",
       "Forced Proximity",
-      "Opposites Attract"
+      "Opposites Attract",
+      "Workplace Romance",
+      "Ice Queen × Toaster Oven",
+      "Found Family",
+      "Age Gap",
+      "Friends to Lovers"
     ],
     "edad": [
       "25–39"
@@ -98811,13 +98857,23 @@
         "region": null,
         "ciudad": "Copenhague",
         "localidad": null,
-        "lugares": []
+        "lugares": [
+          "Club gastronómico Aureum",
+          "Mansión donde se encuentra el club",
+          "Puerto de Copenhague",
+          "Barrio portuario",
+          "Vivienda de Mireya",
+          "Despacho de Astrid",
+          "Cocinas profesionales del Aureum y espacios exteriores de la ciudad"
+        ]
       }
     ],
     "epoca": "Contemporánea",
     "periodo": null,
     "tipo_mundo": "Realista",
-    "entornos": [],
+    "entornos": [
+      "Ciudad"
+    ],
     "idioma_original": "Español",
     "pais_origen": [
       "España"
@@ -98825,16 +98881,19 @@
     "ambientacion": [],
     "content_warnings": [],
     "spicy": 4,
+    "rapidez_romance": 4,
     "formato": null,
     "adaptacion": null,
     "sagaName": null,
     "sagaNum": null,
     "source": "spanish",
+    "traduccion": null,
     "editions": [],
     "saficlub": false,
     "safi_categories": [],
     "thaiclub": false,
     "thai_categories": [],
+    "publicar_desde": null,
     "canal_rec": false,
     "canal_month": null,
     "my_rec": false,
@@ -98856,13 +98915,70 @@
     "ship": [],
     "genres": [
       "Contemporánea",
-      "Romance"
+      "Romance",
+      "Drama"
     ],
-    "subgenres": [],
-    "identidades": [],
-    "characters": [],
-    "dinamicas": [],
-    "tropes": [],
+    "subgenres": [
+      "Autodescubrimiento",
+      "Queer",
+      "Familia",
+      "Segunda Oportunidad",
+      "BDSM",
+      "Deporte",
+      "Trans",
+      "No Binarie"
+    ],
+    "identidades": [
+      "Femme"
+    ],
+    "characters": [
+      "Fisioterapeuta",
+      "Fisioterapeuta deportiva",
+      "Profesora en un colegio"
+    ],
+    "protagonistas": [
+      {
+        "id": "pmxklvwj6scc",
+        "nombre": "Bárbara",
+        "profesiones": [
+          "Fisioterapeuta deportiva"
+        ],
+        "identidades": [
+          "Femme"
+        ],
+        "edad": null
+      },
+      {
+        "id": "pmxklvwj6ciy",
+        "nombre": "Lidia",
+        "profesiones": [
+          "Profesora en un colegio"
+        ],
+        "identidades": [
+          "Femme"
+        ],
+        "edad": null
+      }
+    ],
+    "dinamicas": [
+      "Femme × Femme",
+      "Fría × Cálida",
+      "Boss × Employee",
+      "Grumpy × Sunshine",
+      "Dominante × Sumisa",
+      "Top × Bottom"
+    ],
+    "tropes": [
+      "Vacation Romance",
+      "Forced Proximity",
+      "Opposites Attract",
+      "Workplace Romance",
+      "Friends to Lovers",
+      "Enemies to Lovers",
+      "Love Triangle",
+      "One Night Stand → More",
+      "Forbidden Love"
+    ],
     "edad": [],
     "pais_cultura": [
       "Maldivas"
@@ -98873,30 +98989,54 @@
         "region": null,
         "ciudad": "Ukulhas",
         "localidad": null,
+        "lugares": [
+          "Resort de Ukulhas",
+          "Bungalós",
+          "Playa",
+          "Puerto de Malé",
+          "Ferry",
+          "Restaurante del resort",
+          "Boutique local",
+          "Colegio de Lidia",
+          "Vivienda de Lidia",
+          "Antiguo domicilio compartido y entorno deportivo del West Ham"
+        ]
+      },
+      {
+        "pais": "España",
+        "region": null,
+        "ciudad": "Valencia",
+        "localidad": null,
         "lugares": []
       }
     ],
     "epoca": "Contemporánea",
-    "periodo": null,
-    "tipo_mundo": null,
-    "entornos": [],
+    "periodo": "2026",
+    "tipo_mundo": "Realista",
+    "entornos": [
+      "Restaurante",
+      "Ciudad"
+    ],
     "idioma_original": "Español",
     "pais_origen": [
       "España"
     ],
     "ambientacion": [],
     "content_warnings": [],
-    "spicy": null,
+    "spicy": 3,
+    "rapidez_romance": 3,
     "formato": null,
     "adaptacion": null,
     "sagaName": null,
     "sagaNum": null,
     "source": "spanish",
+    "traduccion": null,
     "editions": [],
     "saficlub": false,
     "safi_categories": [],
     "thaiclub": false,
     "thai_categories": [],
+    "publicar_desde": null,
     "canal_rec": false,
     "canal_month": null,
     "my_rec": false,
@@ -98918,14 +99058,74 @@
     "ship": [],
     "genres": [
       "Contemporánea",
-      "Romance"
+      "Romance",
+      "Drama",
+      "Misterio",
+      "Thriller",
+      "Comedia Romántica",
+      "Psicológico"
     ],
-    "subgenres": [],
-    "identidades": [],
-    "characters": [],
-    "dinamicas": [],
-    "tropes": [],
-    "edad": [],
+    "subgenres": [
+      "Autodescubrimiento",
+      "Queer",
+      "Familia",
+      "Coming Out",
+      "Segunda Oportunidad",
+      "Bisexual",
+      "Música",
+      "Universidad",
+      "Crimen"
+    ],
+    "identidades": [
+      "Femme"
+    ],
+    "characters": [
+      "Diseñadora industrial",
+      "Diseñadora"
+    ],
+    "protagonistas": [
+      {
+        "id": "pmxklzhgfme3",
+        "nombre": "Álex",
+        "profesiones": [
+          "Diseñadora industrial"
+        ],
+        "identidades": [
+          "Femme"
+        ],
+        "edad": 25
+      },
+      {
+        "id": "pmxklzhgfbqg",
+        "nombre": "Diana",
+        "profesiones": [
+          "Diseñadora"
+        ],
+        "identidades": [
+          "Femme"
+        ],
+        "edad": null
+      }
+    ],
+    "dinamicas": [
+      "Femme × Femme",
+      "Dominante × Sumisa",
+      "Boss × Employee"
+    ],
+    "tropes": [
+      "Forced Proximity",
+      "Jealousy Trope",
+      "Hurt/Comfort",
+      "Friends to Lovers",
+      "Enemies to Lovers",
+      "Workplace Romance",
+      "One Night Stand → More",
+      "Love Triangle",
+      "Coming Out tardío"
+    ],
+    "edad": [
+      "25–39"
+    ],
     "pais_cultura": [
       "España"
     ],
@@ -98935,28 +99135,50 @@
         "region": "Comunidad de Madrid",
         "ciudad": "Madrid",
         "localidad": null,
-        "lugares": []
+        "lugares": [
+          "Aeropuerto de Madrid",
+          "Aeropuerto de Nueva York",
+          "Tanatorio",
+          "Notaría",
+          "Apartamento de Hugo",
+          "Vivienda de Diana",
+          "Vivienda de Álex durante su etapa en Madrid",
+          "Comisaría",
+          "Hospital",
+          "Hoteles",
+          "Bares",
+          "Restaurantes",
+          "Parque",
+          "Vivienda familiar"
+        ]
       }
     ],
     "epoca": "Contemporánea",
     "periodo": null,
     "tipo_mundo": "Realista",
-    "entornos": [],
+    "entornos": [
+      "Universidad",
+      "Hospital",
+      "Ciudad"
+    ],
     "idioma_original": "Español",
     "pais_origen": null,
     "ambientacion": [],
     "content_warnings": [],
-    "spicy": null,
+    "spicy": 3,
+    "rapidez_romance": 3,
     "formato": null,
     "adaptacion": null,
     "sagaName": null,
     "sagaNum": null,
     "source": "spanish",
+    "traduccion": null,
     "editions": [],
     "saficlub": false,
     "safi_categories": [],
     "thaiclub": false,
     "thai_categories": [],
+    "publicar_desde": null,
     "canal_rec": false,
     "canal_month": null,
     "my_rec": false,
@@ -140475,13 +140697,15 @@
     "sagaName": "Paraíso Azul",
     "sagaNum": 2,
     "source": "spanish",
+    "traduccion": null,
     "editions": [],
     "saficlub": false,
     "safi_categories": [],
     "thaiclub": false,
     "thai_categories": [],
-    "canal_rec": false,
-    "canal_month": null,
+    "publicar_desde": null,
+    "canal_rec": true,
+    "canal_month": "2026",
     "my_rec": false,
     "my_rec_categories": [],
     "spine_color": "#ae754d"
