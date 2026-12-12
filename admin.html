@@ -3522,9 +3522,11 @@ async function applyBookResult(i){
 var TP_PAISES_EXTRA=['Perú','Rusia','Irlanda','Portugal','Grecia','Turquía','Egipto','Marruecos','Cuba','Venezuela','Uruguay','Ecuador','Bolivia','Paraguay','Camboya','Laos','Myanmar','Indonesia','Malasia','Singapur','Hong Kong','Suecia','Noruega','Dinamarca','Finlandia','Islandia','Suiza','Austria','Bélgica','Polonia','Ucrania','Nueva Zelanda','Países Bajos','Nepal','Pakistán','Israel','Irán','Arabia Saudita','Kenia','Nigeria','Sudáfrica'];
 var TP_ALIAS_PAIS={'inglaterra':['Reino Unido','Inglaterra'],'escocia':['Reino Unido','Escocia'],'gales':['Reino Unido','Gales'],'irlandadelnorte':['Reino Unido','Irlanda del Norte'],'granbretana':['Reino Unido',''],'uk':['Reino Unido',''],'eeuu':['Estados Unidos',''],'usa':['Estados Unidos',''],'corea':['Corea del Sur',''],'holanda':['Países Bajos','']};
 var TP_PROF={actriz:'Actriz',famosa:'Famosa',abogada:'Abogada',arqueologa:'Arqueóloga',artista:'Artista',azafata:'Azafata',bailarina:'Bailarina',bombera:'Bombera',bruja:'Bruja',camarera:'Camarera',cantante:'Cantante',ceo:'CEO',chef:'Chef',cientifica:'Científica',deportista:'Deportista',tenista:'Deportista',detective:'Detective',diosa:'Diosa',doctora:'Doctora / Médica',medica:'Doctora / Médica',editora:'Editora',empresaria:'Empresaria',enfermera:'Enfermera',escritora:'Escritora',estudiante:'Estudiante',farmaceutica:'Farmacéutica',florista:'Florista',fotografa:'Fotógrafa',futbolista:'Futbolista',granjera:'Granjera',guardaespaldas:'Guardaespaldas',hacker:'Hacker',inspectora:'Inspectora',investigadora:'Investigadora',jardinera:'Jardinera',millonaria:'Millonaria / Billonaria',billonaria:'Millonaria / Billonaria',piloto:'Piloto',pirata:'Pirata',policia:'Policía',politica:'Política',profesora:'Profesora',psicologa:'Psicóloga',reportera:'Reportera / Periodista',periodista:'Reportera / Periodista',tatuadora:'Tatuadora',veterinaria:'Veterinaria',
-  empleada:'Empleada',ejecutiva:'Ejecutiva / Directiva',directiva:'Ejecutiva / Directiva',arquitecta:'Diseñadora / Arquitecta',disenadora:'Diseñadora / Arquitecta',marketing:'Marketing / Ventas',vendedora:'Marketing / Ventas',militar:'Militar',soldado:'Militar',mafiosa:'Criminal / Mafia',mafia:'Criminal / Mafia',criminal:'Criminal / Mafia',ladrona:'Criminal / Mafia',ingeniera:'Ingeniera / Informática',informatica:'Ingeniera / Informática',programadora:'Ingeniera / Informática',mecanica:'Oficios / Mecánica',carpintera:'Oficios / Mecánica',fontanera:'Oficios / Mecánica',bibliotecaria:'Curadora / Bibliotecaria',curadora:'Curadora / Bibliotecaria',influencer:'Influencer / Creadora',youtuber:'Influencer / Creadora',cazadora:'Cazadora',escort:'Escort / Trabajadora sexual',prostituta:'Escort / Trabajadora sexual',fisioterapeuta:'Fisioterapeuta',religiosa:'Religiosa',monja:'Religiosa',sacerdotisa:'Religiosa',stripper:'Stripper',panadera:'Panadera',repostera:'Panadera',espia:'Agente secreta / Espía',secretaria:'Asistente / Secretaria',asistente:'Asistente / Secretaria',barista:'Barista',bartender:'Bartender',boxeadora:'Boxeadora / Luchadora',luchadora:'Boxeadora / Luchadora',contable:'Contable / Financiera',financiera:'Contable / Financiera',banquera:'Contable / Financiera',dentista:'Dentista',jueza:'Jueza',maquilladora:'Maquilladora / Estilista',estilista:'Maquilladora / Estilista',peluquera:'Maquilladora / Estilista',mercenaria:'Mercenaria / Asesina',asesina:'Mercenaria / Asesina',sicaria:'Mercenaria / Asesina',ninera:'Niñera',streamer:'Streamer / Gamer',gamer:'Streamer / Gamer',traductora:'Traductora',idol:'Idol',ilustradora:'Ilustradora / Dibujante',dibujante:'Ilustradora / Dibujante',dj:'DJ / Productora musical',
+  empleada:'Empleada',ejecutiva:'Ejecutiva / Directiva',directiva:'Ejecutiva / Directiva',arquitecta:'Diseñadora / Arquitecta',disenadora:'Diseñadora / Arquitecta',marketing:'Marketing / Ventas',vendedora:'Marketing / Ventas',militar:'Militar',soldado:'Militar',mafiosa:'Criminal / Mafia',mafia:'Criminal / Mafia',criminal:'Criminal / Mafia',ladrona:'Criminal / Mafia',ingeniera:'Ingeniera / Informática',informatica:'Ingeniera / Informática',programadora:'Ingeniera / Informática',mecanica:'Oficios / Mecánica',carpintera:'Oficios / Mecánica',fontanera:'Oficios / Mecánica',bibliotecaria:'Curadora / Bibliotecaria',curadora:'Curadora / Bibliotecaria',influencer:'Influencer / Creadora',youtuber:'Influencer / Creadora',cazadora:'Cazadora',escort:'Escort / Trabajadora sexual',prostituta:'Escort / Trabajadora sexual',fisioterapeuta:'Fisioterapeuta',religiosa:'Religiosa',monja:'Religiosa',sacerdotisa:'Religiosa',stripper:'Stripper',panadera:'Panadera',repostera:'Panadera',espia:'Agente secreta / Espía',secretaria:'Asistente / Secretaria',asistente:'Asistente / Secretaria',barista:'Barista',bartender:'Bartender',boxeadora:'Boxeadora / Luchadora',luchadora:'Boxeadora / Luchadora',contable:'Contable / Financiera',financiera:'Contable / Financiera',banquera:'Contable / Financiera',dentista:'Dentista',jueza:'Jueza',maquilladora:'Maquilladora / Estilista',estilista:'Maquilladora / Estilista',peluquera:'Maquilladora / Estilista',mercenaria:'Mercenaria / Asesina',asesina:'Mercenaria / Asesina',sicaria:'Mercenaria / Asesina',ninera:'Niñera',streamer:'Streamer / Gamer',gamer:'Streamer / Gamer',traductora:'Traductora',idol:'Idol',ilustradora:'Ilustradora / Dibujante',dibujante:'Ilustradora / Dibujante',dj:'DJ / Productora musical',directora:'Ejecutiva / Directiva',analista:'Contable / Financiera',auditora:'Contable / Financiera',
   entrenadora:'Entrenadora',instructora:'Entrenadora',librera:'Librera',costurera:'Costurera',modista:'Modista',poeta:'Poeta',poetisa:'Poeta',perfumista:'Perfumista',medium:'Médium',consultora:'Consultora',criada:'Empleada doméstica',sirvienta:'Empleada doméstica',acrobata:'Artista de circo',trapecista:'Artista de circo'};
-var TP_ENTORNO={hospital:'Hospital',oficina:'Oficina',universidad:'Universidad',instituto:'Instituto',cafeteria:'Cafetería',restaurante:'Restaurante',libreria:'Librería',palacio:'Palacio',isla:'Isla',empresa:'Empresa',plantacion:'Campo',finca:'Campo',granja:'Campo',hacienda:'Campo',pueblo:'Pueblo pequeño',universitario:'Universidad',universitaria:'Universidad',universitarios:'Universidad',universitarias:'Universidad'};
+var TP_ENTORNO={hospital:'Hospital',oficina:'Oficina',universidad:'Universidad',instituto:'Instituto',cafeteria:'Cafetería',restaurante:'Restaurante',libreria:'Librería',palacio:'Palacio',isla:'Isla',empresa:'Empresa',plantacion:'Campo',finca:'Campo',granja:'Campo',hacienda:'Campo',pueblo:'Pueblo pequeño',universitario:'Universidad',universitaria:'Universidad',universitarios:'Universidad',universitarias:'Universidad',
+  empresarial:'Empresa',corporativo:'Empresa',corporativa:'Empresa',corporativas:'Empresa',oficinas:'Oficina',restaurantes:'Restaurante',hospitales:'Hospital',cafeterias:'Cafetería',librerias:'Librería',
+  criminal:'Mundo criminal',criminales:'Mundo criminal',yakuza:'Mundo criminal',mafia:'Mundo criminal',mafiosa:'Mundo criminal',mafioso:'Mundo criminal',cartel:'Mundo criminal',triada:'Mundo criminal'};
 var TP_NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
 
 function tpNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
@@ -3691,6 +3693,13 @@ function tpEdadCat(v){
   return tpAgeValue(v);
 }
 /* profesiones: acepta etiquetas exactas, variantes («Bailarina exótica») y sinónimos (TP_PROF). Lo que sea una frase larga no se reporta como «no reconocido» */
+/* Profesión escrita libremente → categoría de la lista por sinónimos (TP_PROF): «Analista financiera» → Contable / Financiera,
+   «Directora» → Ejecutiva / Directiva. null si no hay ninguna palabra conocida (se queda tal cual, como chip ✎). */
+function tpProfCanon(x){
+  var w=tpNorm(x).split(/\s+/);
+  for(var i=0;i<w.length;i++){ if(TP_PROF[w[i]]&&CHARACTERS.indexOf(TP_PROF[w[i]])>=0) return TP_PROF[w[i]]; }
+  return null;
+}
 function tpProfItems(val,unknown,quiet){
   var n=0,items=[];
   tpSplitList(val).forEach(function(it){items.push(it);});
@@ -3955,7 +3964,7 @@ function runTablePaste(text){
   if(!res.detected) return res;
   var unknown=res.unknown;
   var city='',region='',country='',others=[],lugaresGen=[],epocaRow=null,explicitN=null,explicitTotal=null;
-  var prot=[],sagaName='',sagaNum='',isbn='',year='',pages='',seccion='',spicyKV=null,periodoTxt='',titleDone=false,origenV='';
+  var prot=[],sagaName='',sagaNum='',isbn='',year='',pages='',seccion='',spicyKV=null,periodoTxt='',titleDone=false,origenV='',epubLang=null,noTraduccion=false;
 
   function loc(t){ /* texto libre de "País y localización" */
     var m;
@@ -4013,6 +4022,13 @@ function runTablePaste(text){
       var nn=tpNorm(P1.nombre);if(nn.length<2) continue;
       var mm=nraw.match(new RegExp('(?:^| )(?:de|del) '+nn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: |$)'));
       if(mm) return {id:pdOrder[i],stem:nraw.slice(0,mm.index).replace(/ /g,'')+'de'};
+    }
+    /* solo el nombre de pila: «Profesión principal de Shio» cuando la protagonista es «Shio Enomoto» */
+    var fnHits=pdOrder.filter(function(id){var P=pd[id];return P.nombre&&/\s/.test(P.nombre.trim());}).map(function(id){
+      var fn=cleanStr(pd[id].nombre.trim().split(/\s+/)[0]);return {id:id,fn:fn};}).filter(function(x){return x.fn.length>=3;});
+    for(i=0;i<fnHits.length;i++){
+      var F=fnHits[i],uniq=fnHits.filter(function(o){return o.fn===F.fn;}).length===1;
+      if(uniq&&k.length>F.fn.length&&k.slice(-F.fn.length)===F.fn) return {id:F.id,stem:k.slice(0,k.length-F.fn.length)};
     }
     /* «Edad de Jeans», «Profesión de Luk Nai», «Categoría de edad de Jeans»…: el prefijo no distingue mayúsculas; el nombre sí empieza en mayúscula */
     var rawS=String(raw||'').trim();
@@ -4109,8 +4125,9 @@ function runTablePaste(text){
     var out=[],R=P.raw||{};
     function add(x){
       x=String(x||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').replace(/[.\s]+$/,'').trim();
+      if(!tpExact(x,CHARACTERS)) x=x.split(/\s+(?:en|de|del|para)\s+(?=(?:la\s+|el\s+)?[A-ZÁÉÍÓÚÑ])/)[0].trim(); /* empresa o lugar concreto */
       if(!x||x.split(/\s+/).length>6||tpUnspec(x)) return;
-      var v=tpExact(x,CHARACTERS)||tpCap(x);
+      var v=tpExact(x,CHARACTERS)||tpProfCanon(x)||tpCap(x);
       if(out.indexOf(v)<0) out.push(v);
     }
     function neg(t){return !t||tpUnspec(t)||/^\s*(ninguna?|no\b|sin\b|pendiente|provisional)/i.test(t);}
@@ -4173,7 +4190,7 @@ function runTablePaste(text){
     var m;
     if(protKV(k,v,curRaw)) return true;
     /* filas descartadas / no confirmadas / justificaciones / datos ajenos a la ficha: nunca se recogen */
-    if(/descartad|noconfirmad|sinconfirmar|sinequivalencia/.test(k)||k.indexOf('justificacion')===0||/^profesionessecundarias/.test(k)) return true;
+    if(/descartad|noconfirmad|sinconfirmar|sinequivalencia|noseleccionad|noincluid|excluid/.test(k)||k.indexOf('justificacion')===0||/^profesionessecundarias/.test(k)) return true;
     if(/^(advertenciasdecontenido|advertencias|contentwarnings|triggerwarnings|avisosdecontenido)$/.test(k)){res.filled+=tpWarnings(v,res);return true;}
     if(/^(dinamicadepareja|dinamicaprincipal|dinamica)$/.test(k)){var dn0=tpScan(v,DINAMICAS,sel.dinamicas);res.filled+=dn0;if(!dn0) res.filled+=tpDinamicaCustom(v);return true;}
     if(k==='titulo'||k==='titulooriginal'||k==='titulodellibro'||k==='titulocompleto'){
@@ -4195,7 +4212,7 @@ function runTablePaste(text){
       if(!tpUnspec(v)&&!sagaName) sagaName=String(v).split(/\s+[\/|]\s+/)[0].replace(/\s*\([^)]*\)\s*$/,'').trim();
       return true;
     }
-    if(/^(numerodelibro|numeroenlaserie|numeroenlasaga|libroenlaserie|numerodeserie|libro)$/.test(k)){
+    if(/^(numerodelibro|numeroenlaserie|numeroenlasaga|libroenlaserie|numerodeserie|libro|numerodentrodelaserie|numerodentrodelasaga|posicionenlaserie|ordenenlaserie)$/.test(k)){
       m=String(v).match(/\d+(?:[.,]\d+)?/);if(m&&sagaNum==='') sagaNum=m[0].replace(',','.');return true;
     }
     if(/^(anodepublicacion|anopublicacion|ano|anodeedicion|fechadepublicacion|publicacion)$/.test(k)){
@@ -4237,6 +4254,7 @@ function runTablePaste(text){
     if(/^(pais|paisprincipal|paisdelahistoria|paisdeambientacion|paisdelaambientacion)$/.test(k)){if(!tpUnspec(v)) country=tpHead(v);return true;}
     if(/^(estado|region|provincia|estadoprincipal|regionprincipal|regionoestado|regionoestadoprincipal|estadoregion|estadooregion|regionestadooprovincia|regionestadooprovinciaprincipal|regionestadoprovincia|regionestadoprovinciaprincipal)$/.test(k)){if(!tpUnspec(v)) region=tpRegionClean(v);return true;}
     if(/^(ciudad|ciudadprincipal|ciudaddelahistoria)$/.test(k)){if(!tpUnspec(v)) city=tpHead(v);return true;}
+    if(/^otrasciudades/.test(k)&&/mencionad|novisitad/.test(k)) return true; /* «Otras ciudades mencionadas»: no transcurre allí */
     if(/^otrasciudades/.test(k)){if(tpUnspec(v)) return true;tpPlaceHeads(String(v).indexOf(';')>=0?v:String(v).replace(/,\s+(?=[A-ZÁÉÍÓÚÑ])/g,';')).forEach(function(x){others.push(x);});return true;}
     if(k==='localizacionprincipal'){
       res.filled+=tpEntornos(v);
@@ -4254,13 +4272,23 @@ function runTablePaste(text){
     if(/^otras?localizacion/.test(k)){
       var semi=/;/.test(v);
       v=String(v).replace(/\s+y\s+(otr[oa]s)\s/i,', $1 ');
-      tpPlaceHeads(v).forEach(function(x){if(semi&&!tpIsArea(x)) others.push(x);else lugaresGen.push(tpCap(x));});
+      if(!semi) v=v.split(/\.\s+/).map(function(f){return f.replace(/^(?:tambi[eé]n\s+)?(?:aparecen?|se\s+mencionan?|destacan?)\s+/i,'').replace(/^tambi[eé]n\s+/i,'');}).join(', ');
+      var piezas=[];
+      tpPlaceHeads(v).forEach(function(x){ /* «A y B» dentro de la lista, si ambas partes son cortas */
+        var yy=x.match(/^(.+?)\s+y\s+(.+)$/);
+        if(yy&&yy[1].split(/\s+/).length<=4&&yy[2].split(/\s+/).length<=4) piezas.push(yy[1].replace(/^(?:el|la|los|las)\s+/i,''),yy[2].replace(/^(?:el|la|los|las)\s+/i,''));
+        else piezas.push(x);
+      });
+      piezas.forEach(function(x){if(semi&&!tpIsArea(x)) others.push(x);else lugaresGen.push(tpCap(x));});
       return true;
     }
     if(k==='paisdeorigen'){if(!tpUnspec(v)) origenV=tpHead(v);return true;}
     if(k==='idiomaoriginal'){
+      if(tpUnspec(v)||/^\s*no\b/i.test(v)) return true;      /* «No indicado en el EPUB. El texto está en español» no dice el original */
       var idm=tpSingleMatch(v,IDIOMAS_ORIGINAL);if(idm){sel.idioma_original=idm;res.filled++;}return true;
     }
+    if(/^idioma(del(epub|libro|texto)|deledicion)$/.test(k)){if(!tpUnspec(v)) epubLang=tpSingleMatch(v,IDIOMAS_ORIGINAL);return true;}
+    if(k==='traduccion'){noTraduccion=/^\s*(no\b|ninguna?|sin\b)/i.test(v);return true;}
     if(k==='tipodemundo'||k==='tipomundo'){
       var mu=tpSingleMatch(v,TIPOS_MUNDO)||tpMundoKeyword(v);
       if(mu){sel.tipo_mundo=mu;res.filled++;}return true;
@@ -4277,6 +4305,7 @@ function runTablePaste(text){
       var ex=tpExact(k,groups[i][0])||(rem&&rem!==k?tpExact(rem,groups[i][0]):null);
       if(ex){
         if(!tpTokens(v).length) return true;
+        if(/^\s*(no|ninguna?)\b/i.test(v)) return true;       /* «No seleccionado. …», «No. …»: la etiqueta NO va */
         if(groups[i][1].indexOf(ex)<0){groups[i][1].push(ex);res.filled++;}
         return true;
       }
@@ -4430,6 +4459,8 @@ function runTablePaste(text){
 
   /* Sección: la indicada en la tabla, o la deducida del país/idioma (solo si aún está la de por defecto y no se está editando un libro) */
   var srcKey=null,srcExplicit=false;
+  /* Sin idioma original en la tabla, pero el libro NO es una traducción: el original es el idioma del EPUB */
+  if(!sel.idioma_original&&epubLang&&noTraduccion){sel.idioma_original=epubLang;res.filled++;res.notes.push('Idioma original: '+epubLang+' (no es traducción)');}
   if(seccion){srcKey=tpSectionKey(seccion);srcExplicit=!!srcKey;if(!srcKey) res.notes.push('Sección no reconocida: '+String(seccion).slice(0,30));}
   else{srcKey=tpInferSource(mainPais,sel.idioma_original);}
   if(srcKey&&(srcExplicit||(!editingId&&sel.source==='thais'))){
