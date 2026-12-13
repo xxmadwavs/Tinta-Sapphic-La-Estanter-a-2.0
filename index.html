@@ -2183,7 +2183,7 @@ html:has(#tbrDlg[open]){overflow:hidden}
 .card-qa{position:absolute;inset:0;z-index:3;pointer-events:none}
 .shelf-acts{position:absolute;left:6px;right:6px;bottom:6px;z-index:3;display:flex;justify-content:center;gap:2px;padding:4px;border-radius:999px;
   background:color-mix(in srgb,var(--surface) 90%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
-@media (hover:hover){#shelfView .shelf-book:hover .shelf-acts,#booksContainer .book-card:hover .shelf-acts,.shelf-acts:focus-within{opacity:1;transform:none;pointer-events:auto}}
+@media (hover:hover) and (pointer:fine){#shelfView .shelf-book:hover .shelf-acts,#booksContainer .book-card:hover .shelf-acts,.shelf-acts:focus-within{opacity:1;transform:none;pointer-events:auto}}
 .acts-open>.shelf-acts{opacity:1;transform:none;pointer-events:auto}
 .shelf-act{display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0}
 .shelf-act .shelf-ico{width:17px;height:17px}
@@ -2195,13 +2195,15 @@ html:has(#tbrDlg[open]){overflow:hidden}
 .shelf-act.is-on.is-dnf{background:var(--rose);color:#fff}
 .shelf-act.is-remove:hover,.shelf-act.is-remove:focus-visible{color:var(--rose)}
 .shelf-acts-toggle{display:none}
-@media (hover:none){
+@media (hover:none),(pointer:coarse){
   .shelf-acts-toggle{display:flex;align-items:center;justify-content:center;position:absolute;top:6px;right:6px;z-index:4;width:28px;height:28px;border:0;border-radius:50%;pointer-events:auto;
     background:color-mix(in srgb,var(--surface) 90%,transparent);color:var(--text);font-size:16px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);padding:0;cursor:pointer}
   .card-qa .shelf-acts-toggle{top:auto;bottom:6px;left:6px;right:auto} /* en el catálogo, arriba están el spicy y los adornos de temporada */
   .card-qa .shelf-acts{bottom:40px;gap:0;padding:3px} /* encima del «⋯», que está abajo a la izquierda */
   .card-qa .shelf-act{width:28px;height:28px}
 }
+/* mantener pulsada la portada en el móvil: sin menú del sistema ni selección */
+@media (hover:none),(pointer:coarse){#booksContainer .book-cover-box,#shelfView .shelf-book-cover{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 @media (prefers-reduced-motion:reduce){.shelf-acts{transition:none}}
 .toast .toast-act{flex:none;margin-left:.25rem;padding:.3rem .7rem;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .toast .toast-act:hover,.toast .toast-act:focus-visible{background:color-mix(in srgb,currentColor 14%,transparent)}
@@ -12837,9 +12839,31 @@ function _shelfActsHTML(id){
   const st=myReadingStatus[id], q=String(id).replace(/'/g,"\\'");
   const btns=_SHELF_ACTS.map(([k,lb])=>`<button type="button" class="shelf-act is-${k}${st===k?' is-on':''}" aria-pressed="${st===k}" title="${st===k?'Ya está en «'+lb+'»':lb}" onclick="event.stopPropagation();shelfQuickAct('${q}','${k}',this)">${_shelfIco(k)}<span class="shelf-book-sr">${lb}</span></button>`).join('');
   const quitar=st?`<button type="button" class="shelf-act is-remove" title="Quitar de mi estantería" onclick="event.stopPropagation();shelfQuickAct('${q}','remove',this)"><svg class="shelf-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_SHELF_ICO_QUITAR}</svg><span class="shelf-book-sr">Quitar de mi estantería</span></button>`:'';
-  return `<button type="button" class="shelf-acts-toggle" aria-label="Cambiar estado" onclick="event.stopPropagation();event.preventDefault();this.parentElement.classList.toggle('acts-open')">⋯</button>`
+  return `<button type="button" class="shelf-acts-toggle" aria-label="Cambiar estado de lectura" onclick="event.stopPropagation();event.preventDefault();this.parentElement.classList.toggle('acts-open')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>`
     +`<div class="shelf-acts" role="group" aria-label="Estado de lectura" onclick="event.stopPropagation()">${btns}${quitar}</div>`;
 }
+/* Móvil: mantener pulsada una portada (Explorar o Mi estantería) abre la barra de estados en vez de entrar en el libro.
+   Tocar en otro sitio la cierra. */
+(function(){
+  let t=null,x0=0,y0=0,host=null,blockUntil=0;
+  const HOST_SEL='#booksContainer .book-cover-box, #shelfView .shelf-book-cover';
+  function hostOf(el){ const c=el.closest(HOST_SEL); if(!c) return null; return c.querySelector('.card-qa')||(c.classList.contains('shelf-book-cover')?c:null); }
+  function cancel(){ clearTimeout(t); t=null; }
+  document.addEventListener('touchstart',e=>{
+    const tgt=e.target instanceof Element?e.target:null; if(!tgt) return;
+    document.querySelectorAll('.acts-open').forEach(o=>{ if(!o.contains(tgt)) o.classList.remove('acts-open'); });
+    if(tgt.closest('.shelf-acts,.shelf-acts-toggle')) return;
+    host=hostOf(tgt); if(!host||e.touches.length!==1) return;
+    x0=e.touches[0].clientX; y0=e.touches[0].clientY;
+    cancel(); t=setTimeout(()=>{ t=null; host.classList.add('acts-open'); blockUntil=Date.now()+800; try{navigator.vibrate&&navigator.vibrate(12);}catch(_){} },450);
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{ if(t&&(Math.abs(e.touches[0].clientX-x0)>10||Math.abs(e.touches[0].clientY-y0)>10)) cancel(); },{passive:true});
+  document.addEventListener('touchend',cancel,{passive:true});
+  document.addEventListener('touchcancel',cancel,{passive:true});
+  document.addEventListener('contextmenu',e=>{ if(Date.now()<blockUntil||(e.target instanceof Element&&e.target.closest(HOST_SEL)&&t)) e.preventDefault(); });
+  document.addEventListener('click',e=>{ if(Date.now()<blockUntil&&e.target instanceof Element&&e.target.closest(HOST_SEL)&&!e.target.closest('.shelf-acts')){ e.stopPropagation(); e.preventDefault(); blockUntil=0; } },true);
+})();
+
 function shelfQuickAct(id,k,btn){
   if(!currentUser){ openAuthModal(); return; }
   const st=myReadingStatus[id];
