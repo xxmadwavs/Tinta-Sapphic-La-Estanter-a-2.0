@@ -10724,7 +10724,7 @@ async function renderSolicitudes(){
     return;
   }
 
-  const lista = await sbFetchAll('solicitudes','*',q=>q.order('fecha',{ascending:false}));
+  const lista = await sbFetchAll('solicitudes','*',q=>q.order('fecha',{ascending:false}).order('id'));
 
   renderKanban(lista||[]);
   renderMisSolicitudes(lista||[], currentUser.id);
@@ -11015,7 +11015,7 @@ document.getElementById('authModal').addEventListener('click',e=>{if(e.target.id
 
 async function checkSolicitudesNotif(){
   if(!currentUser) return;
-  const lista = await sbFetchAll('solicitudes','id,titulo,subido,user_id',q=>q.eq('user_id',currentUser.id));
+  const lista = await sbFetchAll('solicitudes','id,titulo,subido,user_id',q=>q.eq('user_id',currentUser.id).order('id'));
   if(!lista?.length) return;
   const NOTIF_KEY = 'ts_sol_notif_'+currentUser.id;
   const yaVistas = JSON.parse(localStorage.getItem(NOTIF_KEY)||'[]');
@@ -11880,8 +11880,9 @@ async function loadMyReadingStatus(){
   // de myReadingReadAt de más abajo sigue esperando a que ambas terminen
   // antes de ejecutarse, igual que antes (Fase 10.5B).
   const [data,logData]=await Promise.all([
-    sbFetchAll('reading_status','book_id,status,read_at',q=>q.eq('user_id',currentUser.id)),
-    sbFetchAll('reading_log','id,book_id,started_at,read_at,started_precision,read_precision',q=>q.eq('user_id',currentUser.id).order('read_at',{ascending:true,nullsFirst:false}))
+    // Orden ÚNICO (book_id / id): sin él, con más de 1000 filas las páginas pueden repetir filas y saltarse otras
+    sbFetchAll('reading_status','book_id,status,read_at',q=>q.eq('user_id',currentUser.id).order('book_id')),
+    sbFetchAll('reading_log','id,book_id,started_at,read_at,started_precision,read_precision',q=>q.eq('user_id',currentUser.id).order('read_at',{ascending:true,nullsFirst:false}).order('id'))
   ]);
   myReadingStatus={};
   myReadingReadAt={};
