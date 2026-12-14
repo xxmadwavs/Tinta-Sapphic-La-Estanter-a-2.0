@@ -2205,6 +2205,17 @@ html:has(#tbrDlg[open]){overflow:hidden}
 /* mantener pulsada la portada en el móvil: sin menú del sistema ni selección */
 @media (hover:none),(pointer:coarse){#booksContainer .book-cover-box,#shelfView .shelf-book-cover{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 @media (prefers-reduced-motion:reduce){.shelf-acts{transition:none}}
+/* Explorar con el aspecto de «Mi estantería»: sin recuadro, portada con sombra y debajo título y autora pequeños.
+   «body #booksContainer» gana a los estilos de las tarjetas en los temas de Halloween y Navidad. */
+@media (min-width:640px){body #booksContainer .books-grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:1.7rem 1.2rem}}
+body #booksContainer .book-card,body #booksContainer .book-card:hover{background:transparent;border:0;box-shadow:none;transform:none;overflow:visible}
+body #booksContainer .book-cover-wrap{border-radius:var(--radius);box-shadow:0 10px 22px -12px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.16);transition:transform .2s ease,box-shadow .2s ease}
+body #booksContainer .book-card:hover .book-cover-wrap{transform:translateY(-3px);box-shadow:0 0 0 1px var(--border2),0 16px 28px -12px rgba(0,0,0,.6)}
+body #booksContainer .book-card:hover .book-cover-box .shelf-acts{transform:translateY(-3px)}
+body #booksContainer .book-card-body{padding:.7rem .1rem 0}
+body #booksContainer .book-title{display:-webkit-box;min-height:0;font-family:inherit;font-size:13px;font-weight:500;line-height:1.3;margin-bottom:1px}
+body #booksContainer .book-author{font-size:11.5px;margin-bottom:0}
+@media (prefers-reduced-motion:reduce){body #booksContainer .book-cover-wrap{transition:none}body #booksContainer .book-card:hover .book-cover-wrap{transform:none}}
 .toast .toast-act{flex:none;margin-left:.25rem;padding:.3rem .7rem;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .toast .toast-act:hover,.toast .toast-act:focus-visible{background:color-mix(in srgb,currentColor 14%,transparent)}
 </style>
@@ -4573,7 +4584,7 @@ const DATA_URL     = 'books_data.json';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const SPICY_LABELS = ['0/5 Sin Steam','1/5 Mini Steam','2/5 Soft Steam','3/5 Spicy Light','4/5 Spicy','5/5 Infernal 🔥'];
-const EDAD_LABELS = ['Young Adult (15–18)','New Adult (18–24)','25–39','+40'];
+const EDAD_LABELS = ['Young Adult (15–18)','New Adult (18–24)','25–39','+40','Inmortal (+100)'];
 const SPICY_ICONS  = ['','🌶','🌶🌶','🌶🌶🌶','🌶🌶🌶🌶','🌶🌶🌶🌶🌶'];
 const SPICY_UNKNOWN_LABEL = '? Nivel desconocido';
 const SPICY_UNKNOWN_ICON  = '❓';
@@ -4699,7 +4710,7 @@ const VALID_TAGS={
   dinamica:['Bodyguard × VIP','Boss × Employee','Butch × Femme','Dominante × Sumisa','Femme × Femme','Fría × Cálida','Grumpy × Sunshine','Ice Queen × Softie','Ice Queen × Sunshine','Jefa × Subordinada','Masc × Femme','Mentora × Aprendiz','Nerd × Popular','Protectora × Delicada','Realeza × Plebeya','Rich × Poor','Soft Butch × Femme','Switch × Switch','Top × Bottom','Vampira × Humana'],
   character:['Abogada','Actriz','Agente secreta / Espía','Ángel','Arqueóloga','Artista','Artista de circo','Asistente / Secretaria','Azafata','Bailarina','Barista','Bartender','Boxeadora / Luchadora','Bruja','Camarera','Cantante','Cazadora','CEO','Chef','Científica','Consultora','Contable / Financiera','Costurera','Criminal / Mafia','Curadora / Bibliotecaria','Demonio','Dentista','Deportista','Directora de cine','Diseñadora / Arquitecta','Diseñadora de moda','DJ / Productora musical','Doctora / Médica','Ejecutiva / Directiva','Empleada','Empleada doméstica','Empresaria','Entrenadora','Escort / Trabajadora sexual','Escritora','Estudiante','Famosa','Femme','Fisioterapeuta','Florista','Futbolista','Granjera','Guardaespaldas','Ice Queen','Idol','Ilustradora / Dibujante','Influencer / Creadora','Ingeniera / Informática','Investigadora','Jueza','Librera','Madre Soltera','Maquilladora / Estilista','Marketing / Ventas','Médium','Mercenaria / Asesina','Militar','Millonaria / Billonaria','Modelo','Modista','Mujer Lobo','Música','Niñera','Oficios / Mecánica','Organizadora de eventos','Panadera','Perfumista','Piloto','Pirata','Poeta','Policía','Política','Profesora','Psicóloga','Realeza','Recursos Humanos','Religiosa','Reportera / Periodista','Sirena','Streamer / Gamer','Stripper','Terapeuta sexual','Traductora','Vampira','Veterinaria','Zombie'],
   identidad:['Asexual','Bisexual','Butch','Femme','Grumpy','Ice Queen','Introvertida','Lesbiana','Masc','Nerd','Queer','Soft Butch','Sunshine'],
-  edad:['Young Adult (15–18)','New Adult (18–24)','25–39','+40'],
+  edad:['Young Adult (15–18)','New Adult (18–24)','25–39','+40','Inmortal (+100)'],
   warning:['Abandono','Aborto','Abuso de Poder','Abuso Emocional / Gaslighting','Abuso Infantil','Abuso Sexual','Acoso / Hostigamiento','Acoso Cibernético','Acoso Sexual','Adopción Involuntaria','Adulto con Menor (relación)','Alcohol','Ansiedad / Ataques de Pánico','Anticoncepción sin Consentimiento','Autolesión','Bifobia','Bullying','Clasismo','Conflictos Familiares','Consentimiento Dudoso (Dub-Con)','Contenido Adulto (R18)','Crímenes de Odio','Crueldad Animal','Depresión','Disociación','Distanciamiento Familiar / Rechazo','Drogado sin Consentimiento','Drogas / Consumo de Sustancias','Embarazo Forzado','Enfermedad Mental','Enfermedad Terminal','Esclavitud','Esclavitud Sexual','Gordofobia / Fobia Corporal','Grooming','Guerra / Conflicto Armado','Homofobia','Hospitalización Psiquiátrica','Ideación Suicida','Incesto','Infantilización','Infertilidad / Pérdida Gestacional','Infidelidad','Islamofobia','Juego Patológico','Lesbofobia','Maltrato / Muerte de Animal','Maltrato Físico','Manipulación Psicológica','Matrimonio Forzado','Misoginia','Muerte','Muerte de un Ser Querido','Outing (revelar orientación sin consentimiento)','Parto / Complicaciones','Pensamientos Intrusivos / TOC','Persecución Religiosa','Pornografía de Venganza','Prostitución / Trabajo Sexual','PTSD / Trauma','Queerofobia / LGTBfobia','Racismo','Relación Tóxica','Secuestro / Cautiverio','Sin Consentimiento (Non-Con)','Sobredosis','Stalking','Suicidio / Intento de Suicidio','Terapia de Conversión','Terrorismo','Tráfico de Personas','Tráfico Sexual','Traición del Propio Cuerpo','Transfobia','Trastorno Bipolar','Trastornos Alimentarios','Trauma Mental','Trauma Religioso','Vergüenza Sexual (Slut Shaming)','Violación','Violación Grupal','Violencia Doméstica','Violencia Gráfica','Violencia sobre Personajes Secundarios']
 };
 const SPICY_MIN_VOTES=2;
@@ -6714,33 +6725,20 @@ function renderGrid(books, total, totalPages){
   const guestNote=currentUser?'':`<div class="guest-note"><span>🔒 Inicia sesión para valorar, ver el nivel spicy y guardar libros en tu estantería.</span><button type="button" class="guest-note-btn" onclick="openAuthModal()">Entrar o registrarme</button></div>`;
   let html=guestNote+`<div class="books-grid">${books.map(b=>{
     const r=ratingsMap[b.id]||{avg:0,count:0};
-    const myScore=myRatings[b.id]||0;
     const authorStr=(b.authors||[]).join(', ')||'—';
     const coverEl=b.cover?`<img class="book-cover" src="${b.cover}" alt="${escHtml(b.title)}" data-cover-state="loading" loading="lazy" decoding="async" onload="this.dataset.coverState='loaded';this.parentElement.classList.remove('cover-pending')" onerror="this.parentElement.classList.remove('cover-pending');this.parentElement.classList.add('cover-error');this.outerHTML='<div class=book-cover-ph>✦</div>'">`:`<div class="book-cover-ph book-cover-ph--missing" role="img" aria-label="Portada no disponible"><span aria-hidden="true">✦</span><small>Portada no disponible</small></div>`;
     const avgBadge=currentUser&&r.count>0?`<div class="avg-badge"><span style="color:var(--gold);font-size:11px">★</span><span style="font-size:11.5px;font-weight:600;color:var(--text)">${fmtAvg(r.avg)}</span><span style="font-size:10px;color:var(--muted)">(${r.count})</span></div>`:'';
     const spicyEff=effectiveSpicy(b);
     const spicyBadge=currentUser?((spicyEff!=null&&spicyEff>0)?`<div class="spicy-badge">${SPICY_ICONS[spicyEff]}</div>`:(spicyEff==null)?`<div class="spicy-badge" title="Nivel spicy desconocido" style="opacity:.65">${SPICY_UNKNOWN_ICON}</div>`:''):''; // sin sesión: sin candado en cada portada (hay un único aviso encima del catálogo)
-    const genreTags=(b.genres||[]).slice(0,2).map(g=>`<span class="tag tag-genre">${g}</span>`).join('');
     const dinamicaTag=(b.dinamicas||[]).slice(0,1).map(d=>`<span class="tag tag-dinamica">${d}</span>`).join('');
     const tropeTags=!dinamicaTag?(b.tropes||[]).slice(0,1).map(t=>`<span class="tag tag-trope">${t}</span>`).join(''):'';
-    const yearTxt=b.year?`<div class="book-year">${escHtml(String(b.year))}</div>`:''; // el año va como texto pequeño, no como etiqueta
     const formatoTag=b.formato&&!['Saga','Dúo','Trilogía'].includes(b.formato)?`<span class="tag tag-formato">${b.formato}</span>`:'';
     const adaptTag=b.adaptacion&&b.adaptacion!=='Sin adaptación'?`<span class="tag tag-adaptacion">${b.adaptacion}</span>`:'';
-    const cardSagaName=getSaga(b);
-    const cardSagaNum=b.sagaNum!=null?' #'+b.sagaNum:'';
-    const cardSagaSub=cardSagaName?`<div class="card-saga-sub" onclick="event.stopPropagation();event.preventDefault();filterBySagaFromModal(decodeURIComponent('${encodeURIComponent(cardSagaName)}'))">${escHtml(cardSagaName)}${cardSagaNum}</div>`:'';
-    const voteLabel=myScore>0?`${fmtRating(myScore)} ★ Mi voto`:'Valorar';
     return `<div class="book-card" onclick="openBookPage('${b.id}')">
       <div class="book-cover-box"><a class="book-cover-link ts-book-link" href="#libro/${encodeURIComponent(b.id)}" onclick="openBookPage('${b.id}');return false;" aria-label="Abrir ficha de ${escHtml(b.title)}"><div class="book-cover-wrap${b.cover?' cover-pending':' cover-missing'}">${spicyBadge}${coverEl}${avgBadge}</div></a>${currentUser?buildCardShelfBtnsHTML(b.id):''}</div>
       <div class="book-card-body">
         <a class="book-title ts-book-link" href="#libro/${encodeURIComponent(b.id)}" onclick="openBookPage('${b.id}');return false;">${escHtml(b.title)}</a>
-        ${cardSagaSub}
         <div class="book-author">${escHtml(authorStr)}</div>
-        ${yearTxt}
-        <div class="book-tags">${genreTags}${tradTag(b)}</div>
-        ${currentUser?`<div class="book-footer">
-          <button class="vote-mini-btn${myScore>0?' voted':''}" onclick="event.stopPropagation();openBookPage('${b.id}')">${voteLabel}</button>
-        </div>`:''}
       </div>
     </div>`;
   }).join('')}</div>`;
@@ -8239,7 +8237,7 @@ function _protPull(map,bookId,pid,type,val){
   if(a) map[bookId][pid][type]=a.filter(x=>x!==val);
 }
 function _protList(b){
-  return (Array.isArray(b.protagonistas)?b.protagonistas:[]).filter(p=>p&&(p.nombre||(p.profesiones||[]).length||(p.identidades||[]).length||/^\d{1,2}$/.test(String(p.edad||''))));
+  return (Array.isArray(b.protagonistas)?b.protagonistas:[]).filter(p=>p&&(p.nombre||(p.profesiones||[]).length||(p.identidades||[]).length||/^\d{1,4}$/.test(String(p.edad||''))));
 }
 function hasProtagonistas(b){ return _protList(b).length>0; }
 function buildBpProtagonistasInner(b){
@@ -8264,9 +8262,9 @@ function buildBpProtagonistasInner(b){
       }
       return `<div class="bp-prot-row"><span class="bp-prot-lbl">${label}</span><div class="bp-prot-chips">${chips}${add}</div></div>`;
     };
-    const _eNum=parseInt(p.edad,10), _eOk=Number.isFinite(_eNum)&&/^\d{1,2}$/.test(String(p.edad).trim());
-    const _eBin=_eNum<=18?'Young Adult (15–18)':_eNum<=24?'New Adult (18–24)':_eNum<=39?'25–39':'+40'; // categoría para filtrar al pulsar
-    const edadRow=!_eOk?_protAgeRowHTML(b,p,name):`<div class="bp-prot-row"><span class="bp-prot-lbl">Edad</span><div class="bp-prot-chips"><span class="tag tag-edad bp-tag-link" role="button" tabindex="0" title="Ver libros de ${escHtml(_eBin)}" data-bpf="edad" data-bpv="${escHtml(_eBin)}">🎂 ${_eNum} años</span></div></div>`;
+    const _eNum=parseInt(p.edad,10), _eOk=Number.isFinite(_eNum)&&/^\d{1,4}$/.test(String(p.edad).trim());
+    const _eBin=_edadBin(_eNum); // categoría para filtrar al pulsar
+    const edadRow=!_eOk?_protAgeRowHTML(b,p,name):`<div class="bp-prot-row"><span class="bp-prot-lbl">Edad</span><div class="bp-prot-chips"><span class="tag tag-edad bp-tag-link" role="button" tabindex="0" title="Ver libros de ${escHtml(_eBin)}" data-bpf="edad" data-bpv="${escHtml(_eBin)}">${_eNum>=100?'♾️':'🎂'} ${_eNum.toLocaleString('es-ES')} años${_eNum>=100?'<span class="tag-comm-dot"> · inmortal</span>':''}</span></div></div>`;
     return `<div class="bp-prot-card"><span class="bp-prot-av" aria-hidden="true">${escHtml(name.charAt(0).toUpperCase())}</span><div class="bp-prot-body"><div class="bp-prot-name">${escHtml(name)}</div>${row('Profesión','character','characters','tag-character',p.profesiones,'profesión')}${row('Identidad','identidad','identidades','tag-identidad',p.identidades,'identidad')}${edadRow}</div></div>`;
   }).join('');
 }
@@ -8310,8 +8308,8 @@ function _protAgeCount(bookId,pid,val,d){
   const m=((protAgeVotes[bookId]||(protAgeVotes[bookId]={}))[pid]||(protAgeVotes[bookId][pid]={}));
   m[val]=(m[val]||0)+d; if(m[val]<=0) delete m[val];
 }
-function _edadBin(n){ return n<=18?'Young Adult (15–18)':n<=24?'New Adult (18–24)':n<=39?'25–39':'+40'; }
-function _protEdadOficial(p){ return /^\d{1,2}$/.test(String(p.edad??'').trim()); }
+function _edadBin(n){ return n<=18?'Young Adult (15–18)':n<=24?'New Adult (18–24)':n<=39?'25–39':n<100?'+40':'Inmortal (+100)'; }
+function _protEdadOficial(p){ return /^\d{1,4}$/.test(String(p.edad??'').trim()); }
 function _protAgeWinner(bookId,pid){ // [edad, votos] más votada (empate: la menor) o null
   const e=Object.entries((protAgeVotes[bookId]||{})[pid]||{}); if(!e.length) return null;
   e.sort((a,z)=>z[1]-a[1]||a[0]-z[0]); return [parseInt(e[0][0],10),e[0][1]];
@@ -8326,9 +8324,9 @@ function _protAgeRowHTML(b,p,name){
   const pidE=escHtml(p.id), rm=v=>`<button type="button" class="bp-tag-rm" data-pid="${pidE}" data-value="${escHtml(v)}" aria-label="Quitar la edad que pusiste: ${escHtml(v)}" title="Quitar mi edad" onclick="removeMyProtAge(this.dataset.pid,this.dataset.value,event)">×</button>`;
   let chips='';
   if(w){ const bin=_edadBin(w[0]);
-    chips+=`<span class="tag tag-edad tag-comm-added bp-tag-link" role="button" tabindex="0" title="Edad aportada por la comunidad (${w[1]} ${w[1]===1?'voto':'votos'}) · Ver libros de ${escHtml(bin)}" data-bpf="edad" data-bpv="${escHtml(bin)}">🎂 ${w[0]} años<span class="tag-comm-dot"> · comunidad</span>${mine&&+mine===w[0]?rm(mine):''}</span>`; }
+    chips+=`<span class="tag tag-edad tag-comm-added bp-tag-link" role="button" tabindex="0" title="Edad aportada por la comunidad (${w[1]} ${w[1]===1?'voto':'votos'}) · Ver libros de ${escHtml(bin)}" data-bpf="edad" data-bpv="${escHtml(bin)}">${w[0]>=100?'♾️':'🎂'} ${w[0].toLocaleString('es-ES')} años<span class="tag-comm-dot"> · ${w[0]>=100?'inmortal · ':''}comunidad</span>${mine&&+mine===w[0]?rm(mine):''}</span>`; }
   if(mine&&(!w||+mine!==w[0])) chips+=`<span class="tag tag-edad tag-comm-added">Tu edad: ${escHtml(mine)}${rm(mine)}</span>`;
-  if(currentUser&&!mine) chips+=`<input type="number" inputmode="numeric" min="12" max="99" class="bp-age-input" data-pid="${pidE}" placeholder="+ Añadir edad" aria-label="Añadir la edad de ${escHtml(name)}" onkeydown="if(event.key==='Enter'){event.preventDefault();addProtAge(this)}" onchange="addProtAge(this)">`;
+  if(currentUser&&!mine) chips+=`<input type="number" inputmode="numeric" min="12" max="9999" class="bp-age-input" data-pid="${pidE}" placeholder="+ Añadir edad" aria-label="Añadir la edad de ${escHtml(name)}" onkeydown="if(event.key==='Enter'){event.preventDefault();addProtAge(this)}" onchange="addProtAge(this)">`;
   return `<div class="bp-prot-row"><span class="bp-prot-lbl">Edad</span><div class="bp-prot-chips">${chips}</div></div>`;
 }
 async function addProtAge(inp){
@@ -8336,7 +8334,7 @@ async function addProtAge(inp){
   if(!activeBook||inp.disabled) return;
   const raw=String(inp.value||'').trim(); if(!raw) return;
   const n=parseInt(raw,10);
-  if(!/^\d{1,2}$/.test(raw)||n<12||n>99){ showToast('Escribe una edad entre 12 y 99','error'); return; }
+  if(!/^\d{1,4}$/.test(raw)||n<12||n>9999){ showToast('Escribe una edad entre 12 y 9999','error'); return; } // 9999: vampiras, diosas…
   const bookId=activeBook.id, pid=inp.dataset.pid, val=String(n);
   if(((((myProtTags[bookId]||{})[pid]||{}).edad)||[]).length) return; // una edad por lectora y protagonista
   inp.disabled=true;
