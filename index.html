@@ -2207,7 +2207,7 @@ html:has(#tbrDlg[open]){overflow:hidden}
 @media (prefers-reduced-motion:reduce){.shelf-acts{transition:none}}
 /* Explorar con el aspecto de «Mi estantería»: sin recuadro, portada con sombra y debajo título y autora pequeños.
    «body #booksContainer» gana a los estilos de las tarjetas en los temas de Halloween y Navidad. */
-@media (min-width:640px){body #booksContainer .books-grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:1.7rem 1.2rem}}
+@media (min-width:640px){#booksContainer .books-grid{row-gap:1.7rem}} /* columnas: las de siempre (5 en escritorio, 50 por página = filas completas) */
 body #booksContainer .book-card,body #booksContainer .book-card:hover{background:transparent;border:0;box-shadow:none;transform:none;overflow:visible}
 body #booksContainer .book-cover-wrap{border-radius:var(--radius);box-shadow:0 10px 22px -12px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.16);transition:transform .2s ease,box-shadow .2s ease}
 body #booksContainer .book-card:hover .book-cover-wrap{transform:translateY(-3px);box-shadow:0 0 0 1px var(--border2),0 16px 28px -12px rgba(0,0,0,.6)}
