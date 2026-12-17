@@ -1180,6 +1180,12 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
   <button class="source-chip" id="sourceRadar" onclick="setSource('radar')">📡 En el radar</button>
 </div>
 <div id="radarRow" style="display:none;margin-top:10px">
+  <label class="form-label" for="fRadarGrupo">📡 Apartado en el radar</label>
+  <select id="fRadarGrupo" style="max-width:320px;margin-bottom:10px">
+    <option value="">Automático (por país de origen o idioma)</option>
+    <option value="thai">🌸 GL Thai</option>
+    <option value="otras">Otras lecturas</option>
+  </select>
   <label class="form-label">📡 Llega al canal el… (opcional: ese día deja el radar y pasa a la categoría elegida, el primero en «Recién añadidos»)</label>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <input type="date" id="fRadarLlega" style="max-width:200px">
@@ -1594,6 +1600,7 @@ const EDAD_PROTAGONISTA = [
   'New Adult (18–24)',
   '25–39',
   '+40',
+  'Inmortal (+100)', // vampiras, diosas, inmortales: 100 años o más
 ];
 
 // ── 8. PAÍS Y CULTURA ────────────────────────────────────────────────────
@@ -1962,13 +1969,14 @@ function renderBookList() {
     const authorStr=(b.authors||[]).join(', ')||'—';
     const votes=vc[b.id]||0;
     const hoyISO=new Date().toLocaleDateString('sv-SE');
+    const grupoBadge=(b.source==='radar'&&b.radar_grupo)?`<span class="badge" style="background:rgba(58,166,160,0.12);color:#2f8f8a;border:1px solid rgba(58,166,160,0.3)">${b.radar_grupo==='thai'?'🌸 GL Thai':'Otras lecturas'}</span>`:'';
     const radarBadge=(b.source==='radar'&&b.radar_llega)?`<span class="badge" style="background:rgba(58,166,160,0.12);color:#2f8f8a;border:1px solid rgba(58,166,160,0.3)">📡 llega ${b.radar_llega.split('-').reverse().join('/')} → ${TP_SECCION_LBL[b.radar_destino]||b.radar_destino}</span>`:'';
     const progBadge=(b.publicar_desde&&b.publicar_desde>hoyISO)?`<span class="badge" style="background:var(--gold-soft);color:var(--gold);border:1px solid rgba(201,151,90,0.2)">🗓️ programado ${b.publicar_desde.split('-').reverse().join('/')}</span>`:'';
     const sagaStr=b.sagaName?` · ${b.sagaName}${b.sagaNum!=null?' #'+b.sagaNum:''}`:'';
     return `<div class="book-item">
       ${cover}
       <div class="book-info">
-        <div class="book-name">${b.title} ${genreBadges}${spicyLabel}${progBadge}${radarBadge}</div>
+        <div class="book-name">${b.title} ${genreBadges}${spicyLabel}${progBadge}${grupoBadge}${radarBadge}</div>
         <div class="book-meta">${authorStr}${b.year?' · '+b.year:''}${sagaStr} · ${votes} voto${votes!==1?'s':''}</div>
       </div>
       <div class="book-actions">
@@ -2126,6 +2134,7 @@ function openEditModal(id) {
   // Canal Rec
   document.getElementById('fPublicarDesde').value=b.publicar_desde||'';
   document.getElementById('fRadarLlega').value=b.radar_llega||'';
+  document.getElementById('fRadarGrupo').value=b.radar_grupo||'';
   document.getElementById('fRadarDestino').value=b.radar_destino||'';
   document.getElementById('fCanalRec').checked=!!b.canal_rec;
   document.getElementById('canalRecField').style.display=b.canal_rec?'block':'none';
@@ -2181,7 +2190,7 @@ function renderRecChips(){
 }
 
 function clearForm() {
-  ['fTitle','fYear','fCover','fSynopsis','fPages','fIsbn','fWattpad','fSagaName','fSagaNum','fRadarLlega','fRadarDestino','fPublicarDesde'].forEach(id=>document.getElementById(id).value=''); // fPublicarDesde: antes se arrastraba al libro nuevo
+  ['fTitle','fYear','fCover','fSynopsis','fPages','fIsbn','fWattpad','fSagaName','fSagaNum','fRadarLlega','fRadarDestino','fRadarGrupo','fPublicarDesde'].forEach(id=>document.getElementById(id).value=''); // fPublicarDesde: antes se arrastraba al libro nuevo
   document.getElementById('dupWarning').classList.remove('show');
   document.getElementById('dupOk').classList.remove('show');
   authors=[];editions=[];
@@ -2685,7 +2694,7 @@ function normalizeProtagonistas(arr){
     nombre: String(x.nombre||'').trim(),
     profesiones: Array.isArray(x.profesiones)?[...x.profesiones]:[],
     identidades: Array.isArray(x.identidades)?[...x.identidades]:[],
-    edad: (Number.isFinite(parseInt(x.edad,10))&&/^\d{1,2}$/.test(String(x.edad).trim()))?parseInt(x.edad,10):null,
+    edad: (Number.isFinite(parseInt(x.edad,10))&&/^\d{1,4}$/.test(String(x.edad).trim()))?parseInt(x.edad,10):null, // hasta 9999: inmortales
     open: false
   }));
 }
@@ -2710,7 +2719,7 @@ function renderProtagonistas(){
       </div>
       <div class="ub-body">
         <div class="ub-f" style="margin-top:.5rem"><label class="form-label">Nombre</label><input type="text" value="${ubEsc(p.nombre)}" placeholder="Ej: Din Kasama" oninput="setProtNombre(${i},this.value)"></div>
-        <div class="ub-f" style="margin-top:8px;max-width:160px"><label class="form-label">Edad exacta</label><input type="number" min="10" max="99" step="1" inputmode="numeric" value="${p.edad||''}" placeholder="Ej: 25" oninput="setProtEdadNum(${i},this.value)"></div>
+        <div class="ub-f" style="margin-top:8px;max-width:160px"><label class="form-label">Edad exacta</label><input type="number" min="1" max="9999" step="1" inputmode="numeric" value="${p.edad||''}" placeholder="Ej: 25" oninput="setProtEdadNum(${i},this.value)"></div>
         <div class="sub-lbl">Profesión</div>
         <div class="chip-group">${chips(i,'profesiones',CHARACTERS,p.profesiones,'rose')}</div>
         <div class="chip-custom-add"><input type="text" id="protCus_${i}_profesiones" placeholder="Añadir otra profesión…" onkeydown="if(event.key==='Enter'){event.preventDefault();addProtCustom(${i},'profesiones');}"><button type="button" class="chip-custom-btn" onclick="addProtCustom(${i},'profesiones')">+ Añadir</button></div>
@@ -2752,7 +2761,7 @@ function toggleProtChip(el){
 function setProtEdadNum(i,v){
   const p=protDraft[i]; if(!p) return;
   const n=parseInt(v,10);
-  p.edad=(Number.isFinite(n)&&n>=10&&n<=99)?n:null;
+  p.edad=(Number.isFinite(n)&&n>=1&&n<=9999)?n:null; // también 300, 1000… (inmortales)
   const el=document.getElementById('protMeta_'+i);
   if(el) el.textContent=protMeta(p);
   updateFoldSummaries();
@@ -2926,6 +2935,7 @@ function saveBook() {
     publicar_desde: document.getElementById('fPublicarDesde').value||null,
     radar_llega:   sel.source==='radar'?(document.getElementById('fRadarLlega').value||null):null,
     radar_destino: sel.source==='radar'?(document.getElementById('fRadarDestino').value||null):null,
+    radar_grupo:   sel.source==='radar'?(document.getElementById('fRadarGrupo').value||null):null, // 'thai' | 'otras'; vacío = automático
     canal_rec: document.getElementById('fCanalRec').checked,
     canal_month: document.getElementById('fCanalRec').checked
       ? (document.getElementById('fCanalMonth').value.trim()||'Sin fecha')
@@ -2944,13 +2954,14 @@ function saveBook() {
   if(!bookData.radar_llega&&bookData.radar_destino) bookData.radar_destino=null; // sin fecha, la categoría de destino no sirve
   // Los campos del radar solo se guardan en el JSON si tienen valor
   if(!bookData.radar_llega){ delete bookData.radar_llega; delete bookData.radar_destino; }
+  if(!bookData.radar_grupo) delete bookData.radar_grupo;
   let movedFromRadar=false;
   if(editingId){
     const idx=books.findIndex(b=>b.id===editingId);
     if(idx>=0){
       // Conserva cualquier campo del libro original que este formulario no gestione
       const extra={};
-      Object.keys(books[idx]).forEach(k=>{ if(!(k in bookData)&&k!=='radar_llega'&&k!=='radar_destino') extra[k]=books[idx][k]; }); // los del radar los decide el formulario
+      Object.keys(books[idx]).forEach(k=>{ if(!(k in bookData)&&k!=='radar_llega'&&k!=='radar_destino'&&k!=='radar_grupo') extra[k]=books[idx][k]; }); // los del radar los decide el formulario
       const leavesRadar=books[idx].source==='radar'&&bookData.source!=='radar';
       books[idx]=Object.assign(bookData,extra);
       // Sale de «En el radar» hacia otra categoría: se mueve al final del JSON para que en la web
@@ -3031,7 +3042,7 @@ function radarAplicarLlegadas(){
     .sort((a,b)=>a.radar_llega.localeCompare(b.radar_llega));
   if(!llegados.length) return 0;
   const set=new Set(llegados);
-  llegados.forEach(b=>{ b.source=b.radar_destino; delete b.radar_llega; delete b.radar_destino; });
+  llegados.forEach(b=>{ b.source=b.radar_destino; delete b.radar_llega; delete b.radar_destino; delete b.radar_grupo; });
   books=books.filter(b=>!set.has(b)).concat(llegados);
   return llegados.length;
 }
@@ -3652,7 +3663,7 @@ function tpScan(text,list,target){
   });
   return n;
 }
-function tpAgeBin(age){return age<=18?EDAD_PROTAGONISTA[0]:age<=24?EDAD_PROTAGONISTA[1]:age<=39?EDAD_PROTAGONISTA[2]:EDAD_PROTAGONISTA[3];}
+function tpAgeBin(age){return age<=18?EDAD_PROTAGONISTA[0]:age<=24?EDAD_PROTAGONISTA[1]:age<=39?EDAD_PROTAGONISTA[2]:age<100?EDAD_PROTAGONISTA[3]:EDAD_PROTAGONISTA[4];}
 function tpAges(text){
   var n=0,re=/(\d{2})\s*a[nñ]os/gi,m;
   while((m=re.exec(text))){var b=tpAgeBin(parseInt(m[1],10));if(sel.edad.indexOf(b)<0){sel.edad.push(b);n++;}}
@@ -4048,6 +4059,7 @@ function runTablePaste(text){
   function protEdadCat(text){
     var t=String(text||''),m=t.match(/corresponde\s+a\s+(.+)$/i);
     if(m) t=m[1];else t=t.split(';')[0].replace(/\s+no\s+ser[ií]a\s+correct[oa].*$/i,'');
+    if(/inmortal|\+\s*100|milenari|centenari|siglos/i.test(t)) return EDAD_PROTAGONISTA[4];
     if(/new\s*adult/i.test(t)) return EDAD_PROTAGONISTA[1];
     if(/young\s*adult/i.test(t)) return EDAD_PROTAGONISTA[0];
     if(/\+\s*40|40\s*\+/.test(t)) return EDAD_PROTAGONISTA[3];
@@ -4079,8 +4091,10 @@ function runTablePaste(text){
     if(tpUnspec(v)) return true;
     if(isAge){
       if(PROT_DUDA.test(v)) return true;              /* «aparece con 14 años en un recuerdo…» no es su edad */
-      m=String(v).match(/(\d{1,2})\s*a[nñ]os/i)||String(v).match(/\b(\d{2})\b/);
-      if(m){var a=parseInt(m[1],10);if(a>=10&&a<=99) P.age=a;}
+      var va=String(v).replace(/(\d)[.\s](\d{3})\b/g,'$1$2').replace(/\bmil\s+a[nñ]os/i,'1000 años'); /* «1.000 años», «mil años» */
+      m=va.match(/(\d{1,4})\s*a[nñ]os/i)||va.match(/\b(\d{2,4})\b/);
+      if(m){var a=parseInt(m[1],10);if(a>=10&&a<=9999) P.age=a;}
+      else if(/inmortal|milenari|centenari|siglos|cientos\s+de\s+a[nñ]os/i.test(va)) P.catBin=EDAD_PROTAGONISTA[4];
       return true;
     }
     if(isCat){
@@ -4498,11 +4512,356 @@ function runTablePaste(text){
   return res;
 }
 
+/* ══ Pegar páginas de romance.io y Goodreads ════════════════════════════════════════════════════════════════
+   Se copia la página entera del libro (Ctrl+A, Ctrl+C) y se pega en «⚡ Autocompletar». Formatos reconocidos:
+   · romance.io (ficha del libro) · Goodreads (ficha del libro) · Goodreads «Top shelves».
+   Solo SUMA: rellena título, autora, páginas… si están vacíos y añade etiquetas sin quitar ninguna, así que se
+   pueden pegar varias fuentes seguidas en el mismo libro. Las etiquetas inglesas se pasan a las de las listas
+   del admin (WEB_TAGS); las que no tienen equivalencia se enseñan en el aviso, sin añadirse. */
+
+/* etiqueta inglesa (minúsculas, sin tildes; guiones = espacios) → [campo de sel, valor de la lista] */
+const WEB_TAGS=(()=>{const T={},add=(k,keys,v)=>keys.split('|').forEach(x=>{(T[x]=T[x]||[]).push([k,v]);});
+  // Géneros
+  add('genres','romance|romance novels|adult romance|genre romance','Romance');
+  add('genres','contemporary|contemporary romance|romance contemporary|contemporary fiction','Contemporánea');
+  add('genres','fantasy|fantasy romance|romantasy|high fantasy|epic fantasy','Fantasía');
+  add('genres','urban fantasy','Fantasía Urbana');
+  add('genres','paranormal|paranormal romance','Paranormal');
+  add('genres','science fiction|sci fi|scifi|science fiction romance|sci fi romance|space opera','Ciencia Ficción');
+  add('genres','historical|historical romance|historical fiction|regency|victorian','Histórica');
+  add('genres','mystery|mystery thriller|cozy mystery','Misterio');
+  add('genres','thriller|suspense|romantic suspense|crime thriller','Thriller');
+  add('genres','horror|body horror|gothic horror','Horror');
+  add('genres','gothic','Gótico');
+  add('genres','drama','Drama');
+  add('genres','romantic comedy|rom com|romcom|humor|humour|comedy|funny','Comedia Romántica');
+  add('genres','young adult|ya|teen','YA');
+  add('genres','new adult','New Adult');
+  add('genres','dystopia|dystopian','Distopía');
+  add('genres','action|action adventure','Acción');
+  add('genres','adventure','Aventura');
+  add('genres','dark academia','Dark Academia');
+  add('genres','psychological|psychological thriller','Psicológico');
+  add('genres','nonfiction|non fiction','No Ficción');
+  add('genres','biography|memoir|autobiography','Biografía');
+  // Subgéneros / temáticas
+  add('subgenres','dark romance','Dark Romance');
+  add('subgenres','bdsm|kink|kinky','BDSM');
+  add('subgenres','erotica|erotic|erotic romance','Erótica');
+  add('subgenres','mafia|mafia romance|mob|mob romance|organized crime','Mafia');
+  add('subgenres','magic|witches|witch|magic users','Magia');
+  add('subgenres','mythology|greek mythology|gods goddesses','Mitología');
+  add('subgenres','music|musicians|rock star|rockstar|band','Música');
+  add('subgenres','christmas|holiday|holidays|christmas romance','Navidad');
+  add('subgenres','omegaverse|a b o|abo','Omegaverse');
+  add('subgenres','polyamory|polyamorous|poly','Poliamor');
+  add('subgenres','why choose|reverse harem','WhyChoose');
+  add('subgenres','bisexuality|bisexual|bi','Bisexual');
+  add('subgenres','transgender|trans|trans heroine','Trans');
+  add('subgenres','non binary|nonbinary|enby','No Binarie');
+  add('subgenres','small town|small town romance','Small Town');
+  add('subgenres','college|university|college romance|campus','Universidad');
+  add('subgenres','sports|sports romance|hockey|soccer|football|athlete heroine|athletes','Deporte');
+  add('subgenres','celebrity|celebrities|hollywood|famous|actress|movie star','Celebridad');
+  add('subgenres','second chances|second chance|second chance romance','Segunda Oportunidad');
+  add('subgenres','time travel','Viaje en el Tiempo');
+  add('subgenres','reincarnation','Reencarnación');
+  add('subgenres','family|family drama','Familia');
+  add('subgenres','coming of age','Coming of Age');
+  add('subgenres','coming out','Coming Out');
+  add('subgenres','interracial|multicultural|biracial','Interracial');
+  add('subgenres','supernatural|ghosts|vampires|shifters|werewolves|demons|fae','Sobrenatural');
+  add('subgenres','crime|heist','Crimen');
+  add('subgenres','amnesia|memory loss','Amnesia');
+  add('subgenres','bullying','Bullying');
+  add('subgenres','reality tv|reality show','Reality Show');
+  add('subgenres','feminism|feminist','Feminismo');
+  add('subgenres','poetry','Poesía');
+  // Tropos
+  add('tropes','enemies to lovers|enemies to lovers romance|hate to love','Enemies to Lovers');
+  add('tropes','rivals to lovers|rivals|rivalry','Rivals to Lovers');
+  add('tropes','friends to lovers','Friends to Lovers');
+  add('tropes','fake dating|fake relationship|fauxmance|pretend relationship','Fake Relationship');
+  add('tropes','marriage of convenience|fake marriage','Marriage of Convenience');
+  add('tropes','arranged marriage','Arranged Marriage');
+  add('tropes','forced proximity','Forced Proximity');
+  add('tropes','only one bed|one bed','Only One Bed');
+  add('tropes','slow burn','Slow Burn');
+  add('tropes','age gap|age difference|older woman younger woman','Age Gap');
+  add('tropes','may december|may december romance','May-December Romance');
+  add('tropes','hurt comfort|hurt and comfort|caretaking','Hurt/Comfort');
+  add('tropes','found family','Found Family');
+  add('tropes','forbidden love|forbidden romance|forbidden','Forbidden Love');
+  add('tropes','workplace romance|office romance|workplace','Workplace Romance');
+  add('tropes','secret relationship|secret romance|secret affair','Secret Relationship');
+  add('tropes','second chances|second chance|second chance romance','Second Chance Romance');
+  add('tropes','fated mates|soulmates|soul mates|destined lovers','Destined Lovers');
+  add('tropes','love triangle','Love Triangle');
+  add('tropes','unrequited love|pining','Unrequited Love');
+  add('tropes','roommates|roommates to lovers','Roommates');
+  add('tropes','road trip','Road Trip');
+  add('tropes','vacation romance|holiday romance|travel romance','Vacation Romance');
+  add('tropes','one night stand','One Night Stand → More');
+  add('tropes','friends with benefits','Friends with Benefits');
+  add('tropes','strangers to lovers','Strangers to Lovers');
+  add('tropes','opposites attract','Opposites Attract');
+  add('tropes','bodyguard|bodyguard romance','Bodyguard / VIP');
+  add('tropes','teacher student|student teacher|professor student','Student × Teacher');
+  add('tropes','childhood friends|childhood sweethearts|childhood friends to lovers','Childhood Friends');
+  add('tropes','jealousy|jealous heroine','Jealousy Trope');
+  add('tropes','revenge','Revenge Romance');
+  add('tropes','stranded|stranded together','Stranded Together');
+  add('tropes','sex toys','Sex Toys / Juguetes Sexuales');
+  add('tropes','lesbian awakening','Lesbian Awakening');
+  add('tropes','bi awakening|bisexual awakening','Bi Awakening');
+  add('tropes','billionaire|billionaire romance|rich heroine','Rich / Poor Romance');
+  // Dinámicas
+  add('dinamicas','grumpy sunshine|grumpy and sunshine|grumpy & sunshine|sunshine grumpy','Grumpy × Sunshine');
+  add('dinamicas','boss employee|boss and employee|boss romance','Boss × Employee');
+  add('dinamicas','fem dom|femdom|dom sub|dominance submission|d s','Dominante × Sumisa');
+  add('dinamicas','butch femme','Butch × Femme');
+  add('dinamicas','mentor mentee|mentor','Mentora × Aprendiz');
+  add('dinamicas','bodyguard','Bodyguard × VIP');
+  // Personajes
+  add('characters','vampires|vampire|vampire romance','Vampira');
+  add('characters','witches|witch','Bruja');
+  add('characters','shifters|shapeshifters','Cambiaformas');
+  add('characters','werewolves|werewolf','Mujer Lobo');
+  add('characters','mermaids|sirens|mermaid','Sirena');
+  add('characters','demons|demon','Demonio');
+  add('characters','angels|angel','Ángel');
+  add('characters','ghosts|ghost','Espíritu / Fantasma');
+  add('characters','fae|fairies|faeries','Hada');
+  add('characters','goddesses|gods|gods and goddesses','Diosa');
+  add('characters','zombies','Zombie');
+  add('characters','aristo royal heroine|royalty|royal|princess|queen|royal romance','Realeza');
+  add('characters','athlete heroine|athletes','Deportista');
+  add('characters','billionaire|billionaires','Millonaria / Billonaria');
+  add('characters','single parent|single mom|single mother','Madre Soltera');
+  add('characters','celebrity|celebrities|famous','Famosa');
+  add('characters','actress','Actriz');
+  add('characters','doctors|doctor|medical romance','Doctora / Médica');
+  add('characters','cops|police|police officer','Policía');
+  add('characters','military|military romance|soldiers','Militar');
+  add('characters','pirates','Pirata');
+  add('characters','assassins|assassin','Mercenaria / Asesina');
+  add('characters','spies|spy','Agente secreta / Espía');
+  add('characters','chef|chefs','Chef');
+  add('characters','professor|teacher','Profesora');
+  add('characters','musician|musicians|rock star','Música');
+  add('characters','writer|author|authors','Escritora');
+  add('characters','artist|artists','Artista');
+  add('characters','hacker','Hacker');
+  add('characters','bodyguard','Guardaespaldas');
+  // Identidad / expresión
+  add('identidades','bisexuality|bisexual|bisexual heroine','Bisexual');
+  add('identidades','transgender|trans heroine','Trans');
+  add('identidades','non binary|nonbinary','No Binarie');
+  add('identidades','asexual|asexuality|ace','Asexual');
+  add('identidades','pansexual','Pansexual');
+  add('identidades','butch','Butch');
+  add('identidades','femme','Femme');
+  add('identidades','grumpy ice queen|ice queen','Ice Queen');
+  add('identidades','cheerful happy heroine|sunshine','Sunshine');
+  add('identidades','shy heroine|introvert','Introvertida');
+  add('identidades','nerdy heroine|nerd|geek','Nerd');
+  // Advertencias de contenido
+  add('content_warnings','dubious consent|dub con|dubcon','Consentimiento Dudoso (Dub-Con)');
+  add('content_warnings','non consent|noncon|non con','Sin Consentimiento (Non-Con)');
+  add('content_warnings','rape|sexual assault','Violación');
+  add('content_warnings','graphic violence|violence|gore|blood|torture of mcs|torture','Violencia Gráfica');
+  add('content_warnings','torture of side characters|violence against side characters','Violencia sobre Personajes Secundarios');
+  add('content_warnings','mental trauma|trauma','Trauma Mental');
+  add('content_warnings','ptsd','PTSD / Trauma');
+  add('content_warnings','child abuse|past child abuse','Abuso Infantil');
+  add('content_warnings','child neglect|past child neglect|neglect|abandonment','Abandono');
+  add('content_warnings','sexual abuse|past sexual abuse','Abuso Sexual');
+  add('content_warnings','physical abuse|past abuse|abuse','Maltrato Físico');
+  add('content_warnings','emotional abuse|gaslighting|psychological abuse','Abuso Emocional / Gaslighting');
+  add('content_warnings','domestic violence|domestic abuse','Violencia Doméstica');
+  add('content_warnings','death grief|death|grief|loss of loved one|death of a parent','Muerte de un Ser Querido');
+  add('content_warnings','murder|death of side characters','Muerte');
+  add('content_warnings','self harm','Autolesión');
+  add('content_warnings','suicide|suicide attempt','Suicidio / Intento de Suicidio');
+  add('content_warnings','suicidal ideation|suicidal thoughts','Ideación Suicida');
+  add('content_warnings','drug use|drugs|addiction|substance abuse','Drogas / Consumo de Sustancias');
+  add('content_warnings','alcohol|alcoholism|alcohol abuse','Alcohol');
+  add('content_warnings','cheating|infidelity|adultery','Infidelidad');
+  add('content_warnings','stalking','Stalking');
+  add('content_warnings','kidnapping|captivity|abduction','Secuestro / Cautiverio');
+  add('content_warnings','depression','Depresión');
+  add('content_warnings','anxiety|panic attacks','Ansiedad / Ataques de Pánico');
+  add('content_warnings','eating disorder|eating disorders','Trastornos Alimentarios');
+  add('content_warnings','miscarriage|pregnancy loss|infertility','Infertilidad / Pérdida Gestacional');
+  add('content_warnings','terminal illness|cancer','Enfermedad Terminal');
+  add('content_warnings','mental illness','Enfermedad Mental');
+  add('content_warnings','racism','Racismo');
+  add('content_warnings','homophobia','Homofobia');
+  add('content_warnings','lesbophobia','Lesbofobia');
+  add('content_warnings','transphobia','Transfobia');
+  add('content_warnings','biphobia','Bifobia');
+  add('content_warnings','misogyny|sexism','Misoginia');
+  add('content_warnings','sexual harassment','Acoso Sexual');
+  add('content_warnings','harassment','Acoso / Hostigamiento');
+  add('content_warnings','bullying','Bullying');
+  add('content_warnings','animal death|animal cruelty|animal abuse','Maltrato / Muerte de Animal');
+  add('content_warnings','war','Guerra / Conflicto Armado');
+  add('content_warnings','human trafficking|trafficking','Tráfico de Personas');
+  add('content_warnings','incest','Incesto');
+  add('content_warnings','slavery','Esclavitud');
+  add('content_warnings','outing','Outing (revelar orientación sin consentimiento)');
+  add('content_warnings','toxic relationship','Relación Tóxica');
+  add('content_warnings','manipulation','Manipulación Psicológica');
+  add('content_warnings','sex work|prostitution','Prostitución / Trabajo Sexual');
+  return T;})();
+/* estanterías de Goodreads que no dicen nada del libro (estado, años, formato, idioma…) */
+const WEB_RUIDO=/^(to read|currently reading|read|did not finish|dnf|tbr|.*tbr|owned.*|own|books i own|.*to buy|need to buy|wishlist|maybe|library|libby|kindle.*|ebooks?|e book|audio.*|physical.*|favou?rites|fav|faves|\d{4}.*|.*\d{4}|read in .*|read \d.*|\d stars|arcs?|netgalley|giveaways|book club|english|fiction|adult|adult fiction|lgbt.*|queer.*|sapphic.*|wlw.*|lesbian.*|f f.*|ff.*|gay|standalone|stand alone|dual pov|chick lit|.*rep)$/;
+
+function webNorm(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' & ').replace(/[\/\-_]+/g,' ').replace(/[^a-z0-9& ]/g,' ').replace(/\s+/g,' ').trim(); }
+
+/* ── detectores y lectores: devuelven {fuente, titulo, autora, saga, sagaNum, paginas, anio, isbn, spicy, sinopsis, etiquetas:[{t,n}], avisos:[…], paises:[…], umbral} ── */
+function webParseRomanceIo(text){
+  if(!/romance\.io/i.test(text)||!/(Steam\/Spice level|Tagged as:)/i.test(text)) return null;
+  const L=text.split(/\r?\n/).map(s=>s.trim());
+  const r={fuente:'romance.io',etiquetas:[],avisos:[],paises:[]};
+  const iR=L.findIndex(l=>/^Rated:|Steam\/Spice level:/i.test(l));
+  if(iR>=0){
+    const prev=L.slice(0,iR).filter(Boolean);
+    r.autora=prev[prev.length-1]; r.titulo=prev[prev.length-2];
+    const st=L[iR];
+    let m=st.match(/Steam\/Spice level:\s*(\d)\s*of\s*5/i); if(m) r.spicy=+m[1];
+    m=st.match(/(\d[\d,.]*)\s*pages/i); if(m) r.paginas=m[1].replace(/[^\d]/g,'');
+    m=st.match(/Published:\s*[^·]*?(\d{4})/i); if(m) r.anio=m[1];
+    const fin=L.findIndex((l,i)=>i>iR&&/^(more|Finished|Reading|Want to read|As an Amazon Associate|Tagged as:)/i.test(l));
+    r.sinopsis=L.slice(iR+1,fin>0?fin:undefined).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  }
+  const bloque=(ini,fins)=>{ const i=L.findIndex(l=>ini.test(l)); if(i<0) return '';
+    const out=[]; for(let j=i+1;j<L.length;j++){ if(fins.test(L[j])) break; out.push(L[j]); } return out.join(' '); };
+  const pares=s=>{ const a=[]; s.replace(/Add topics/ig,'').replace(/\s*([^\d]+?)\s*(\d+)(?=\D|$)/g,(_,t,n)=>{ t=t.trim(); if(t) a.push({t,n:+n}); return ''; }); return a; };
+  const tagsTxt=(()=>{ const i=L.findIndex(l=>/^Tagged as:/i.test(l)); if(i<0) return '';
+    const out=[L[i].replace(/^Tagged as:\s*/i,'')]; for(let j=i+1;j<L.length;j++){ if(/^(content warnings|geography|Similar books|Reviews)/i.test(L[j])) break; out.push(L[j]); } return out.join(' '); })();
+  r.etiquetas=pares(tagsTxt);
+  r.avisos=pares(bloque(/^content warnings$/i,/^(geography|Similar books|Reviews)/i));
+  r.paises=pares(bloque(/^geography$/i,/^(Similar books|Reviews|content warnings)/i)).map(x=>x.t);
+  const max=Math.max(0,...r.etiquetas.map(x=>x.n));
+  r.umbral=max>=4?2:1;   // con pocos votos en total, vale cualquier etiqueta; si no, al menos 2 votos
+  r.etiquetas.unshift({t:'romance',n:99});   // en romance.io todo es romance
+  return r;
+}
+function webParseGoodreadsShelves(text){
+  const m=text.match(/Top shelves for\s+(.+?)\s+Showing/i); if(!m) return null;
+  const r={fuente:'Goodreads (estanterías)',titulo:m[1].trim(),etiquetas:[],avisos:[],paises:[]};
+  const L=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  for(let i=0;i<L.length-1;i++){
+    const n=L[i+1].match(/^([\d,.]+)\s+people$/i); if(!n) continue;
+    const t=L[i].replace(/^\[([^\]]+)\]\([^)]*\)$/,'$1').trim();
+    r.etiquetas.push({t,n:+n[1].replace(/[^\d]/g,'')});
+  }
+  if(!r.etiquetas.length) return null;
+  const ref=Math.max(0,...r.etiquetas.filter(x=>!WEB_RUIDO.test(webNorm(x.t))).map(x=>x.n));
+  r.umbral=Math.max(10,Math.round(ref*0.04));   // al menos un 4 % de la estantería «útil» más usada
+  return r;
+}
+function webParseGoodreadsBook(text){
+  if(!/goodreads/i.test(text)) return null;
+  const L=text.split(/\r?\n/).map(s=>s.trim());
+  const iR=L.findIndex((l,i)=>/^\d[.,]\d{2}$/.test(l)&&/ratings/i.test(L[i+1]||''));
+  if(iR<0) return null;
+  const r={fuente:'Goodreads',etiquetas:[],avisos:[],paises:[],umbral:0};
+  const prev=[]; for(let j=iR-1;j>=0&&prev.length<3;j--) if(L[j]) prev.push(L[j]);
+  r.autora=(prev[0]||'').replace(/\s*\(Goodreads Author\)\s*$/i,'').trim();
+  r.titulo=prev[1]||'';
+  const ms=(prev[2]||'').match(/^(.+?)\s*#\s*(\d+(?:\.\d+)?)$/); if(ms){ r.saga=ms[1].trim(); r.sagaNum=ms[2]; }
+  const iG=L.findIndex((l,i)=>i>iR&&/^Genres$/i.test(l));
+  const iFin=L.findIndex((l,i)=>i>iR+1&&/^(Show more|Genres)$/i.test(l));
+  r.sinopsis=L.slice(iR+2,iFin>0?iFin:undefined).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  if(iG>0) for(let j=iG+1;j<L.length;j++){ const l=L[j]; if(!l) continue; if(/^\.\.\.more$|pages,|^\d+ pages|First published|^Published/i.test(l)) break; r.etiquetas.push({t:l,n:1}); }
+  let m=text.match(/(\d[\d,]*)\s+pages/i); if(m) r.paginas=m[1].replace(/,/g,'');
+  m=text.match(/First published\s+[^\n]*?(\d{4})/i)||text.match(/\nPublished\s*\n?[^\n]*?(\d{4})/i); if(m) r.anio=m[1];
+  m=text.match(/ISBN\s*\n?\s*(97[89]\d{10}|\d{9}[\dXx])/); if(m) r.isbn=m[1];
+  return r;
+}
+
+/* país en inglés → nombre en español, con los códigos de región del navegador */
+function webPaisES(en){
+  try{
+    const dEn=new Intl.DisplayNames(['en'],{type:'region'}), dEs=new Intl.DisplayNames(['es'],{type:'region'}), k=webNorm(en);
+    for(let a=65;a<91;a++) for(let b=65;b<91;b++){ const c=String.fromCharCode(a,b); let n; try{ n=dEn.of(c); }catch(_){ continue; }
+      if(n&&n!==c&&webNorm(n)===k) return dEs.of(c); }
+  }catch(_){}
+  return null;
+}
+/* sinopsis inglesa → español con el traductor del propio navegador (Chrome 138+); null si no hay */
+async function webTraducir(txt){
+  const plazo=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]); // si el navegador no responde, no se espera para siempre
+  try{
+    if(!('Translator' in self)) return null;
+    const av=await plazo(Translator.availability({sourceLanguage:'en',targetLanguage:'es'}),3000);
+    if(!av||av==='unavailable') return null;
+    const tr=await plazo(Translator.create({sourceLanguage:'en',targetLanguage:'es'}),av==='available'?5000:25000); // la 1.ª vez descarga el modelo
+    if(!tr) return null;
+    const partes=txt.split(/\n{2,}/), out=[];
+    for(const p of partes){ const t=p.trim()?await plazo(tr.translate(p),15000):''; if(t===null) return null; out.push(t); }
+    return out.join('\n\n');
+  }catch(e){ console.warn('Traducción no disponible',e); return null; }
+}
+function webEsIngles(t){ const w=(' '+webNorm(t)+' '); const en=(w.match(/ (the|and|her|she|is|of|to|with) /g)||[]).length, es=(w.match(/ (el|la|que|de|y|los|las|con|su) /g)||[]).length; return en>es; }
+
+function webPasteDetect(text){ return webParseRomanceIo(text)||webParseGoodreadsShelves(text)||webParseGoodreadsBook(text); }
+
+async function webPasteApply(r,status,ta){
+  const hechos=[], añadidas=[], pocos=[], sin=[];
+  const vacio=id=>{ const el=document.getElementById(id); return el&&!String(el.value).trim(); };
+  const pon=(id,v,lbl)=>{ if(v&&vacio(id)){ document.getElementById(id).value=v; hechos.push(lbl); } };
+  pon('fTitle',r.titulo,'título');
+  if(r.autora&&!authors.length){ authors=[r.autora]; renderAuthorPills(); hechos.push('autora'); }
+  pon('fPages',r.paginas,'páginas'); pon('fYear',r.anio,'año'); pon('fIsbn',r.isbn,'ISBN');
+  if(r.saga&&vacio('fSagaName')){ pon('fSagaName',r.saga,'saga'); pon('fSagaNum',r.sagaNum,'n.º de saga'); }
+  if(r.spicy!=null&&sel.spicy==null){ sel.spicy=r.spicy; renderSpicy(); hechos.push('spicy '+r.spicy+'/5'); }
+  const listas={genres:GENRES,subgenres:SUBGENRES,tropes:TROPES,dinamicas:DINAMICAS,characters:CHARACTERS,identidades:IDENTIDADES,content_warnings:CONTENT_WARNINGS};
+  const meter=(x,soloAvisos)=>{
+    const k=webNorm(x.t); if(!soloAvisos&&WEB_RUIDO.test(k)) return;
+    const dest=(WEB_TAGS[k]||[]).filter(([c,v])=>(soloAvisos?c==='content_warnings':true)&&listas[c]&&listas[c].includes(v));
+    if(!dest.length){ sin.push(x.t); return; }
+    if(x.n<r.umbral){ pocos.push(x.t); return; }
+    dest.forEach(([c,v])=>{ if(!sel[c].includes(v)){ sel[c].push(v); añadidas.push(v); } });
+  };
+  r.etiquetas.forEach(x=>meter(x,false));
+  r.avisos.forEach(x=>meter({t:x.t,n:Math.max(x.n,r.umbral)},true));   // los avisos de contenido siempre cuentan
+  if(r.paises.length&&!ubicDraft.length){
+    r.paises.forEach(p=>{ const es=webPaisES(p)||p; ubicDraft.push({pais:es,region:'',ciudad:'',localidad:'',lugares:[],pend:'',open:false,extra:{}}); hechos.push('país '+es); });
+    renderUbicaciones();
+  }
+  if(añadidas.length) renderAllChips();
+  let notaSin='';
+  if(r.sinopsis&&vacio('fSynopsis')){
+    if(webEsIngles(r.sinopsis)){
+      status.className='paste-bar-status'; status.textContent='Traduciendo la sinopsis al español…';
+      const es=await webTraducir(r.sinopsis);
+      if(es){ document.getElementById('fSynopsis').value=es; hechos.push('sinopsis (traducida)'); }
+      else{ document.getElementById('fSynopsis').value=r.sinopsis; hechos.push('sinopsis EN INGLÉS');
+        notaSin=` La sinopsis está en inglés: este navegador no traduce solo. <a href="https://translate.google.com/?sl=en&tl=es&op=translate&text=${encodeURIComponent(r.sinopsis.slice(0,4500))}" target="_blank" rel="noopener">Traducirla en Google</a> y pegarla.`; }
+    } else { document.getElementById('fSynopsis').value=r.sinopsis; hechos.push('sinopsis'); }
+  }
+  try{ updateFoldSummaries&&updateFoldSummaries(); }catch(_){}
+  const lista=(a,n=12)=>a.slice(0,n).join(', ')+(a.length>n?` y ${a.length-n} más`:'');
+  status.className='paste-bar-status '+(hechos.length||añadidas.length?'ok':'err');
+  status.innerHTML=`<b>${escH(r.fuente)}:</b> `
+    +(hechos.length?escH(hechos.join(', '))+'. ':'')
+    +(añadidas.length?'Etiquetas añadidas: '+escH(lista([...new Set(añadidas)]))+'. ':'Ninguna etiqueta nueva. ')
+    +(pocos.length?'<br>Con pocos votos (no añadidas): '+escH(lista(pocos))+'.':'')
+    +(sin.length?'<br>Sin equivalencia en tus listas: '+escH(lista([...new Set(sin)],15))+'.':'')
+    +notaSin+'<br>Revisa y completa lo que falte. Puedes pegar otra fuente (Goodreads, romance.io…) para sumar datos.';
+  if(ta) ta.value='';
+}
+
 function runBookPaste(){
   var ta=document.getElementById('pasteInput');
   var status=document.getElementById('pasteStatus');
   var raw=ta?ta.value.trim():'';
   if(!raw){status.className='paste-bar-status err';status.textContent='Pega primero el texto.';return;}
+  var web=webPasteDetect(raw);            /* página copiada de romance.io o Goodreads */
+  if(web){ webPasteApply(web,status,ta); return; }
   var text=normalizeBold(raw);
   var filled=0,m;
 

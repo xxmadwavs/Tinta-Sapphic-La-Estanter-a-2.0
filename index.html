@@ -2220,6 +2220,16 @@ body #booksContainer .book-author{font-size:11.5px;margin-bottom:0}
 .toast .toast-act:hover,.toast .toast-act:focus-visible{background:color-mix(in srgb,currentColor 14%,transparent)}
 </style>
 <style id="seccion-radar">
+/* Subapartados de «En el radar» en los menús de categorías */
+.radar-parent{display:flex!important;align-items:center;justify-content:space-between;gap:.5rem}
+.radar-chev{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;opacity:.7;flex:none}
+.radar-parent[aria-expanded="true"] .radar-chev{transform:rotate(45deg)}
+.categories-nav-item.radar-subitem,.section-select-item.radar-subitem{padding-left:26px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.radar-sub-count{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mbn-radar-sub{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:inherit;padding-left:12px;border-left:2px solid rgba(58,166,160,.45)}
+.mbn-radar-sub[hidden]{display:none}
+.mbn-category-item.radar-subitem{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+@media (prefers-reduced-motion:reduce){.radar-chev{transition:none}}
 /* «No encaja» en las etiquetas oficiales de la ficha (⚑): discreto, aparece al pasar el cursor */
 #bookPage .bp-tag-flag{margin-left:5px;padding:0 2px;border:0;background:transparent;color:inherit;font-size:.85em;line-height:1;cursor:pointer;opacity:0;transition:opacity .15s}
 #bookPage .tag:hover>.bp-tag-flag,#bookPage .tag:focus-within>.bp-tag-flag,#bookPage .bp-tag-flag:focus-visible{opacity:.65}
@@ -2459,7 +2469,11 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
         <button type="button" role="menuitem" class="categories-nav-item" data-section="asian" onclick="selectCatalogCategory('asian')">Asiáticas</button>
         <button type="button" role="menuitem" class="categories-nav-item" data-section="african" onclick="selectCatalogCategory('african')">Africanas</button>
         <button type="button" role="menuitem" class="categories-nav-item" data-section="wattpad" onclick="selectCatalogCategory('wattpad')">Wattpad</button>
-        <button type="button" role="menuitem" class="categories-nav-item" data-section="radar" onclick="selectCatalogCategory('radar')">En el radar</button>
+        <button type="button" role="menuitem" class="categories-nav-item radar-parent" data-section="radar" aria-expanded="false" onclick="toggleRadarSubmenu(this,event)">En el radar <span class="radar-chev" aria-hidden="true"></span></button>
+        <div class="radar-sub" hidden>
+          <button type="button" role="menuitem" class="categories-nav-item radar-subitem" data-section="radar" data-sub="thai" onclick="selectCatalogCategory('radar','thai')">GL Thai <span class="radar-sub-count" data-radar-count="thai"></span></button>
+          <button type="button" role="menuitem" class="categories-nav-item radar-subitem" data-section="radar" data-sub="otras" onclick="selectCatalogCategory('radar','otras')">Otras lecturas <span class="radar-sub-count" data-radar-count="otras"></span></button>
+        </div>
       </div>
     </div>
     <button class="desktop-nav-link" id="recommendationsNavBtn" onclick="switchTab('myrec')">Recomendaciones</button>
@@ -2538,7 +2552,11 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
     <button class="mbn-category-item" type="button" onclick="selectCatalogCategory('asian')">Asiáticas</button>
     <button class="mbn-category-item" type="button" onclick="selectCatalogCategory('african')">Africanas</button>
     <button class="mbn-category-item" type="button" onclick="selectCatalogCategory('wattpad')">Wattpad</button>
-    <button class="mbn-category-item" type="button" onclick="selectCatalogCategory('radar')">En el radar</button>
+    <button class="mbn-category-item radar-parent" type="button" data-section="radar" aria-expanded="false" onclick="toggleRadarSubmenu(this,event)">En el radar <span class="radar-chev" aria-hidden="true"></span></button>
+    <div class="radar-sub mbn-radar-sub" hidden>
+      <button class="mbn-category-item radar-subitem" type="button" data-section="radar" data-sub="thai" onclick="selectCatalogCategory('radar','thai')">GL Thai <span class="radar-sub-count" data-radar-count="thai"></span></button>
+      <button class="mbn-category-item radar-subitem" type="button" data-section="radar" data-sub="otras" onclick="selectCatalogCategory('radar','otras')">Otras lecturas <span class="radar-sub-count" data-radar-count="otras"></span></button>
+    </div>
   </div>
   <div class="mbn-more-group-label">Comunidad</div>
   <button class="mbn-more-item" id="mbnMoreTop10" type="button" onclick="showCatalog('top10');closeMobileMoreMenu()">
@@ -2881,6 +2899,8 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
       <button class="section-select-item" data-section="african" onclick="switchSection('african')" type="button">Africanas <span class="section-select-item-count hidden" id="scountAfrican">0</span></button>
       <button class="section-select-item" data-section="wattpad" onclick="switchSection('wattpad')" type="button">Wattpad <span class="section-select-item-count hidden" id="scountWattpad">0</span></button>
       <button class="section-select-item" data-section="radar" onclick="switchSection('radar')" type="button">En el radar <span class="section-select-item-count hidden" id="scountRadar">0</span></button>
+      <button class="section-select-item radar-subitem" data-section="radar" data-sub="thai" onclick="switchSection('radar',false,'thai')" type="button">GL Thai <span class="section-select-item-count" data-radar-count="thai"></span></button>
+      <button class="section-select-item radar-subitem" data-section="radar" data-sub="otras" onclick="switchSection('radar',false,'otras')" type="button">Otras lecturas <span class="section-select-item-count" data-radar-count="otras"></span></button>
     </div>
   </div>
   <div class="filter-shell">
@@ -4631,8 +4651,34 @@ function _addedPos(id){
   const v=_addedPosMap.get(id); return v===undefined?-1:v;
 }
 function sortByAddedDesc(arr){ return [...arr].sort((a,b)=>_addedPos(b.id)-_addedPos(a.id)); }
+// Subapartados de «En el radar»: 'thai' (GL Thai) u 'otras' (Otras lecturas); null = todo el radar.
+// Un libro del radar es GL Thai si su país de origen es Tailandia, su idioma original el tailandés, lleva la etiqueta
+// GL Thai o va a pasar a «Libros Thais». Los que no tienen esos datos van a «Otras lecturas».
+let radarSub=null;
+const RADAR_SUBS={thai:'GL Thai',otras:'Otras lecturas'};
+function _radarEsThai(b){
+  if(b.radar_grupo==='thai') return true;    // elegido a mano en el admin: manda
+  if(b.radar_grupo==='otras') return false;
+  const L=x=>Array.isArray(x)?x:(x?[x]:[]);
+  return L(b.pais_origen).includes('Tailandia')||b.idioma_original==='Tailandés'||L(b.subgenres).some(s=>/GL Thai/.test(s))||b.radar_destino==='thais';
+}
+function _enSeccion(b,sec){
+  if(sec==='all') return b.source!=='radar';
+  if(b.source!==sec) return false;
+  if(sec==='radar'&&radarSub) return radarSub==='thai'?_radarEsThai(b):!_radarEsThai(b);
+  return true;
+}
 // Libros de una sección de Explorar. «Todos los libros» no incluye «En el radar»: esos solo se ven en su pestaña.
-function booksOfSection(sec){ return sec==='all'?allBooks.filter(b=>b.source!=='radar'):allBooks.filter(b=>b.source===sec); }
+function booksOfSection(sec){ return allBooks.filter(b=>_enSeccion(b,sec)); }
+function updateRadarSubCounts(){ // contadores de los subapartados en los menús
+  const r=allBooks.filter(b=>b.source==='radar'), n={thai:r.filter(_radarEsThai).length}; n.otras=r.length-n.thai;
+  document.querySelectorAll('[data-radar-count]').forEach(el=>{ el.textContent=n[el.dataset.radarCount]||0; });
+}
+function toggleRadarSubmenu(btn,ev){ // abre/cierra los subapartados bajo «En el radar» (sin cerrar el menú)
+  if(ev){ ev.stopPropagation(); ev.preventDefault(); }
+  const box=btn.nextElementSibling; if(!box) return;
+  const abrir=box.hidden; box.hidden=!abrir; btn.setAttribute('aria-expanded',String(abrir));
+}
 // FASE E25 — ordenación contextual. Válidos: «Leídos» → los 7; todos/want/reading/dnf → los 6 sin 'recentReading'; calendario → ninguno (sin selector).
 // Defecto: 'recentReading' en «Leídos» (E22), 'recent' en el resto. Política única: valor válido → se conserva; inválido → defecto del filtro.
 function _shelfSortValid(filter,s){
@@ -4664,19 +4710,24 @@ function syncSectionTabsUI(section){
     const el=document.getElementById(id);
     if(el) el.className='section-tab'+(key===section?' '+SECTION_CLS[key]:'');
   });
+  const esEste=el=>el.dataset.section===section&&(el.classList.contains('radar-parent')||(el.dataset.sub||'')===(section==='radar'?(radarSub||''):''));
   document.querySelectorAll('.section-select-item').forEach(el=>{
-    el.classList.toggle('active', el.dataset.section===section);
+    el.classList.toggle('active', esEste(el)&&!el.classList.contains('radar-parent'));
   });
   document.querySelectorAll('.categories-nav-item').forEach(el=>{
-    el.classList.toggle('active', el.dataset.section===section);
-    if(el.dataset.section===section) el.setAttribute('aria-current','true');
+    const on=esEste(el);
+    el.classList.toggle('active', on);
+    if(on) el.setAttribute('aria-current','true');
     else el.removeAttribute('aria-current');
   });
   document.querySelectorAll('.mbn-category-item').forEach(el=>{
-    const active=el.getAttribute('onclick')?.includes("'"+section+"'");
+    const active=el.dataset.section?esEste(el):el.getAttribute('onclick')?.includes("'"+section+"'");
     el.classList.toggle('active',!!active);
   });
-  const selected=document.querySelector('.section-select-item[data-section="'+section+'"]');
+  const tR=document.getElementById('tabRadar'); if(tR&&tR.firstChild) tR.firstChild.textContent='En el radar'+(section==='radar'&&radarSub?' · '+RADAR_SUBS[radarSub]:'')+' ';
+  // con un subapartado elegido, se dejan abiertos sus menús
+  if(section==='radar'&&radarSub) document.querySelectorAll('.radar-parent').forEach(p=>{ const box=p.nextElementSibling; if(box&&box.hidden){ box.hidden=false; p.setAttribute('aria-expanded','true'); } });
+  const selected=document.querySelector('.section-select-item[data-section="'+section+'"]'+(section==='radar'&&radarSub?'[data-sub="'+radarSub+'"]':':not([data-sub])'));
   const label=document.getElementById('sectionSelectLabel');
   if(selected && label) label.textContent=selected.childNodes[0].textContent.trim();
   closeSectionMenu();
@@ -4831,6 +4882,7 @@ function pushState(addEntry){
     const params=new URLSearchParams();
     if(activeTab&&activeTab!=='estanteria') params.set('tab',activeTab);
     if(activeSection) params.set('section',activeSection);
+    if(activeSection==='radar'&&radarSub) params.set('sub',radarSub);
     if(currentPage>1) params.set('page',currentPage);
     if(filters.q) params.set('q',filters.q);
     ['genres','subgenres','dinamicas','tropes','characters','authors','years','sagas','edad','pais_cultura','pais_origen','identidades','warnings','ship'].forEach(k=>{
@@ -4858,6 +4910,7 @@ function loadState(reset){
   }
   if(params.get('tab')) activeTab=params.get('tab');
   if(params.get('section')) activeSection=params.get('section');
+  radarSub=activeSection==='radar'&&RADAR_SUBS[params.get('sub')]?params.get('sub'):null;
   if(params.get('cat')) activeMyrecCat=params.get('cat');
   if(params.get('page')) currentPage=parseInt(params.get('page'))||1;
   if(params.get('q')){filters.q=params.get('q');document.getElementById('searchInput').value=filters.q;}
@@ -4881,6 +4934,7 @@ function _restoreCatalogFromHistory(params){
   const pg=parseInt(params.get('page'),10);
   loadState(true);                       // filtros + q (campo visible incluido) + exclusiones; ausentes → defecto
   activeSection=sec;
+  radarSub=sec==='radar'&&RADAR_SUBS[params.get('sub')]?params.get('sub'):null;
   currentPage=pg>=1?pg:1;                // la página se recorta en applyFilters si ya no existe
   syncSectionTabsUI(sec);
   buildDropdowns();                      // reconstruye listas con las selecciones restauradas (+ contadores)
@@ -5853,6 +5907,7 @@ async function loadBooks(){
     const _llegados=allBooks.filter(b=>b.source==='radar'&&b.radar_llega&&b.radar_llega<=hoyISO&&b.radar_destino&&b.radar_destino!=='radar'&&SECTION_META[b.radar_destino])
       .sort((a,b)=>a.radar_llega.localeCompare(b.radar_llega));
     if(_llegados.length){ const _set=new Set(_llegados); _llegados.forEach(b=>{ b.source=b.radar_destino; }); allBooks=allBooks.filter(b=>!_set.has(b)).concat(_llegados); }
+    updateRadarSubCounts(); // contadores de «GL Thai» y «Otras lecturas» en los menús
   }catch(e){
     allBooks=[];
     document.getElementById('booksContainer').innerHTML=`<div class="empty-state"><div class="empty-big">Sin libros</div><p>No se encontró el archivo books_data.json.</p></div>`;
@@ -6686,7 +6741,7 @@ function applyFilters(resetPage=true){
   else if(sort==='year_desc') books.sort((a,b)=>(b.year||0)-(a.year||0));
   else if(sort==='year_asc') books.sort((a,b)=>(a.year||0)-(b.year||0));
   // Filter by active section
-  books=activeSection==='all'?books.filter(b=>b.source!=='radar'):books.filter(b=>b.source===activeSection); // «Todos» sin radar
+  books=books.filter(b=>_enSeccion(b,activeSection)); // «Todos» sin radar; en el radar, su subapartado
   _cmBooks=books; if(_cmOpen) cmPaint(); // el mapa del catálogo sigue a la sección y a los filtros
   const total=books.length;
   const secAll=booksOfSection(activeSection).length;
@@ -10034,12 +10089,12 @@ function closeCategoriesDropdown(){
   wrap.classList.remove('open');
   trigger.setAttribute('aria-expanded','false');
 }
-function selectCatalogCategory(section){
+function selectCatalogCategory(section,sub){
   closeCategoriesDropdown();
   closeMobileMoreMenu();
   showCatalog('estanteria');
   requestAnimationFrame(()=>{
-    switchSection(section);
+    switchSection(section,false,sub);
     syncDesktopNavActive();
   });
 }
@@ -10480,12 +10535,14 @@ function recVerMas(groupId, btn){
   btn.closest('.rec-ver-mas-wrap').remove();
 }
 
-function switchSection(section,silent){
+function switchSection(section,silent,sub){
   activeSection=section;
+  radarSub=section==='radar'&&RADAR_SUBS[sub]?sub:null;
   currentPage=1;
   if(!silent) try{
     const params=new URLSearchParams(location.search);
     params.set('section',section);
+    if(radarSub) params.set('sub',radarSub); else params.delete('sub');
     params.delete('page');
     const url=params.toString()?'?'+params.toString():location.pathname;
     history.pushState({section},'',url);
@@ -19243,7 +19300,7 @@ body.theme-halloween .reset-step-tag{color:var(--accent2)}
     if(el.matches('#exploreNavBtn')) return '?tab=estanteria&section=all';
     if(el.matches('#recommendationsNavBtn')) return '?tab=myrec';
     if(el.matches('#categoriesNavBtn')) return '?tab=estanteria&section=all';
-    if(el.matches('.categories-nav-item[data-section]')) return '?tab=estanteria&section='+encodeURIComponent(el.dataset.section);
+    if(el.matches('.categories-nav-item[data-section]')) return '?tab=estanteria&section='+encodeURIComponent(el.dataset.section)+(el.dataset.sub?'&sub='+encodeURIComponent(el.dataset.sub):'');
     const tab=el.dataset.tsTab || (el.id||'').replace(/^tab/,'').toLowerCase();
     if(validTabs.has(tab)) return '?tab='+tab;
     const onclick=el.getAttribute('onclick')||'';
@@ -19257,7 +19314,7 @@ body.theme-halloween .reset-step-tag{color:var(--accent2)}
       if(!href) return;
       const a=document.createElement('a');
       a.href=href; a.className=el.className+' ts-real-link'; a.id=el.id; a.innerHTML=el.innerHTML;
-      for(const attr of ['role','aria-label','aria-current','aria-haspopup','aria-expanded','aria-controls','data-section','data-ts-tab']) if(el.hasAttribute(attr)) a.setAttribute(attr,el.getAttribute(attr));
+      for(const attr of ['role','aria-label','aria-current','aria-haspopup','aria-expanded','aria-controls','data-section','data-sub','data-ts-tab']) if(el.hasAttribute(attr)) a.setAttribute(attr,el.getAttribute(attr));
       const handler=el.getAttribute('onclick');
       if(handler) a.setAttribute('onclick',handler+';return false;');
       el.replaceWith(a);
