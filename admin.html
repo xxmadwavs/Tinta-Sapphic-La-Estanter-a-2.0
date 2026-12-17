@@ -4765,7 +4765,7 @@ function webParseGoodreadsShelves(text){
 function webParseGoodreadsBook(text){
   if(!/goodreads/i.test(text)) return null;
   const L=text.split(/\r?\n/).map(s=>s.trim());
-  const iR=L.findIndex((l,i)=>/^\d[.,]\d{2}$/.test(l)&&/ratings/i.test(L[i+1]||''));
+  const iR=L.findIndex((l,i)=>/^\d[.,]\d{2}$/.test(l)&&/\d\s*ratings?/i.test(L[i+1]||'')); // «1 rating» o «21,362 ratings»
   if(iR<0) return null;
   const r={fuente:'Goodreads',etiquetas:[],avisos:[],paises:[],umbral:0};
   const prev=[]; for(let j=iR-1;j>=0&&prev.length<3;j--) if(L[j]) prev.push(L[j]);
@@ -4807,7 +4807,11 @@ async function webTraducir(txt){
 }
 function webEsIngles(t){ const w=(' '+webNorm(t)+' '); const en=(w.match(/ (the|and|her|she|is|of|to|with) /g)||[]).length, es=(w.match(/ (el|la|que|de|y|los|las|con|su) /g)||[]).length; return en>es; }
 
-function webPasteDetect(text){ return webParseRomanceIo(text)||webParseGoodreadsShelves(text)||webParseGoodreadsBook(text); }
+function webPasteDetect(text){
+  /* Algunos navegadores copian la página con formato de enlace («[Autora](https://…)», «* [Home](…)»): se deja solo el texto */
+  const t=String(text).replace(/\[([^\]]*)\]\((?:[^()\s]|\([^)]*\))*\)/g,'$1').replace(/^[ \t]*\*[ \t]?/gm,'');
+  return webParseRomanceIo(t)||webParseGoodreadsShelves(t)||webParseGoodreadsBook(t);
+}
 
 async function webPasteApply(r,status,ta){
   const hechos=[], añadidas=[], pocos=[], sin=[];
