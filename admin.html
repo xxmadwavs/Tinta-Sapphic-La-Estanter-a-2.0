@@ -3168,11 +3168,11 @@ function normalizeBold(str){
   var out='',i=0;
   while(i<str.length){
     var cp=str.codePointAt(i);
-    if(cp>0xFFFF)i++;
+    var w=cp>0xFFFF?2:1;
     if(cp>=0x1D400&&cp<=0x1D419)out+=String.fromCharCode(cp-0x1D400+65);
     else if(cp>=0x1D41A&&cp<=0x1D433)out+=String.fromCharCode(cp-0x1D41A+97);
-    else out+=str[i];
-    i++;
+    else out+=str.substr(i,w);   /* emojis (🌶️…) se copian enteros */
+    i+=w;
   }
   return out;
 }
@@ -3555,6 +3555,7 @@ function tpSpicyParse(v){
   if(!t||tpUnspec(t)) return null;
   var m=t.match(/(?:^|[^\d.,])([0-5])\s*(?:\/|de)\s*5\b/);
   if(m) return parseInt(m[1],10);
+  var ch=(t.match(/🌶/g)||[]).length;if(ch>=1&&ch<=5) return ch;   /* «🌶️🌶️🌶️🌶️ — Alto» */
   var n=' '+tpNorm(t.split(/\.\s|\.$|;|\n/)[0])+' ';
   if(/ cero steam | sin escenas /.test(n)) return 0;
   if(/ mini steam /.test(n)) return 1;
@@ -3744,6 +3745,7 @@ function tpSingleMatch(v,list){
 function tpMundoKeyword(v){
   var n=tpNorm(v);
   if(/realista.*sobrenatural/.test(n)) return 'Realista con elementos sobrenaturales';
+  if(/(humano|contemporane|actual).*(celestial|deidad|dioses|demoni)/.test(n)) return 'Realista con elementos sobrenaturales'; /* «Mundo humano contemporáneo y mundo celestial» */
   if(/fantasia|magia|magic|reino/.test(n)) return 'Fantasía';
   if(/sobrenatural|paranormal|demoni|vampir|maldicion|fantasma|brujeria|licantrop/.test(n)) return 'Paranormal';
   if(/distopi/.test(n)) return 'Distópico';
@@ -3876,7 +3878,7 @@ function tpRapidezApply(v,res){
   }
   sel.rapidez_romance=n;res.rapidez=true;res.filled++;
 }
-function tpIsRapidezKey(k){return k.indexOf('velocidad')===0||k.indexOf('rapidez')===0;}
+function tpIsRapidezKey(k){return k.indexOf('velocidad')===0||k.indexOf('rapidez')===0||k.indexOf('ritmoromantico')===0;}
 function tpSpicy(n){return n===0?0:n<=2?3:n<=4?4:5;}
 /* identidades: solo valores afirmados ("Kirana: femme"), nunca negados */
 function tpIdentParts(value,unknown){
@@ -3940,13 +3942,16 @@ function tpLinesToRows(text){
 }
 function tpParseRows(text){
   text=tpLinesToRows(text);
-  var rows=[],kv=[],sec='',pn=0,cwMode=false,skipTbl=false,cwYes=[];
+  var rows=[],kv=[],sec='',secHash=false,pn=0,cwMode=false,skipTbl=false,cwYes=[],pcols=null;
   text.split(/\r?\n/).forEach(function(line){
     if(!line.trim()||/^[\s|:\-]+$/.test(line)) return;
     var hm=line.match(/^\s*#{1,6}\s*(.*)$/);
-    if(hm){sec=cleanStr(hm[1].replace(/[*#]/g,''));pn=0;cwMode=false;skipTbl=false;return;}   /* «## Protagonistas», «## Advertencias…» */
+    if(hm){sec=cleanStr(hm[1].replace(/[*#]/g,''));secHash=true;pn=0;cwMode=false;skipTbl=false;pcols=null;return;}   /* «## Protagonistas», «## Advertencias…» */
     if(line.indexOf('|')<0&&line.indexOf('\t')<0){
       var pm=line.replace(/\*/g,'').match(/^\s*(\d+)\s*[.)]\s*(.+?)\s*$/);
+      if(pm&&!(secHash&&/protagonist/.test(sec))){    /* «3. Protagonistas» sin «##»: es el título de una sección */
+        sec=cleanStr(pm[2]);secHash=false;pn=0;cwMode=false;skipTbl=false;pcols=null;return;
+      }
       if(pm&&/protagonist/.test(sec)){          /* «**1. Pia / Phiraphat Suksawasrit**»: las filas siguientes son de la protagonista 1 */
         pn=parseInt(pm[1],10);
         kv.push({kind:'kv',key:'protagonista'+pn,raw:'Protagonista '+pn,value:pm[2].split(/\s+\/\s+/)[0].trim(),sec:sec});
@@ -3968,7 +3973,16 @@ function tpParseRows(text){
       else rows.push({kind:'prose',bloque:bl,text:cells[1]});
     }else if(sep!=='space'){
       var k=cleanStr(cells[0]),rawK=cells[0];
-      if(k==='bloque'||k==='campo') return;
+      if(k==='campo'&&cells.length>=3&&/protagonist/.test(sec)){   /* «Campo | Hēi Yìlín | Riko»: una columna por protagonista */
+        pcols=cells.slice(1);skipTbl=false;cwMode=false;
+        pcols.forEach(function(nm,i){kv.push({kind:'kv',key:'protagonista'+(i+1),raw:'Protagonista '+(i+1),value:nm,sec:sec});});
+        return;
+      }
+      if(k==='bloque'||k==='campo'){skipTbl=false;cwMode=false;pcols=null;return;}
+      if(pcols){
+        cells.slice(1).forEach(function(c,i){if(i<pcols.length&&c) kv.push({kind:'kv',key:k+'protagonista'+(i+1),raw:rawK+' de la protagonista '+(i+1),value:c,sec:sec});});
+        return;
+      }
       if(k==='advertencia'){cwMode=true;return;}                /* tabla «Advertencia | Presencia | Descripción»: solo las «Sí» */
       if(k==='personaje'){skipTbl=true;return;}                 /* tabla de personajes secundarios: no son datos del libro */
       if(skipTbl) return;
@@ -4068,7 +4082,13 @@ function runTablePaste(text){
         var cand=rawS.slice(dm.index+dm[0].length),nmM=cand.match(NAME);
         if(nmM){
           var nm=protCleanName(nmM[1]),cn2=cleanStr(nm);
-          if(cn2.length>=2){var P2=pdGet('n'+cn2);if(!P2.nombre) P2.nombre=nm;return {id:'n'+cn2,stem:k.slice(0,Math.max(0,k.length-cn2.length))};}
+          if(cn2.length>=2){
+            /* «Edad exacta de Yìlín» con la protagonista «Hēi Yìlín» → es ella; si ya hay protagonistas numeradas, no se inventa otra (Khaofang) */
+            var nn2=tpNorm(nm),hit=pdOrder.filter(function(id){var pn2=tpNorm(pd[id].nombre||'');return pn2&&(pn2===nn2||(' '+pn2+' ').indexOf(' '+nn2+' ')>=0);})[0];
+            if(hit) return {id:hit,stem:k.slice(0,Math.max(0,k.length-cn2.length))};
+            if(pdOrder.some(function(id){return /^\d+$/.test(id);})) return null;
+            var P2=pdGet('n'+cn2);if(!P2.nombre) P2.nombre=nm;return {id:'n'+cn2,stem:k.slice(0,Math.max(0,k.length-cn2.length))};
+          }
         }
       }
     }
@@ -4100,7 +4120,7 @@ function runTablePaste(text){
     var stem=ref.stem.replace(/(dela|del|de)$/,''),P=pdGet(ref.id);
     var isAge=/^edad(exacta)?(orangoestimado)?$/.test(stem),
         isCat=/^categoria(de)?edad$/.test(stem),
-        isProf=/^(profesion|ocupacion|oficio)(uocupacion|uoficio)?(principal)?(actual)?$/.test(stem),
+        isProf=/^(profesion|ocupacion|oficio)(uocupacion|uoficio|funcion)?(principal)?(actual)?$/.test(stem),
         isProfAdmin=/^categoriaprofesional$/.test(stem),
         isProfAct=/^(actividaddeportiva|actividadprincipal|actividad|cargodeportivo)$/.test(stem),
         isProfOtras=/^(otrasocupaciones|otrasprofesiones|ocupacionesadicionales|otrasactividades)$/.test(stem),
@@ -4233,12 +4253,12 @@ function runTablePaste(text){
     if(protKV(k,v,curRaw)) return true;
     /* filas descartadas / no confirmadas / justificaciones / datos ajenos a la ficha: nunca se recogen */
     if(/descartad|noconfirmad|sinconfirmar|sinequivalencia|noseleccionad|noincluid|excluid/.test(k)||k.indexOf('justificacion')===0||/^profesionessecundarias/.test(k)) return true;
-    if(/^(sinopsis|sinopsiscompleta|resumen|argumento|descripcion|blurb)$/.test(k)){ /* solo si está vacía: no pisa una sinopsis ya escrita */
+    if(/^(sinopsis|sinopsiscompleta|sinopsisgeneral|resumen|argumento|descripcion|blurb)$/.test(k)){ /* solo si está vacía: no pisa una sinopsis ya escrita */
       var fs=document.getElementById('fSynopsis');if(fs&&!fs.value.trim()&&!tpUnspec(v)){fs.value=String(v).trim();res.filled++;}return true;
     }
     if(/^(advertenciasdecontenido|advertencias|contentwarnings|triggerwarnings|avisosdecontenido)$/.test(k)){res.filled+=tpWarnings(v,res);return true;}
     if(/^(dinamicadepareja|dinamicaprincipal|dinamica)$/.test(k)){var dn0=tpScan(v,DINAMICAS,sel.dinamicas);res.filled+=dn0;if(!dn0) res.filled+=tpDinamicaCustom(v);return true;}
-    if(k==='titulo'||k==='titulooriginal'||k==='titulodellibro'||k==='titulocompleto'){
+    if(k==='titulo'||k.indexOf('titulooriginal')===0||k==='titulodellibro'||k==='titulocompleto'){
       if(titleDone) return true;
       var t=tpTitleFrom(v),sm=t.match(/^(.*?)\s*\(([^()]*[A-Za-zÁ-ú][^()]*?)\s+#?(\d{1,2}(?:[.,]\d)?)\)\s*$/);
       if(sm&&!/^(book|libro|vol\.?|volumen|parte|part)$/i.test(sm[2].trim())){t=sm[1].trim();if(!sagaName) sagaName=sm[2].trim();if(sagaNum==='') sagaNum=sm[3].replace(',','.');}
@@ -4260,7 +4280,7 @@ function runTablePaste(text){
     if(/^(numerodelibro|numeroenlaserie|numeroenlasaga|libroenlaserie|numerodeserie|libro|numerodentrodelaserie|numerodentrodelasaga|posicionenlaserie|ordenenlaserie)$/.test(k)){
       m=String(v).match(/\d+(?:[.,]\d+)?/);if(m&&sagaNum==='') sagaNum=m[0].replace(',','.');return true;
     }
-    if(/^(anodepublicacion|anopublicacion|ano|anodeedicion|fechadepublicacion|publicacion)$/.test(k)){
+    if(/^(anodepublicacion|anopublicacion|ano|anodeedicion|fechadepublicacion|fechadepublicacionindicada|publicacion)$/.test(k)){
       m=String(v).match(/\b(1[5-9]\d{2}|20\d{2})\b/);if(m&&!year) year=m[1];return true;
     }
     if(/^(anodelahistoria|anoconcretodelahistoria|anodelatrama)$/.test(k)){
@@ -4306,7 +4326,7 @@ function runTablePaste(text){
       if(!region){var rm=String(v).match(/estado\s+de(?:l)?\s+([A-ZÁÉÍÓÚÑ][\wáéíóúñü]+(?:\s+(?:de\s+|del\s+)?[A-ZÁÉÍÓÚÑ][\wáéíóúñü]+)*)/);if(rm) region=rm[1].trim();}
       return true;
     }
-    if(/^(localizacionesvisitadas|lugaresvisitados|lugaresvisitadas)$/.test(k)){
+    if(/^(localizacionesvisitadas|lugaresvisitados|lugaresvisitadas|lugaresconcretos)$/.test(k)){
       if(tpUnspec(v)) return true;
       String(v).split(/\.\s|\.$/)[0].split(/,\s+(?:donde|que|en\s+el|en\s+la)\s.*$/i)[0].split(/\s+y\s+|;|,/).forEach(function(x){
         x=x.replace(/^(?:el|la|los|las|sus|su)\s+/i,'').trim();
@@ -4344,14 +4364,14 @@ function runTablePaste(text){
     }
     if(k.indexOf('tematica')===0){res.filled+=tpScan(v,SUBGENRES,sel.subgenres);return true;}
     if(k==='entornonarrativo'||k==='entorno'){res.filled+=tpEntornos(v);return true;}
-    if(k==='ambientacion'&&!sel.tipo_mundo&&!tpUnspec(v)){   /* «Realista, con elementos sobrenaturales…» */
+    if((k==='ambientacion'||k==='ambientacionprincipal')&&!sel.tipo_mundo&&!tpUnspec(v)){   /* «Realista, con elementos sobrenaturales…» */
       var am=tpMundoKeyword(v)||(/^\s*realista\b/i.test(v)?'Realista':null);if(am){sel.tipo_mundo=am;res.filled++;}return true;
     }
     if(/^(otras?)?ciudad(es)?internacional(es)?$/.test(k)){    /* «Viena, Austria.» → ubicación aparte con su país */
       var cp=String(v).split(/\.\s|\.$/)[0].split(/\s*,\s*/),cc=cp.length>1?tpCountryIn(cp[1]):null;
       if(cc&&!tpUnspec(cp[0])) foreignUb.push([cc.pais,tpHead(cp[0])]);return true;
     }
-    if(/^paisessecundarios$/.test(k)) return true;
+    if(/^(paisessecundarios|paisesmencionados)$/.test(k)) return true;
     return false;
   }
   /* Filas cuyo nombre de campo ES la etiqueta («Queer | …», «Dinámica Cazadora × Monstruo | …»). Si el texto está negado/opcional no se añade. */
@@ -4398,7 +4418,7 @@ function runTablePaste(text){
     else if(k==='localizacionesrelevantes'){
       tpListItems(v).forEach(function(x){if(x&&!/sin\s+nombre/i.test(x)) lugaresGen.push(tpCap(x));});
     }
-    else if(k==='epoca'){if(!tpUnspec(v)) epocaRow={valor:v,nota:''};}
+    else if(k==='epoca'||k==='periodohistorico'){if(!tpUnspec(v)) epocaRow={valor:v,nota:''};}
     else if(k==='mundoficticio'){
       if(/^\s*no\b/i.test(v)){sel.tipo_mundo='Realista';res.filled++;}
       else if(/^\s*s[ií]\b/i.test(v)){sel.tipo_mundo='Mundo ficticio';res.filled++;}
@@ -4410,7 +4430,7 @@ function runTablePaste(text){
       /* sección de ambientación: «Escuela | Rapisut School» → lugar; «Hospital | …» → entorno */
       var en=tpExact(raw,ENTORNOS);if(en&&sel.entornos.indexOf(en)<0){sel.entornos.push(en);res.filled++;}
       var lv=String(v).replace(/[.\s]+$/,'').trim();
-      if(/^[A-ZÁÉÍÓÚÑ]/.test(lv)&&lv.split(/\s+/).length<=4&&!/[,;:]/.test(lv)&&!tpUnspec(lv)&&!tpExact(lv,EPOCAS||[])&&lv.split(/\s+/).filter(function(w){return /^[A-ZÁÉÍÓÚÑ]/.test(w);}).length>=Math.min(2,lv.split(/\s+/).length)) lugaresGen.push(lv);
+      if(/^[A-ZÁÉÍÓÚÑ]/.test(lv)&&lv.split(/\s+/).length<=4&&!/[,;:]/.test(lv)&&!tpUnspec(lv)&&!tpExact(lv,EPOCAS||[])&&!tpCountry(lv)&&lv.split(/\s+/).filter(function(w){return /^[A-ZÁÉÍÓÚÑ]/.test(w);}).length>=Math.min(2,lv.split(/\s+/).length)) lugaresGen.push(lv);
     }
     else{
       /* Filas cuyo nombre de campo ES el tropo / dinámica / género (p. ej. «Forced Proximity | …», «Romance | …») */
