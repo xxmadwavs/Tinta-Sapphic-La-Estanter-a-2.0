@@ -2974,6 +2974,11 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
               <div class="fp-sec-label" onclick="toggleFpSection(this)"><span class="fp-sec-left"><span class="fp-sec-dot"></span>Personaje <span class="dd-count" id="cntCharacter" style="display:none">0</span></span><span class="fp-sec-chevron">▼</span></div>
               <div class="fp-sec-body"><div class="dd-search"><input type="text" placeholder="Buscar…" oninput="filterDD('characters','listCharacter',this.value)"></div><div class="dd-list" id="listCharacter"></div></div>
             </div>
+            <!-- Identidad y expresión (Butch, Femme, Bisexual, Ice Queen…: las del libro y las de sus protagonistas) -->
+            <div class="fp-section collapsed" data-field="identidades">
+              <div class="fp-sec-label" onclick="toggleFpSection(this)"><span class="fp-sec-left"><span class="fp-sec-dot"></span>Identidad y expresión <span class="dd-count" id="cntIdentidad" style="display:none">0</span></span><span class="fp-sec-chevron">▼</span></div>
+              <div class="fp-sec-body"><div class="dd-search"><input type="text" placeholder="Buscar…" oninput="filterDD('identidades','listIdentidad',this.value)"></div><div class="dd-list" id="listIdentidad"></div></div>
+            </div>
             <!-- Saga -->
             <div class="fp-section collapsed" data-field="sagas">
               <div class="fp-sec-label" onclick="toggleFpSection(this)"><span class="fp-sec-left"><span class="fp-sec-dot"></span>Saga <span class="dd-count" id="cntSaga" style="display:none">0</span></span><span class="fp-sec-chevron">▼</span></div>
@@ -4765,9 +4770,9 @@ const VALID_TAGS={
   warning:['Abandono','Aborto','Abuso de Poder','Abuso Emocional / Gaslighting','Abuso Infantil','Abuso Sexual','Acoso / Hostigamiento','Acoso Cibernético','Acoso Sexual','Adopción Involuntaria','Adulto con Menor (relación)','Alcohol','Ansiedad / Ataques de Pánico','Anticoncepción sin Consentimiento','Autolesión','Bifobia','Bullying','Clasismo','Conflictos Familiares','Consentimiento Dudoso (Dub-Con)','Contenido Adulto (R18)','Crímenes de Odio','Crueldad Animal','Depresión','Disociación','Distanciamiento Familiar / Rechazo','Drogado sin Consentimiento','Drogas / Consumo de Sustancias','Embarazo Forzado','Enfermedad Mental','Enfermedad Terminal','Esclavitud','Esclavitud Sexual','Gordofobia / Fobia Corporal','Grooming','Guerra / Conflicto Armado','Homofobia','Hospitalización Psiquiátrica','Ideación Suicida','Incesto','Infantilización','Infertilidad / Pérdida Gestacional','Infidelidad','Islamofobia','Juego Patológico','Lesbofobia','Maltrato / Muerte de Animal','Maltrato Físico','Manipulación Psicológica','Matrimonio Forzado','Misoginia','Muerte','Muerte de un Ser Querido','Outing (revelar orientación sin consentimiento)','Parto / Complicaciones','Pensamientos Intrusivos / TOC','Persecución Religiosa','Pornografía de Venganza','Prostitución / Trabajo Sexual','PTSD / Trauma','Queerofobia / LGTBfobia','Racismo','Relación Tóxica','Secuestro / Cautiverio','Sin Consentimiento (Non-Con)','Sobredosis','Stalking','Suicidio / Intento de Suicidio','Terapia de Conversión','Terrorismo','Tráfico de Personas','Tráfico Sexual','Traición del Propio Cuerpo','Transfobia','Trastorno Bipolar','Trastornos Alimentarios','Trauma Mental','Trauma Religioso','Vergüenza Sexual (Slut Shaming)','Violación','Violación Grupal','Violencia Doméstica','Violencia Gráfica','Violencia sobre Personajes Secundarios']
 };
 const SPICY_MIN_VOTES=2;
-function emptyExcl(){return {genres:[],subgenres:[],dinamicas:[],tropes:[],characters:[],authors:[],years:[],sagas:[],edad:[],pais_cultura:[],pais_origen:[]};}
+function emptyExcl(){return {genres:[],subgenres:[],dinamicas:[],tropes:[],characters:[],identidades:[],authors:[],years:[],sagas:[],edad:[],pais_cultura:[],pais_origen:[]};}
 let filters={q:'',genres:[],subgenres:[],dinamicas:[],tropes:[],characters:[],authors:[],years:[],spicy:[],spicyUnknown:false,sagas:[],edad:[],pais_cultura:[],pais_origen:[],identidades:[],warnings:[],ship:[],adaptacion:null,valoracion:null,pages:null,leido:null,ranges:{},runk:{},excl:emptyExcl()};
-const EXCL_KEYS=['genres','subgenres','dinamicas','tropes','characters','authors','years','sagas','edad','pais_cultura','pais_origen'];
+const EXCL_KEYS=['genres','subgenres','dinamicas','tropes','characters','identidades','authors','years','sagas','edad','pais_cultura','pais_origen'];
 let currentPage=1;
 const PAGE_SIZE=50;
 
@@ -5657,6 +5662,7 @@ async function init(){
   }
   buildDropdowns();
   loadState();   // restaurar filtros y página desde la URL
+  buildDropdowns(); // otra vez: las listas se habían pintado antes de restaurar, y no marcaban lo elegido (ni la sección restaurada)
   // Pintar visualmente la sección activa restaurada
   syncSectionTabsUI(activeSection);
   renderAuthUI(); // re-aplicar estado auth tras cargar dropdowns
@@ -6027,7 +6033,7 @@ function uniqVals(key){
 
 const DD_MAP = {
   genres:'listGenre', subgenres:'listSubgenre', dinamicas:'listDinamica',
-  tropes:'listTrope', characters:'listCharacter', authors:'listAuthor',
+  tropes:'listTrope', characters:'listCharacter', identidades:'listIdentidad', authors:'listAuthor',
   sagas:'listSaga', edad:'listEdad', pais_cultura:'listPais', pais_origen:'listPaisOrigen'
 };
 
@@ -6278,7 +6284,7 @@ function updateDDCounts(){
   rfUpdateCounts(); // Año · Spicy · Valoración · Rapidez
   // Filtros que viven dentro del panel "+ Filtros"
   [['Subgenre','subgenres'],['Dinamica','dinamicas'],['Trope','tropes'],
-   ['Character','characters'],['Saga','sagas'],['Edad','edad'],['Pais','pais_cultura'],['PaisOrigen','pais_origen']].forEach(([k,fk])=>{
+   ['Character','characters'],['Identidad','identidades'],['Saga','sagas'],['Edad','edad'],['Pais','pais_cultura'],['PaisOrigen','pais_origen']].forEach(([k,fk])=>{
     const cnt=document.getElementById('cnt'+k);
     const sec=document.querySelector('.fp-section[data-field="'+fk+'"]');
     if(!cnt) return;
@@ -6292,9 +6298,9 @@ function updateDDCounts(){
 // Badge del botón "+ Filtros" + puntos activos de Valoración/Adaptación/Páginas
 function updateMoreFiltersBadge(){
   const n=filters.subgenres.length+filters.dinamicas.length+filters.tropes.length+
-    filters.characters.length+filters.sagas.length+filters.edad.length+filters.pais_cultura.length+filters.pais_origen.length+
+    filters.characters.length+filters.identidades.length+filters.sagas.length+filters.edad.length+filters.pais_cultura.length+filters.pais_origen.length+
     filters.excl.subgenres.length+filters.excl.dinamicas.length+filters.excl.tropes.length+
-    filters.excl.characters.length+filters.excl.sagas.length+filters.excl.edad.length+filters.excl.pais_cultura.length+filters.excl.pais_origen.length+
+    filters.excl.characters.length+filters.excl.identidades.length+filters.excl.sagas.length+filters.excl.edad.length+filters.excl.pais_cultura.length+filters.excl.pais_origen.length+
     (filters.valoracion?1:0)+(filters.adaptacion==='serie'?1:0)+(filters.pages?1:0);
   const cnt=document.getElementById('cntMoreFilters');
   const btn=document.querySelector('#ddMoreFilters .dd-btn');
@@ -6711,6 +6717,7 @@ function applyFilters(resetPage=true){
   if(ex.dinamicas.length)  books=books.filter(b=>!ex.dinamicas.some(d=>[...(b.dinamicas||[]),...((communityTagsMap[b.id]||{}).dinamica||[])].includes(d)));
   if(ex.tropes.length)     books=books.filter(b=>!ex.tropes.some(t=>[...(b.tropes||[]),...((communityTagsMap[b.id]||{}).trope||[])].includes(t)));
   if(ex.characters.length) books=books.filter(b=>!ex.characters.some(c=>[...(b.characters||[]),...((communityTagsMap[b.id]||{}).character||[])].includes(c)));
+  if(ex.identidades.length) books=books.filter(b=>!ex.identidades.some(c=>[...(b.identidades||[]),...((communityTagsMap[b.id]||{}).identidad||[])].includes(c)));
   if(ex.authors.length)    books=books.filter(b=>!ex.authors.some(a=>(b.authors||[]).includes(a)));
   if(ex.years.length)      books=books.filter(b=>!ex.years.includes(String(b.year)));
   if(ex.sagas.length)      books=books.filter(b=>!ex.sagas.includes(getSaga(b)));
