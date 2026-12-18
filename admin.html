@@ -5736,11 +5736,13 @@ async function cargarBingosAdmin(){
             return '';
           })()}
         </div>
-        <div class="book-meta">${fi} → ${ff} · ${ncas} casillas${c.descripcion?' · '+escH(c.descripcion):''}</div>
+        <div class="book-meta">${fi} → ${ff} · ${ncas} casillas${c.descripcion?' · '+escH(c.descripcion):''}${c.archivado_at?' · 🗄 archivado el '+new Date(c.archivado_at).toLocaleDateString('es-ES'):''}</div>
       </div>
       <div class="book-actions">
         ${!c.activo ? `<button class="btn small teal" onclick="activarBingo('${c.id}')">▶ Activar</button>` : `<button class="btn small" onclick="desactivarBingo('${c.id}')">⏸ Desactivar</button>`}
         <button class="btn small" onclick="editarBingo('${c.id}')">✏ Editar</button>
+        <button class="btn small" onclick="duplicarBingo('${c.id}')" title="Copia este bingo para el año siguiente (desactivado)">⧉ Duplicar</button>
+        ${!c.archivado_at ? `<button class="btn small" onclick="archivarBingo('${c.id}')" title="Guarda quién hizo línea/bingo y borra las casillas marcadas">🗄 Cerrar y archivar</button>` : ''}
         <button class="btn small danger" onclick="borrarBingo('${c.id}')">✕ Borrar</button>
       </div>
     </div>`;
@@ -5866,6 +5868,10 @@ async function guardarBingo(){
   const texto = document.getElementById('bfCasillas').value;
   const casillas = parsearCasillas(texto);
   if(casillas.length !== 25){ showToast(`Necesitas exactamente 25 casillas (tienes ${casillas.length})`,'error'); return; }
+  { // el editor de texto no guarda color ni «casilla libre»: se conservan los que tenía cada posición
+    const prev = bingoEditingId ? ((bingoAdminChallenges.find(c=>c.id===bingoEditingId)||{}).casillas||[]) : [];
+    casillas.forEach((ca,i)=>{ const o=prev[i]; if(!o) return; if(o.color&&!ca.color) ca.color=o.color; if(o.libre&&ca.libre===undefined) ca.libre=o.libre; });
+  }
 
   const activo = document.getElementById('bfActivo').checked;
   if(activo){
@@ -6085,7 +6091,11 @@ async function exportarBingoCSV(){
 
   const {data:progreso} = await sb.from('bingo_progreso').select('*').eq('challenge_id', challengeId);
   if(!progreso?.length){ showToast('No hay progreso para exportar','warn'); return; }
-
+  bingoDescargarCSV(challenge,progreso);
+  showToast('CSV exportado ✓');
+}
+function bingoDescargarCSV(challenge,progreso){
+  const casillas = Array.isArray(challenge?.casillas) ? challenge.casillas : [];
   const cols = ['user_id','casilla_index','casilla_label','tipo','book_id','book_title_manual','fecha_marcada'];
   const rows = progreso.map(p => {
     const cas = casillas[p.casilla_index]||{};
@@ -6096,7 +6106,84 @@ async function exportarBingoCSV(){
   a.href = 'data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
   a.download = `bingo_${challenge.nombre.replace(/\s+/g,'_')}.csv`;
   a.click();
-  showToast('CSV exportado ✓');
+}
+
+/* ── Bingo anual: duplicar para el año siguiente y archivar al cerrar ── */
+// «BINGO 2026» → «BINGO 2027»; fechas: del 1 de enero al 31 de diciembre del año siguiente
+async function duplicarBingo(id){
+  const c = bingoAdminChallenges.find(x=>x.id===id);
+  if(!c) return;
+  const y0 = (String(c.nombre||'').match(/\b(20\d{2})\b/)||[])[1] || String(c.fecha_inicio||c.fecha_fin||new Date().getFullYear()).slice(0,4);
+  const y = String(+y0+1);
+  const masUno = t => String(t).replace(/\b20\d{2}\b/g, m => String(+m+1));
+  const payload = {
+    nombre: /\b20\d{2}\b/.test(c.nombre||'') ? masUno(c.nombre) : (c.nombre||'Bingo')+' '+y,
+    descripcion: c.descripcion ? masUno(c.descripcion) : null,
+    fecha_inicio: y+'-01-01',
+    fecha_fin: y+'-12-31',
+    activo: false,                                   // se crea desactivado: lo activas tú cuando quieras
+    casillas: Array.isArray(c.casillas) ? c.casillas : []
+  };
+  if(bingoAdminChallenges.some(x=>(x.nombre||'').trim().toLowerCase()===payload.nombre.trim().toLowerCase())
+     && !confirm(`Ya hay un bingo llamado «${payload.nombre}». ¿Crear otro igualmente?`)) return;
+  const {data,error} = await sb.from('bingo_challenges').insert(payload).select('id');
+  if(error||!data||!data.length){ showToast('No se ha podido duplicar: '+(error?(error.message||error.code):'falta permiso para crear bingos'),'error'); return; }
+  showToast(`«${payload.nombre}» creado desactivado ✓ Cambia las casillas que quieras.`,'success');
+  await cargarBingosAdmin();
+  editarBingo(data[0].id);
+}
+
+// Todas las casillas marcadas de un bingo (en tandas de 1000: Supabase no da más de golpe)
+async function bingoProgresoCompleto(id){
+  let all=[], from=0;
+  for(;;){
+    const {data,error} = await sb.from('bingo_progreso').select('*').eq('challenge_id',id)
+      .order('user_id').order('casilla_index').range(from,from+999);
+    if(error) throw error;
+    all = all.concat(data||[]);
+    if(!data || data.length<1000) break;
+    from += 1000;
+  }
+  return all;
+}
+
+// Cierra un bingo: 1) descarga CSV de copia · 2) guarda quién hizo línea / cartón completo (bingo_resultados)
+// · 3) comprueba que se ha guardado · 4) solo entonces borra las casillas marcadas · 5) lo marca archivado y desactivado
+async function archivarBingo(id){
+  const c = bingoAdminChallenges.find(x=>x.id===id);
+  if(!c) return;
+  if(!confirm(`¿Cerrar y archivar «${c.nombre}»?\n\nSe descargará un CSV de copia, se guardará qué lectoras hicieron línea y cartón completo, y después se BORRARÁN todas las casillas marcadas. No se puede deshacer.`)) return;
+  let progreso;
+  try{ progreso = await bingoProgresoCompleto(id); }
+  catch(e){ showToast('No se ha podido leer el progreso: '+(e.message||e.code),'error'); return; }
+
+  const total = Array.isArray(c.casillas) ? c.casillas.length : 0;
+  const porUsuaria = {};
+  progreso.forEach(p => (porUsuaria[p.user_id] = porUsuaria[p.user_id] || []).push(p));
+  const resultados = Object.keys(porUsuaria).map(uid => {
+    const ent = porUsuaria[uid], bingo = tieneBingo(ent,total);
+    return {challenge_id:id, user_id:uid, linea: bingo || tieneLinea(ent,total), bingo};
+  }).filter(r => r.linea || r.bingo);
+
+  if(progreso.length) bingoDescargarCSV(c, progreso);
+
+  if(resultados.length){
+    const {data,error} = await sb.from('bingo_resultados').upsert(resultados,{onConflict:'challenge_id,user_id'}).select('user_id');
+    if(error){ showToast('No se ha guardado nada (¿has ejecutado bingo_anual.sql?): '+(error.message||error.code),'error'); return; }
+    if(!data || data.length!==resultados.length){ showToast(`Solo se han guardado ${data?data.length:0} de ${resultados.length} resultados: no se borra nada.`,'error'); return; }
+  }
+
+  if(progreso.length){
+    const {data:borr,error:eDel} = await sb.from('bingo_progreso').delete().eq('challenge_id',id).select('user_id');
+    if(eDel){ showToast('Resultados guardados, pero no se han podido borrar las casillas: '+(eDel.message||eDel.code),'error'); return; }
+    if(!borr || borr.length<progreso.length){ showToast(`Resultados guardados, pero solo se han borrado ${borr?borr.length:0} de ${progreso.length} casillas (falta permiso de borrado en bingo_progreso).`,'error'); return; }
+  }
+
+  const err = await sbCambia(sb.from('bingo_challenges').update({archivado_at:new Date().toISOString(), activo:false}).eq('id',id));
+  if(err){ showToast('Casillas borradas, pero no se ha marcado como archivado: '+err,'error'); cargarBingosAdmin(); return; }
+  const nL = resultados.filter(r=>r.linea).length, nB = resultados.filter(r=>r.bingo).length;
+  showToast(`«${c.nombre}» archivado ✓ ${nL} con línea · ${nB} con cartón completo · ${progreso.length} casillas borradas`,'success');
+  cargarBingosAdmin();
 }
 
 checkSession();

@@ -4695,7 +4695,7 @@ let _shelfSortLastFilter=null; // filtro con el que se sincronizó el orden por 
 let calYear=new Date().getFullYear();
 let calMonth=new Date().getMonth(); // 0-11
 let calSelectedDay=null; // 'YYYY-MM-DD'
-let bingoChallenges=[], bingoActiveChallengeId=null, bingoProgress=[], bingoActiveCellIdx=null, bingoLinkMode='catalogo', bingoPendingBookId=null, bingoPendingBookTitle=null, bingoPendingBookCover=null, bingoManualConfirmed=false, bingoHitos=[];
+let bingoChallenges=[], bingoActiveChallengeId=null, bingoProgress=[], bingoActiveCellIdx=null, bingoLinkMode='catalogo', bingoPendingBookId=null, bingoPendingBookTitle=null, bingoPendingBookCover=null, bingoManualConfirmed=false, bingoHitos=[], bingoResultados=[];
 let activeSection='all';
 const SECTION_META={
   all:{icon:'✦',label:'Todos los libros'},
@@ -13620,11 +13620,19 @@ const BINGO_FECHA_MINIMA=new Date('2026-06-01T00:00:00');
 
 // Libros que cuentan para el bingo: marcados como "Leído" Y con AL MENOS UNA fecha de lectura
 // (de la lectura original o de una relectura) a partir del 1 de junio de 2026
+// Cada bingo cuenta desde su propia fecha de inicio (BINGO 2027 → 1 ene 2027); nunca antes del 1 jun 2026.
+function bingoMinDate(ch){
+  ch=ch||bingoGetActiveChallenge();
+  const fi=ch&&ch.fecha_inicio?new Date(String(ch.fecha_inicio).slice(0,10)+'T00:00:00'):null;
+  return (fi&&!isNaN(fi)&&fi>BINGO_FECHA_MINIMA)?fi:BINGO_FECHA_MINIMA;
+}
+function bingoMinDateTxt(ch){ return bingoMinDate(ch).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}); }
 function bingoEligibleBooks(){
+  const desde=bingoMinDate();
   return allBooks.filter(b=>{
     if(myReadingStatus[b.id]!=='read') return false;
     const log=myReadingLog[b.id]||[];
-    return log.some(entry=>new Date(entry.read_at)>=BINGO_FECHA_MINIMA);
+    return log.some(entry=>new Date(entry.read_at)>=desde);
   });
 }
 
@@ -13651,6 +13659,7 @@ async function bingoInit(){
   if(currentUser){
     await bingoLoadProgress();
     await bingoLoadHitos();
+    await bingoClaimPendientes();
     bingoUpdateNotifDot();
     renderShelfBadges();
   } else {
@@ -13661,7 +13670,7 @@ async function bingoInit(){
 }
 
 async function bingoLoadHitos(){
-  if(!currentUser){ bingoHitos=[]; return; }
+  if(!currentUser){ bingoHitos=[]; bingoResultados=[]; return; }
   try{
     // El RLS de bingo_hitos ya restringe el SELECT a las filas de la propia
     // usuaria (auth.uid() = user_id), así que esta consulta nunca trae hitos
@@ -13671,6 +13680,36 @@ async function bingoLoadHitos(){
   }catch(e){
     bingoHitos=[];
   }
+  try{ // línea / cartón completo de ediciones ya cerradas (sus casillas se borran al archivar)
+    bingoResultados=(await sbFetchAll('bingo_resultados','*',q=>q.eq('user_id',currentUser.id)))||[];
+  }catch(e){ bingoResultados=[]; }
+}
+
+// Las insignias son para TODAS las que completan línea / cartón (antes solo la primera).
+// Quien ya lo había completado y se quedó sin ella la recibe aquí, sin ventana (sale el punto de aviso).
+async function bingoClaimPendientes(){
+  if(!currentUser) return;
+  const faltan=[];
+  bingoChallenges.forEach(ch=>{
+    const cas=Array.isArray(ch.casillas)?ch.casillas:[];
+    if(!cas.length) return;
+    const marked=new Set(bingoProgress.filter(p=>p.challenge_id===ch.id).map(p=>p.casilla_index));
+    if(bingoCheckLine(cas,marked)) faltan.push([ch.id,'linea']);
+    if(marked.size===cas.length) faltan.push([ch.id,'bingo']);
+  });
+  bingoResultados.forEach(r=>{ // ediciones ya archivadas
+    if(r.linea||r.bingo) faltan.push([r.challenge_id,'linea']);
+    if(r.bingo) faltan.push([r.challenge_id,'bingo']);
+  });
+  const nuevos=faltan.filter(([id,tipo])=>!bingoHitos.some(h=>h.challenge_id===id&&h.tipo===tipo));
+  if(!nuevos.length) return;
+  const tg=currentUser.user_metadata?.telegram_username || currentUser.email.split('@')[0];
+  let alguno=false;
+  for(const [challenge_id,tipo] of nuevos){
+    const {error}=await sb.from('bingo_hitos').insert({challenge_id,tipo,user_id:currentUser.id,user_display:tg});
+    if(!error) alguno=true;
+  }
+  if(alguno){ await bingoLoadHitos(); renderShelfBadges(); }
 }
 
 async function bingoTryClaimHito(challengeId,tipo){
@@ -13684,7 +13723,7 @@ async function bingoTryClaimHito(challengeId,tipo){
     user_id:currentUser.id,
     user_display:tg
   });
-  if(error) return; // alguien más lo consiguió antes (unique constraint) — no es la primera
+  if(error) return; // ya lo tenía guardado (una insignia por lectora, bingo y tipo)
   await bingoLoadHitos();
   bingoUpdateNotifDot();
   renderShelfBadges();
@@ -13696,13 +13735,13 @@ const HITO_CONFIG={
     img:'assets/logros/sticker-linea.png',
     ribbon:'✨ ¡Primera línea!',
     title:'Línea completada',
-    subtitle:'Eres la primera lectora en conseguirlo'
+    subtitle:'Has completado una fila, columna o diagonal'
   },
   bingo:{
     img:'assets/logros/sticker-bingo.png',
     ribbon:'🎉 ¡BINGO!',
     title:'Cartón completo',
-    subtitle:'Eres la primera lectora en conseguirlo'
+    subtitle:'Has marcado todas las casillas del cartón'
   }
 };
 
@@ -13893,9 +13932,9 @@ function lgFmtDate(d){
 function lgMatchFilter(state){ return lgFilter==='all' || lgFilter===state; }
 function lgStatusHtml(state,date){
   if(state==='got') return `<span class="lg-status got">${LG_ICO_CHECK}Conseguido</span>${date?`<span class="lg-date">${escHtml(date)}</span>`:''}`;
-  // FIX F9.3.2: el hito de bingo es solo para la primera lectora de la edición; si el cartón ya está completo
+  // Insignia completada pero aún sin guardar (se guarda sola al abrir el bingo)
   // pero la insignia no se registró, no se muestra "Pendiente" (contradecía el progreso).
-  if(state==='missed') return `<span class="lg-status missed">${LG_ICO_CHECK}Completado</span><span class="lg-date">Sin insignia: es para la primera lectora</span>`;
+  if(state==='missed') return `<span class="lg-status missed">${LG_ICO_CHECK}Completado</span><span class="lg-date">La insignia se guardará al abrir el bingo</span>`;
   return `<span class="lg-status pending">${LG_ICO_LOCK}Pendiente</span>`;
 }
 function lgBarHtml(v,max,cls,label){
@@ -13909,6 +13948,8 @@ function lgEmptyMsg(){
 // Estado de un hito de bingo en una edición. "missed" = cartón/línea completados pero sin hito registrado.
 function lgEditionState(ch,tipo){
   if(bingoHitos.some(h=>h.challenge_id===ch.id&&h.tipo===tipo)) return 'got';
+  const res=bingoResultados.find(r=>r.challenge_id===ch.id);
+  if(res&&(tipo==='linea'?(res.linea||res.bingo):res.bingo)) return 'missed';
   const cas=Array.isArray(ch.casillas)?ch.casillas:[];
   if(!cas.length) return 'pending';
   const marked=new Set(bingoProgress.filter(p=>p.challenge_id===ch.id).map(p=>p.casilla_index));
@@ -13947,7 +13988,7 @@ function renderLogrosSummary(){
   const parts=[];
   if(left>0) parts.push(left===1?'Te queda 1 por conseguir':`Te quedan ${left} por conseguir`);
   else parts.push(missed>0?'No te queda nada por conseguir':'¡Lo has conseguido todo!');
-  if(missed>0) parts.push(missed===1?'1 completado sin insignia':`${missed} completados sin insignia`);
+  if(missed>0) parts.push(missed===1?'1 insignia pendiente de guardar':`${missed} insignias pendientes de guardar`);
   host.innerHTML=`<div class="lg-summary-num">${got}<small> / ${total}</small></div>
     <div class="lg-summary-body">
       <div class="lg-summary-label">Logros conseguidos</div>
@@ -17175,8 +17216,8 @@ function renderLogrosModal(){
     return;
   }
   const STEP_DESC={
-    linea:'Primera lectora en completar una fila, columna o diagonal del cartón.',
-    bingo:'Primera lectora en marcar todas las casillas del cartón.'
+    linea:'Completa una fila, columna o diagonal del cartón.',
+    bingo:'Marca todas las casillas del cartón.'
   };
   let totHitos=0, gotHitos=0;
   const html=bingoAllChallenges.map(ch=>{
@@ -17201,7 +17242,8 @@ function renderLogrosModal(){
       </div>`;
     }).join('');
     if(!steps) return '';
-    const progressHtml=totalCells?`<div class="lg-ed-progress">
+    const progressHtml=ch.archivado_at?`<div class="lg-ed-progress"><div class="lg-ed-progress-row"><span>Edición cerrada</span><strong>Archivada</strong></div></div>`
+      :totalCells?`<div class="lg-ed-progress">
         <div class="lg-ed-progress-row"><span>Casillas marcadas</span><strong>${Math.min(marked,totalCells)} de ${totalCells}</strong></div>
         ${lgBarHtml(Math.min(marked,totalCells),totalCells,'sm','Casillas marcadas en '+(ch.nombre||'la edición'))}
       </div>`:'';
@@ -17322,7 +17364,7 @@ function bingoRender(){
   }).join('')+'</div>';
 
   wrap.innerHTML=selectorHtml+headerHtml+gridHtml+
-    `<p style="font-size:11px;color:var(--muted);text-align:center;margin-top:.5rem">🟢 = esta casilla puede sugerirte libros que la cumplen · solo cuentan libros marcados como leídos a partir del 1 de junio de 2026</p>`;
+    `<p style="font-size:11px;color:var(--muted);text-align:center;margin-top:.5rem">🟢 = esta casilla puede sugerirte libros que la cumplen · solo cuentan libros marcados como leídos a partir del ${bingoMinDateTxt()}</p>`;
 }
 
 // Comprueba si hay alguna fila/columna/diagonal completa (solo aplica a grids cuadradas 5x5 o 4x4)
@@ -17415,7 +17457,7 @@ function renderBingoCellModal(){
 
   body.innerHTML=`
     <div class="bingo-cell-modal-label">${label}</div>
-    <p class="bingo-cell-modal-hint">Elige el libro con el que cumples esta casilla. Solo cuentan libros marcados como leídos a partir del 1 de junio de 2026.</p>
+    <p class="bingo-cell-modal-hint">Elige el libro con el que cumples esta casilla. Solo cuentan libros marcados como leídos a partir del ${bingoMinDateTxt()}.</p>
     <div class="bingo-link-tabs">
       <button class="bingo-link-tab ${bingoLinkMode==='catalogo'?'active':''}" onclick="bingoSetLinkMode('catalogo')">📚 Buscar en catálogo</button>
       <button class="bingo-link-tab ${bingoLinkMode==='manual'?'active':''}" onclick="bingoSetLinkMode('manual')">✍️ Escribir título</button>
@@ -17462,7 +17504,7 @@ function bingoRenderLinkModeContent(){
     el.innerHTML=`<input type="text" class="bingo-manual-input" id="bingoManualTitle" placeholder="Título del libro (no está en el catálogo)" oninput="bingoManualTitleChanged(this.value)">
       <label class="bingo-manual-confirm">
         <input type="checkbox" id="bingoManualConfirm" onchange="bingoManualConfirmChanged(this.checked)">
-        <span>Confirmo que he terminado de leer este libro a partir del 1 de junio de 2026. Las lecturas anteriores a esa fecha no cuentan para este bingo.</span>
+        <span>Confirmo que he terminado de leer este libro a partir del ${bingoMinDateTxt()}. Las lecturas anteriores a esa fecha no cuentan para este bingo.</span>
       </label>`;
   }
 }
@@ -17476,7 +17518,7 @@ function bingoSearchBooks(q){
     b.title.toLowerCase().includes(query) || (b.authors||[]).some(a=>a.toLowerCase().includes(query))
   ).slice(0,8);
   resEl.innerHTML=results.length?results.map(b=>bingoBookResultHtml(b)).join('')
-    :`<p style="font-size:12px;color:var(--muted);padding:.5rem">Sin resultados entre tus libros marcados como leídos a partir del 1 de junio de 2026. Si lo has leído en esas fechas y no aparece, márcalo como «Leído ✓» desde su ficha primero.</p>`;
+    :`<p style="font-size:12px;color:var(--muted);padding:.5rem">Sin resultados entre tus libros marcados como leídos a partir del ${bingoMinDateTxt()}. Si lo has leído en esas fechas y no aparece, márcalo como «Leído ✓» desde su ficha primero.</p>`;
 }
 
 function bingoPickBook(bookId){
