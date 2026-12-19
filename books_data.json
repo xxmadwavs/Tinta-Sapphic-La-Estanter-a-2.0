@@ -150584,44 +150584,55 @@
       "FayeAtom"
     ],
     "genres": [
-      "Contemporánea",
       "Romance",
+      "Contemporánea",
       "Drama",
-      "Comedia Romántica"
+      "New Adult"
     ],
     "subgenres": [
-      "Universidad",
-      "Queer",
       "Familia",
       "Autodescubrimiento",
-      "Segunda Oportunidad",
       "Small Town"
     ],
     "identidades": [
+      "Masc",
       "Femme",
-      "Masc"
+      "Ice Queen",
+      "Sunshine"
     ],
     "characters": [
+      "Oficios / Mecánica",
+      "Ejecutiva / Directiva",
+      "Millonaria / Billonaria",
       "Estudiante",
-      "Oficios / Mecánica"
+      "Contable / Financiera"
     ],
     "protagonistas": [
       {
         "id": "pmvtyg03ji98",
         "nombre": "Mintra",
         "profesiones": [
-          "Oficios / Mecánica"
+          "Oficios / Mecánica",
+          "Ejecutiva / Directiva",
+          "Millonaria / Billonaria"
         ],
-        "identidades": [],
+        "identidades": [
+          "Masc",
+          "Ice Queen"
+        ],
         "edad": 24
       },
       {
         "id": "pmvtyg03jieg",
         "nombre": "Phakhwan",
         "profesiones": [
-          "Estudiante"
+          "Estudiante",
+          "Contable / Financiera"
         ],
-        "identidades": [],
+        "identidades": [
+          "Femme",
+          "Sunshine"
+        ],
         "edad": 21
       }
     ],
@@ -150629,17 +150640,19 @@
       "Masc × Femme",
       "Boss × Employee",
       "Jefa × Subordinada",
+      "Mentora × Aprendiz",
       "Ice Queen × Sunshine",
-      "Fría × Cálida"
+      "Fría × Cálida",
+      "Rich × Poor",
+      "Top × Bottom"
     ],
     "tropes": [
+      "Strangers to Lovers",
       "Workplace Romance",
-      "Slow Burn",
-      "Jealousy Trope",
-      "Hurt/Comfort",
-      "Second Chance Romance",
       "Rich / Poor Romance",
-      "Opposites Attract"
+      "Jealousy Trope",
+      "Opposites Attract",
+      "Hurt/Comfort"
     ],
     "edad": [
       "New Adult (18–24)"
@@ -150650,26 +150663,61 @@
     "ubicaciones": [
       {
         "pais": "Tailandia",
-        "region": null,
+        "region": "Bangkok",
         "ciudad": "Bangkok",
+        "localidad": "Sukhumvit",
+        "lugares": [
+          "Taller AKKR CHOTI AUTO",
+          "Habitación privada de Mintra en la segunda planta del taller",
+          "Almacén de piezas del taller",
+          "Residencia de estudiantes de Phakhwan",
+          "Restaurante de som tam y comida de Isan",
+          "Terminal de autobuses de Mo Chit",
+          "Casa de la familia Akkrachotipokin"
+        ]
+      },
+      {
+        "pais": "Tailandia",
+        "region": "Chiang Mai",
+        "ciudad": "Mae Rim",
         "localidad": null,
-        "lugares": []
+        "lugares": [
+          "Mae Chan's Kitchen",
+          "Casa de madera de la familia de Mae Chan",
+          "Habitaciones de los trabajadores",
+          "Trastero",
+          "Mercado nocturno",
+          "Bosque y colina detrás de la casa",
+          "Sucursal Mintra Garage de Mae Rim"
+        ]
       }
     ],
     "epoca": "Contemporánea",
     "periodo": null,
     "tipo_mundo": "Realista",
     "entornos": [
+      "Empresa",
+      "Ciudad",
       "Restaurante",
-      "Ciudad"
+      "Pueblo pequeño"
     ],
-    "idioma_original": "Español",
+    "idioma_original": null,
     "pais_origen": [
       "Tailandia"
     ],
     "ambientacion": [],
-    "content_warnings": [],
-    "spicy": 3,
+    "content_warnings": [
+      "Abuso de Poder",
+      "Acoso / Hostigamiento",
+      "Alcohol",
+      "Ansiedad / Ataques de Pánico",
+      "Clasismo",
+      "Consentimiento Dudoso (Dub-Con)",
+      "Contenido Adulto (R18)",
+      "Stalking",
+      "Vergüenza Sexual (Slut Shaming)"
+    ],
+    "spicy": 5,
     "rapidez_romance": 4,
     "formato": null,
     "adaptacion": "Tiene serie",
