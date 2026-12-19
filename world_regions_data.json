@@ -1789,43 +1789,54 @@
       "aliases": [
         "Provincia de Phuket"
       ]
+    },
+    {
+      "id": "it-sicilia",
+      "nombre": "Sicilia",
+      "pais": "Italia",
+      "pais_iso": "IT",
+      "tipo": "región",
+      "lat": 37.6,
+      "lon": 14.15,
+      "x": 537.0,
+      "y": 132.1,
+      "aliases": [
+        "Sicily"
+      ]
+    },
+    {
+      "id": "gr-nisyros",
+      "nombre": "Nisyros",
+      "pais": "Grecia",
+      "pais_iso": "GR",
+      "tipo": "isla",
+      "lat": 36.59,
+      "lon": 27.17,
+      "x": 571.4,
+      "y": 135.4,
+      "aliases": [
+        "Nísiros",
+        "Nisiros"
+      ]
+    },
+    {
+      "id": "ca-manitoba",
+      "nombre": "Manitoba",
+      "pais": "Canadá",
+      "pais_iso": "CA",
+      "tipo": "provincia",
+      "lat": 54.0,
+      "lon": -98.0,
+      "x": 264.5,
+      "y": 79.7,
+      "aliases": []
     }
   ],
   "pendientes_verificacion": [
     {
-      "valor": "Suphan",
-      "pais": "Tailandia",
-      "motivo": "Nombre incompleto en books_data.json (campo ciudad); no se registra como alias de Suphan Buri hasta confirmarlo"
-    },
-    {
-      "valor": "Prachuap Khiri Khan",
-      "pais": "Tailandia",
-      "motivo": "Aparece como ciudad; es nombre de provincia y de su capital. Confirmar cuál se refiere en el libro"
-    },
-    {
-      "valor": "Samut Prakan",
-      "pais": "Tailandia",
-      "motivo": "Aparece como ciudad; es nombre de provincia y de su capital. Confirmar cuál se refiere en el libro"
-    },
-    {
-      "valor": "Nong Khai",
-      "pais": "Tailandia",
-      "motivo": "Aparece como ciudad; es nombre de provincia y de su capital. Confirmar cuál se refiere en el libro"
-    },
-    {
       "valor": "Silom",
       "pais": "Tailandia",
       "motivo": "Barrio de Bangkok, no región"
-    },
-    {
-      "valor": "Cataluña",
-      "pais": "Islandia",
-      "motivo": "Región asignada a Islandia; probable error en books_data.json"
-    },
-    {
-      "valor": "Comunidad de Madrid y Cantabria",
-      "pais": "España",
-      "motivo": "Dos regiones en un solo valor; separar en books_data.json"
     },
     {
       "valor": "Suffolk y Londres",
@@ -1851,16 +1862,6 @@
       "valor": "Shenzhen",
       "pais": "China",
       "motivo": "Es una ciudad (ya registrada): va en el campo ciudad"
-    },
-    {
-      "valor": "Lux tenebrae: Cataluña",
-      "pais": "España",
-      "motivo": "Texto descriptivo en el campo region; corregir"
-    },
-    {
-      "valor": "California, por identificación geográfica de Los Ángeles",
-      "pais": "Estados Unidos",
-      "motivo": "Texto descriptivo en el campo region; corregir"
     },
     {
       "valor": "Caribe",
@@ -1933,11 +1934,6 @@
       "motivo": "Varios valores en uno; separar"
     },
     {
-      "valor": "Île-de-France para la etapa parisina",
-      "pais": "Francia",
-      "motivo": "Texto descriptivo en el campo region; corregir"
-    },
-    {
       "valor": "Italia central",
       "pais": "Italia",
       "motivo": "Zona vaga dentro de Italia"
@@ -1956,16 +1952,6 @@
       "valor": "Norte de Inglaterra",
       "pais": "Reino Unido",
       "motivo": "Zona vaga dentro de Inglaterra"
-    },
-    {
-      "valor": "Las regiones fronterizas del norte de Tailandia sirven de inspiración general",
-      "pais": "Tailandia",
-      "motivo": "Texto descriptivo en el campo region; corregir"
-    },
-    {
-      "valor": "No",
-      "pais": "Tailandia",
-      "motivo": "Texto descriptivo en el campo region; corregir"
     },
     {
       "valor": "Jiangnan",
@@ -2003,19 +1989,9 @@
       "motivo": "Zona vaga dentro del estado de Nueva York"
     },
     {
-      "valor": "Escocia",
-      "pais": "Irlanda",
-      "motivo": "País incorrecto: Escocia es parte del Reino Unido (ya registrada)"
-    },
-    {
       "valor": "Bangkok y Phuket",
       "pais": "Tailandia",
       "motivo": "Dos regiones en un solo valor; separar"
-    },
-    {
-      "valor": "Bangkok y alrededores",
-      "pais": "Tailandia",
-      "motivo": "Texto descriptivo; dejar «Bangkok»"
     },
     {
       "valor": "Bangkok y provincia de Nonthaburi",
@@ -2041,16 +2017,6 @@
       "valor": "Tailandia central",
       "pais": "Tailandia",
       "motivo": "Zona vaga dentro de Tailandia"
-    },
-    {
-      "valor": "Tailandia central, por ubicación geográfica; la novela no precisa una región administrativa",
-      "pais": "Tailandia",
-      "motivo": "Texto descriptivo en el campo region; corregir"
-    },
-    {
-      "valor": "Tailandia central, por ubicación geográfica; no se especifica una región administrativa en el texto",
-      "pais": "Tailandia",
-      "motivo": "Texto descriptivo en el campo region; corregir"
     }
   ],
   "aliases_pais": {
