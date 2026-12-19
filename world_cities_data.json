@@ -5086,6 +5086,729 @@
       "x": 245.0,
       "y": 131.8,
       "aliases": []
+    },
+    {
+      "id": "de-colonia",
+      "ciudad": "Colonia",
+      "pais": "Alemania",
+      "pais_iso": "DE",
+      "region": "Renania del Norte-Westfalia",
+      "lat": 50.938,
+      "lon": 6.96,
+      "x": 517.0,
+      "y": 89.2,
+      "aliases": [
+        "Köln",
+        "Koln",
+        "Cologne"
+      ]
+    },
+    {
+      "id": "de-erfurt",
+      "ciudad": "Erfurt",
+      "pais": "Alemania",
+      "pais_iso": "DE",
+      "region": "Turingia",
+      "lat": 50.978,
+      "lon": 11.029,
+      "x": 526.9,
+      "y": 89.1,
+      "aliases": []
+    },
+    {
+      "id": "de-francfort",
+      "ciudad": "Fráncfort",
+      "pais": "Alemania",
+      "pais_iso": "DE",
+      "region": "Hesse",
+      "lat": 50.11,
+      "lon": 8.682,
+      "x": 521.3,
+      "y": 91.8,
+      "aliases": [
+        "Frankfurt",
+        "Frankfurt am Main",
+        "Fráncfort del Meno",
+        "Francfort"
+      ]
+    },
+    {
+      "id": "de-heidelberg",
+      "ciudad": "Heidelberg",
+      "pais": "Alemania",
+      "pais_iso": "DE",
+      "region": "Baden-Wurtemberg",
+      "lat": 49.399,
+      "lon": 8.672,
+      "x": 521.4,
+      "y": 94.1,
+      "aliases": []
+    },
+    {
+      "id": "de-potsdam",
+      "ciudad": "Potsdam",
+      "pais": "Alemania",
+      "pais_iso": "DE",
+      "region": "Brandeburgo",
+      "lat": 52.391,
+      "lon": 13.065,
+      "x": 531.6,
+      "y": 84.7,
+      "aliases": []
+    },
+    {
+      "id": "ar-bariloche",
+      "ciudad": "Bariloche",
+      "pais": "Argentina",
+      "pais_iso": "AR",
+      "region": "Río Negro",
+      "lat": -41.133,
+      "lon": -71.31,
+      "x": 315.9,
+      "y": 389.4,
+      "aliases": [
+        "San Carlos de Bariloche"
+      ]
+    },
+    {
+      "id": "au-charters-towers",
+      "ciudad": "Charters Towers",
+      "pais": "Australia",
+      "pais_iso": "AU",
+      "region": "Queensland",
+      "lat": -20.077,
+      "lon": 146.262,
+      "x": 903.4,
+      "y": 320.5,
+      "aliases": []
+    },
+    {
+      "id": "ca-oshawa",
+      "ciudad": "Oshawa",
+      "pais": "Canadá",
+      "pais_iso": "CA",
+      "region": "Ontario",
+      "lat": 43.897,
+      "lon": -78.866,
+      "x": 299.1,
+      "y": 111.6,
+      "aliases": []
+    },
+    {
+      "id": "cn-hong-kong",
+      "ciudad": "Hong Kong",
+      "pais": "China",
+      "pais_iso": "CN",
+      "region": null,
+      "lat": 22.32,
+      "lon": 114.17,
+      "x": 813.4,
+      "y": 182.1,
+      "aliases": [
+        "Hongkong"
+      ],
+      "nota": "Región administrativa especial; se asigna a China porque así figura en los libros"
+    },
+    {
+      "id": "es-jaca",
+      "ciudad": "Jaca",
+      "pais": "España",
+      "pais_iso": "ES",
+      "region": "Aragón",
+      "lat": 42.57,
+      "lon": -0.549,
+      "x": 498.5,
+      "y": 115.9,
+      "aliases": []
+    },
+    {
+      "id": "es-aranda-de-duero",
+      "ciudad": "Aranda de Duero",
+      "pais": "España",
+      "pais_iso": "ES",
+      "region": "Castilla y León",
+      "lat": 41.67,
+      "lon": -3.689,
+      "x": 490.4,
+      "y": 118.8,
+      "aliases": []
+    },
+    {
+      "id": "es-alquezar",
+      "ciudad": "Alquézar",
+      "pais": "España",
+      "pais_iso": "ES",
+      "region": "Aragón",
+      "lat": 42.17,
+      "lon": 0.025,
+      "x": 500.0,
+      "y": 117.2,
+      "aliases": [
+        "Alquezar"
+      ]
+    },
+    {
+      "id": "es-barbastro",
+      "ciudad": "Barbastro",
+      "pais": "España",
+      "pais_iso": "ES",
+      "region": "Aragón",
+      "lat": 42.036,
+      "lon": 0.126,
+      "x": 500.2,
+      "y": 117.6,
+      "aliases": []
+    },
+    {
+      "id": "es-burgos",
+      "ciudad": "Burgos",
+      "pais": "España",
+      "pais_iso": "ES",
+      "region": "Castilla y León",
+      "lat": 42.344,
+      "lon": -3.697,
+      "x": 490.4,
+      "y": 116.6,
+      "aliases": []
+    },
+    {
+      "id": "es-huesca",
+      "ciudad": "Huesca",
+      "pais": "España",
+      "pais_iso": "ES",
+      "region": "Aragón",
+      "lat": 42.136,
+      "lon": -0.408,
+      "x": 498.9,
+      "y": 117.3,
+      "aliases": [
+        "Uesca"
+      ]
+    },
+    {
+      "id": "es-valladolid",
+      "ciudad": "Valladolid",
+      "pais": "España",
+      "pais_iso": "ES",
+      "region": "Castilla y León",
+      "lat": 41.652,
+      "lon": -4.724,
+      "x": 487.8,
+      "y": 118.9,
+      "aliases": []
+    },
+    {
+      "id": "us-palo-alto",
+      "ciudad": "Palo Alto",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "California",
+      "lat": 37.442,
+      "lon": -122.143,
+      "x": 179.7,
+      "y": 132.6,
+      "aliases": []
+    },
+    {
+      "id": "us-iowa-city",
+      "ciudad": "Iowa City",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Iowa",
+      "lat": 41.661,
+      "lon": -91.53,
+      "x": 264.3,
+      "y": 118.9,
+      "aliases": []
+    },
+    {
+      "id": "us-reno",
+      "ciudad": "Reno",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Nevada",
+      "lat": 39.53,
+      "lon": -119.814,
+      "x": 188.6,
+      "y": 125.8,
+      "aliases": []
+    },
+    {
+      "id": "us-rochester",
+      "ciudad": "Rochester",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Nueva York",
+      "lat": 43.157,
+      "lon": -77.615,
+      "x": 301.6,
+      "y": 114.0,
+      "aliases": [],
+      "nota": "Homónimo elegido: Rochester (Nueva York), por la región del libro; existe otra en Minnesota"
+    },
+    {
+      "id": "us-burlingame",
+      "ciudad": "Burlingame",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "California",
+      "lat": 37.584,
+      "lon": -122.366,
+      "x": 179.3,
+      "y": 132.1,
+      "aliases": []
+    },
+    {
+      "id": "us-cedar-park",
+      "ciudad": "Cedar Park",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Texas",
+      "lat": 30.505,
+      "lon": -97.82,
+      "x": 237.1,
+      "y": 155.3,
+      "aliases": [],
+      "nota": "Homónimo elegido: Cedar Park (Texas), junto a Austin"
+    },
+    {
+      "id": "us-cedar-rapids",
+      "ciudad": "Cedar Rapids",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Iowa",
+      "lat": 41.978,
+      "lon": -91.666,
+      "x": 264.3,
+      "y": 117.8,
+      "aliases": []
+    },
+    {
+      "id": "us-fairbanks",
+      "ciudad": "Fairbanks",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Alaska",
+      "lat": 64.838,
+      "lon": -147.716,
+      "x": 172.7,
+      "y": 47.4,
+      "aliases": []
+    },
+    {
+      "id": "us-mendocino",
+      "ciudad": "Mendocino",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "California",
+      "lat": 39.308,
+      "lon": -123.799,
+      "x": 177.9,
+      "y": 126.5,
+      "aliases": []
+    },
+    {
+      "id": "us-gloucester",
+      "ciudad": "Gloucester",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Massachusetts",
+      "lat": 42.616,
+      "lon": -70.662,
+      "x": 318.9,
+      "y": 115.8,
+      "aliases": [],
+      "nota": "Homónimo elegido: Gloucester (Massachusetts); existe también en Inglaterra"
+    },
+    {
+      "id": "us-half-moon-bay",
+      "ciudad": "Half Moon Bay",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "California",
+      "lat": 37.464,
+      "lon": -122.428,
+      "x": 179.0,
+      "y": 132.5,
+      "aliases": []
+    },
+    {
+      "id": "us-leavenworth",
+      "ciudad": "Leavenworth",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Washington",
+      "lat": 47.596,
+      "lon": -120.661,
+      "x": 198.6,
+      "y": 99.8,
+      "aliases": [],
+      "nota": "Homónimo elegido: Leavenworth (Washington), el pueblo bávaro de las montañas; existe otra en Kansas"
+    },
+    {
+      "id": "us-lovelock",
+      "ciudad": "Lovelock",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Nevada",
+      "lat": 40.179,
+      "lon": -118.473,
+      "x": 192.9,
+      "y": 123.7,
+      "aliases": []
+    },
+    {
+      "id": "us-macon",
+      "ciudad": "Macon",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Georgia",
+      "lat": 32.841,
+      "lon": -83.632,
+      "x": 276.9,
+      "y": 147.7,
+      "aliases": [],
+      "nota": "Homónimo elegido: Macon (Georgia), donde transcurre «El color púrpura»"
+    },
+    {
+      "id": "us-memphis",
+      "ciudad": "Memphis",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Tennessee",
+      "lat": 35.15,
+      "lon": -90.049,
+      "x": 261.8,
+      "y": 140.1,
+      "aliases": []
+    },
+    {
+      "id": "us-madison",
+      "ciudad": "Madison",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Wisconsin",
+      "lat": 43.073,
+      "lon": -89.401,
+      "x": 271.3,
+      "y": 114.3,
+      "aliases": [],
+      "nota": "Homónimo elegido: Madison (Wisconsin), por la región del libro"
+    },
+    {
+      "id": "us-montauk",
+      "ciudad": "Montauk",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Nueva York",
+      "lat": 41.036,
+      "lon": -71.954,
+      "x": 314.2,
+      "y": 120.9,
+      "aliases": []
+    },
+    {
+      "id": "us-poughkeepsie",
+      "ciudad": "Poughkeepsie",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Nueva York",
+      "lat": 41.7,
+      "lon": -73.921,
+      "x": 309.7,
+      "y": 118.7,
+      "aliases": []
+    },
+    {
+      "id": "us-stanford",
+      "ciudad": "Stanford",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "California",
+      "lat": 37.427,
+      "lon": -122.17,
+      "x": 179.7,
+      "y": 132.6,
+      "aliases": []
+    },
+    {
+      "id": "us-statesboro",
+      "ciudad": "Statesboro",
+      "pais": "Estados Unidos",
+      "pais_iso": "US",
+      "region": "Georgia",
+      "lat": 32.449,
+      "lon": -81.783,
+      "x": 281.6,
+      "y": 148.9,
+      "aliases": []
+    },
+    {
+      "id": "gr-esparta",
+      "ciudad": "Esparta",
+      "pais": "Grecia",
+      "pais_iso": "GR",
+      "region": "Peloponeso",
+      "lat": 37.074,
+      "lon": 22.43,
+      "x": 558.8,
+      "y": 133.8,
+      "aliases": [
+        "Sparta",
+        "Sparti"
+      ]
+    },
+    {
+      "id": "it-herculano",
+      "ciudad": "Herculano",
+      "pais": "Italia",
+      "pais_iso": "IT",
+      "region": "Campania",
+      "lat": 40.806,
+      "lon": 14.348,
+      "x": 537.0,
+      "y": 121.6,
+      "aliases": [
+        "Ercolano",
+        "Herculaneum"
+      ]
+    },
+    {
+      "id": "it-pompeya",
+      "ciudad": "Pompeya",
+      "pais": "Italia",
+      "pais_iso": "IT",
+      "region": "Campania",
+      "lat": 40.749,
+      "lon": 14.485,
+      "x": 537.4,
+      "y": 121.8,
+      "aliases": [
+        "Pompei",
+        "Pompeii"
+      ]
+    },
+    {
+      "id": "jp-fujikawaguchiko",
+      "ciudad": "Fujikawaguchiko",
+      "pais": "Japón",
+      "pais_iso": "JP",
+      "region": "Yamanashi",
+      "lat": 35.497,
+      "lon": 138.755,
+      "x": 866.4,
+      "y": 139.0,
+      "aliases": [
+        "Kawaguchiko"
+      ]
+    },
+    {
+      "id": "nz-palmerston-north",
+      "ciudad": "Palmerston North",
+      "pais": "Nueva Zelanda",
+      "pais_iso": "NZ",
+      "region": "Manawatu",
+      "lat": -40.356,
+      "lon": 175.611,
+      "x": 954.6,
+      "y": 386.9,
+      "aliases": []
+    },
+    {
+      "id": "nz-auckland",
+      "ciudad": "Auckland",
+      "pais": "Nueva Zelanda",
+      "pais_iso": "NZ",
+      "region": "Auckland",
+      "lat": -36.848,
+      "lon": 174.763,
+      "x": 959.1,
+      "y": 375.4,
+      "aliases": []
+    },
+    {
+      "id": "gb-cardiff",
+      "ciudad": "Cardiff",
+      "pais": "Reino Unido",
+      "pais_iso": "GB",
+      "region": "Gales",
+      "lat": 51.481,
+      "lon": -3.179,
+      "x": 492.2,
+      "y": 87.5,
+      "aliases": [
+        "Caerdydd"
+      ]
+    },
+    {
+      "id": "gb-nottingham",
+      "ciudad": "Nottingham",
+      "pais": "Reino Unido",
+      "pais_iso": "GB",
+      "region": "Nottinghamshire",
+      "lat": 52.954,
+      "lon": -1.158,
+      "x": 497.1,
+      "y": 82.9,
+      "aliases": []
+    },
+    {
+      "id": "do-punta-cana",
+      "ciudad": "Punta Cana",
+      "pais": "República Dominicana",
+      "pais_iso": "DO",
+      "region": "La Altagracia",
+      "lat": 18.582,
+      "lon": -68.405,
+      "x": 310.7,
+      "y": 194.4,
+      "aliases": []
+    },
+    {
+      "id": "se-estocolmo",
+      "ciudad": "Estocolmo",
+      "pais": "Suecia",
+      "pais_iso": "SE",
+      "region": null,
+      "lat": 59.329,
+      "lon": 18.069,
+      "x": 541.7,
+      "y": 63.5,
+      "aliases": [
+        "Stockholm"
+      ]
+    },
+    {
+      "id": "th-mae-rim",
+      "ciudad": "Mae Rim",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Chiang Mai",
+      "lat": 18.914,
+      "lon": 98.944,
+      "x": 773.4,
+      "y": 193.3,
+      "aliases": []
+    },
+    {
+      "id": "th-chachoengsao",
+      "ciudad": "Chachoengsao",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Chachoengsao",
+      "lat": 13.69,
+      "lon": 101.072,
+      "x": 781.6,
+      "y": 210.4,
+      "aliases": []
+    },
+    {
+      "id": "th-hat-yai",
+      "ciudad": "Hat Yai",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Songkhla",
+      "lat": 7.009,
+      "lon": 100.475,
+      "x": 781.7,
+      "y": 232.2,
+      "aliases": []
+    },
+    {
+      "id": "th-khon-kaen",
+      "ciudad": "Khon Kaen",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Khon Kaen",
+      "lat": 16.441,
+      "lon": 102.836,
+      "x": 785.4,
+      "y": 201.4,
+      "aliases": []
+    },
+    {
+      "id": "th-muak-lek",
+      "ciudad": "Muak Lek",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Saraburi",
+      "lat": 14.656,
+      "lon": 101.199,
+      "x": 781.6,
+      "y": 207.2,
+      "aliases": []
+    },
+    {
+      "id": "th-nakhon-nayok",
+      "ciudad": "Nakhon Nayok",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Nakhon Nayok",
+      "lat": 14.204,
+      "lon": 101.213,
+      "x": 781.8,
+      "y": 208.7,
+      "aliases": []
+    },
+    {
+      "id": "th-nakhon-sawan",
+      "ciudad": "Nakhon Sawan",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Nakhon Sawan",
+      "lat": 15.704,
+      "lon": 100.137,
+      "x": 778.2,
+      "y": 203.8,
+      "aliases": []
+    },
+    {
+      "id": "th-pathum-thani",
+      "ciudad": "Pathum Thani",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Pathum Thani",
+      "lat": 14.02,
+      "lon": 100.525,
+      "x": 779.9,
+      "y": 209.3,
+      "aliases": []
+    },
+    {
+      "id": "th-pran-buri",
+      "ciudad": "Pran Buri",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Prachuap Khiri Khan",
+      "lat": 12.387,
+      "lon": 99.912,
+      "x": 778.8,
+      "y": 214.6,
+      "aliases": []
+    },
+    {
+      "id": "th-trat",
+      "ciudad": "Trat",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Trat",
+      "lat": 12.243,
+      "lon": 102.515,
+      "x": 786.1,
+      "y": 215.1,
+      "aliases": []
+    },
+    {
+      "id": "th-wang-nam-khiao",
+      "ciudad": "Wang Nam Khiao",
+      "pais": "Tailandia",
+      "pais_iso": "TH",
+      "region": "Nakhon Ratchasima",
+      "lat": 14.43,
+      "lon": 101.84,
+      "x": 783.4,
+      "y": 208.0,
+      "aliases": []
     }
   ],
   "regiones_nota": "Provincias, estados y regiones mencionados en los libros. lat/lon son el centro aproximado del territorio (no de su capital); x,y con la misma proyección que las ciudades.",
@@ -6936,6 +7659,371 @@
     },
     {
       "ciudad": "visitada físicamente",
+      "pais": "Tailandia",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Changfu",
+      "pais": "China",
+      "motivo": "No se localiza como ciudad real (¿ficticia?)"
+    },
+    {
+      "ciudad": "Ciudad C y ciudad X. También",
+      "pais": "China",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Ciudad G",
+      "pais": "China",
+      "motivo": "Ciudad anónima («Ciudad G»), no cartografiable"
+    },
+    {
+      "ciudad": "Ciudad N",
+      "pais": "China",
+      "motivo": "Ciudad anónima («Ciudad N»), no cartografiable"
+    },
+    {
+      "ciudad": "Ciudad S y Pekín",
+      "pais": "China",
+      "motivo": "Varios valores o texto en un solo campo; separar"
+    },
+    {
+      "ciudad": "capital",
+      "pais": "China",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "relacionada con desplazamientos y actividades de Gao Wen. No se confirma una visita de la pareja principal",
+      "pais": "China",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Valdenieve",
+      "pais": "España",
+      "motivo": "No se localiza como ciudad real (¿ficticia?); libro «Un trío por Navidad» (Aragón)"
+    },
+    {
+      "ciudad": "La Paca",
+      "pais": "España",
+      "motivo": "Existe La Paca en Murcia (Lorca), pero el libro la sitúa entre Madrid y Castilla-La Mancha; ¿ficticia? Confirmar"
+    },
+    {
+      "ciudad": "Barcelona (capítulos 12-16) y París (capítulos 18 y 20)",
+      "pais": "España",
+      "motivo": "Varios valores o texto en un solo campo; separar"
+    },
+    {
+      "ciudad": "Bilbao. Alex viaja allí para visitar a su familia",
+      "pais": "España",
+      "motivo": "Texto descriptivo o lugar, no ciudad (dejar «Bilbao», ya registrada)"
+    },
+    {
+      "ciudad": "Borda",
+      "pais": "España",
+      "motivo": "«Borda» es una cabaña de montaña en Aragón, no una ciudad"
+    },
+    {
+      "ciudad": "Madrid. Cruz vive allí al principio y regresa durante la historia",
+      "pais": "España",
+      "motivo": "Texto descriptivo o lugar, no ciudad (dejar «Madrid», ya registrada)"
+    },
+    {
+      "ciudad": "Nueva York y Chicago",
+      "pais": "España",
+      "motivo": "Varios valores o texto en un solo campo; separar; además el país debería ser Estados Unidos"
+    },
+    {
+      "ciudad": "Neverton",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza como ciudad real (¿ficticia?); libro «Camp Damascus» (Montana)"
+    },
+    {
+      "ciudad": "Roheibeth",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza como ciudad real (¿ficticia?); libro «Ajuste de cuentas» (Oregón)"
+    },
+    {
+      "ciudad": "Cypress Falls",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza como ciudad real (¿ficticia?); libro «The Right Kind of Wrong» (Texas)"
+    },
+    {
+      "ciudad": "Brooks",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza un Brooks en Utah; ¿ficticia? Confirmar"
+    },
+    {
+      "ciudad": "Bear Run",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza como ciudad real (¿ficticia?); libro «Cruce de pistas» (Wisconsin)"
+    },
+    {
+      "ciudad": "Alaska",
+      "pais": "Estados Unidos",
+      "motivo": "Es una región ya registrada: va en el campo region, no en ciudad"
+    },
+    {
+      "ciudad": "Arizona",
+      "pais": "Estados Unidos",
+      "motivo": "Es una región ya registrada: va en el campo region, no en ciudad"
+    },
+    {
+      "ciudad": "Oklahoma",
+      "pais": "Estados Unidos",
+      "motivo": "Es una región ya registrada: va en el campo region, no en ciudad"
+    },
+    {
+      "ciudad": "Oregón",
+      "pais": "Estados Unidos",
+      "motivo": "Es una región ya registrada: va en el campo region, no en ciudad"
+    },
+    {
+      "ciudad": "Texas",
+      "pais": "Estados Unidos",
+      "motivo": "Es una región ya registrada: va en el campo region, no en ciudad"
+    },
+    {
+      "ciudad": "Vermont",
+      "pais": "Estados Unidos",
+      "motivo": "Es una región ya registrada: va en el campo region, no en ciudad"
+    },
+    {
+      "ciudad": "Quebec",
+      "pais": "Estados Unidos",
+      "motivo": "Es una provincia de Canadá: va en el campo region y con país Canadá"
+    },
+    {
+      "ciudad": "Ashby Hollow",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza como ciudad real (¿ficticia?)"
+    },
+    {
+      "ciudad": "Harlow Falls",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza como ciudad real (¿ficticia?)"
+    },
+    {
+      "ciudad": "Winterbrook",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza como ciudad real (¿ficticia?)"
+    },
+    {
+      "ciudad": "Nueva Vinlandia",
+      "pais": "Estados Unidos",
+      "motivo": "No se localiza como ciudad real (¿ficticia?)"
+    },
+    {
+      "ciudad": "Bloomington",
+      "pais": "Estados Unidos",
+      "motivo": "Sin estado; hay en Indiana, Illinois y Minnesota. Confirmar"
+    },
+    {
+      "ciudad": "Fort Bragg",
+      "pais": "Estados Unidos",
+      "motivo": "Hay una ciudad en California (junto a Mendocino) y una base militar en Carolina del Norte. Confirmar"
+    },
+    {
+      "ciudad": "Highland Park",
+      "pais": "Estados Unidos",
+      "motivo": "Sin estado; hay en Illinois, Texas y un barrio de Los Ángeles. Confirmar"
+    },
+    {
+      "ciudad": "Monticello",
+      "pais": "Estados Unidos",
+      "motivo": "Sin estado; hay muchos homónimos (Georgia, Virginia…). Confirmar"
+    },
+    {
+      "ciudad": "San Carlos",
+      "pais": "Estados Unidos",
+      "motivo": "Sin estado; hay varios homónimos (California, Arizona…). Confirmar"
+    },
+    {
+      "ciudad": "San José",
+      "pais": "Estados Unidos",
+      "motivo": "Sin estado; probablemente San José (California), pero también existe en Costa Rica. Confirmar"
+    },
+    {
+      "ciudad": "Paso",
+      "pais": "Estados Unidos",
+      "motivo": "Nombre cortado (¿El Paso, Texas?)"
+    },
+    {
+      "ciudad": "Lompak",
+      "pais": "Estados Unidos",
+      "motivo": "Errata probable de «Lompoc» (California). Confirmar"
+    },
+    {
+      "ciudad": "Guadalajara",
+      "pais": "Estados Unidos",
+      "motivo": "País incorrecto: está en México"
+    },
+    {
+      "ciudad": "Monterrey",
+      "pais": "Estados Unidos",
+      "motivo": "País incorrecto (México) o errata de «Monterey» (California). Confirmar"
+    },
+    {
+      "ciudad": "Rosarito",
+      "pais": "Estados Unidos",
+      "motivo": "País incorrecto: está en México"
+    },
+    {
+      "ciudad": "Porto Rafti",
+      "pais": "Estados Unidos",
+      "motivo": "País incorrecto: está en Grecia"
+    },
+    {
+      "ciudad": "Paradise Island",
+      "pais": "Estados Unidos",
+      "motivo": "País incorrecto: está en las Bahamas"
+    },
+    {
+      "ciudad": "California. Selene sigue hasta allí al sospechoso Kevin Pike",
+      "pais": "Estados Unidos",
+      "motivo": "Es una región ya registrada: va en el campo region, no en ciudad; además lleva texto descriptivo"
+    },
+    {
+      "ciudad": "Ciudad universitaria sin nombre",
+      "pais": "Estados Unidos",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Ninguna ciudad adicional identificada con certeza",
+      "pais": "Estados Unidos",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Ninguna otra ciudad queda confirmada",
+      "pais": "Estados Unidos",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Ninguna visita física a otra ciudad confirmada de forma suficiente",
+      "pais": "Estados Unidos",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "dentro de la ciudad de Nueva York",
+      "pais": "Estados Unidos",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "donde a Isla le ofrecen un puesto de jefatura en un hospital prestigioso. No acepta la oferta",
+      "pais": "Estados Unidos",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "donde se celebra el simposio anual de medicina del trauma",
+      "pais": "Estados Unidos",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "no todas son visitas durante el presente narrativo",
+      "pais": "Estados Unidos",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Champagne",
+      "pais": "Francia",
+      "motivo": "Región vinícola, no ciudad"
+    },
+    {
+      "ciudad": "Río de Janeiro",
+      "pais": "Francia",
+      "motivo": "País incorrecto: está en Brasil (ya registrada)"
+    },
+    {
+      "ciudad": "São Paulo",
+      "pais": "Francia",
+      "motivo": "País incorrecto: está en Brasil (ya registrada)"
+    },
+    {
+      "ciudad": "Edimburgo",
+      "pais": "Irlanda",
+      "motivo": "País incorrecto: está en Reino Unido (ya registrada)"
+    },
+    {
+      "ciudad": "alojamiento rural donde se celebra la actividad de empresa",
+      "pais": "Nueva Zelanda",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "casa de Stacy",
+      "pais": "Nueva Zelanda",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "donde se celebra el viaje de empresa y tiene lugar la primera relación sexual entre las protagonistas",
+      "pais": "Nueva Zelanda",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "sus terrenos rurales",
+      "pais": "Nueva Zelanda",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Bangkok en la línea temporal original de Praewproud",
+      "pais": "Tailandia",
+      "motivo": "Texto descriptivo o lugar, no ciudad (dejar «Bangkok», ya registrada)"
+    },
+    {
+      "ciudad": "Condominio de Rinrada",
+      "pais": "Tailandia",
+      "motivo": "Lugar o edificio, no ciudad"
+    },
+    {
+      "ciudad": "Doi Mae Taeng",
+      "pais": "Tailandia",
+      "motivo": "Montaña/zona del distrito de Mae Taeng (Chiang Mai), no ciudad"
+    },
+    {
+      "ciudad": "Hua Hin (Prachuap Khiri Khan)",
+      "pais": "Tailandia",
+      "motivo": "Dejar solo «Hua Hin» (ya registrada); la provincia va en region"
+    },
+    {
+      "ciudad": "Mansión de Wanthiya",
+      "pais": "Tailandia",
+      "motivo": "Lugar o edificio, no ciudad"
+    },
+    {
+      "ciudad": "Nakhon Sawan (localidad de origen de Fahlada",
+      "pais": "Tailandia",
+      "motivo": "Dejar solo «Nakhon Sawan» (ya registrada)"
+    },
+    {
+      "ciudad": "No se identifican con suficiente certeza otras ciudades concretas",
+      "pais": "Tailandia",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "Tailandia: Bangkok",
+      "pais": "Tailandia",
+      "motivo": "Dejar solo «Bangkok» (ya registrada)"
+    },
+    {
+      "ciudad": "cap. 11",
+      "pais": "Tailandia",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "capital de Newalljor (ciudad no identificada",
+      "pais": "Tailandia",
+      "motivo": "País y ciudad ficticios"
+    },
+    {
+      "ciudad": "ciudad concreta no queda identificada de forma fiable en el texto extraído",
+      "pais": "Tailandia",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "donde Rinrada y Karat realizan un viaje de dos días y una noche",
+      "pais": "Tailandia",
+      "motivo": "Texto descriptivo o lugar, no ciudad"
+    },
+    {
+      "ciudad": "visitada",
       "pais": "Tailandia",
       "motivo": "Texto descriptivo o lugar, no ciudad"
     }
