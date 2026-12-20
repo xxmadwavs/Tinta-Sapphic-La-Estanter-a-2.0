@@ -3535,7 +3535,7 @@ var TP_ALIAS_PAIS={'inglaterra':['Reino Unido','Inglaterra'],'escocia':['Reino U
 var TP_PROF={actriz:'Actriz',famosa:'Famosa',abogada:'Abogada',arqueologa:'Arqueóloga',artista:'Artista',azafata:'Azafata',bailarina:'Bailarina',bombera:'Bombera',bruja:'Bruja',camarera:'Camarera',cantante:'Cantante',ceo:'CEO',chef:'Chef',cientifica:'Científica',deportista:'Deportista',tenista:'Deportista',detective:'Detective',diosa:'Diosa',doctora:'Doctora / Médica',medica:'Doctora / Médica',editora:'Editora',empresaria:'Empresaria',enfermera:'Enfermera',escritora:'Escritora',estudiante:'Estudiante',farmaceutica:'Farmacéutica',florista:'Florista',floristeria:'Florista',pianista:'Música',violinista:'Música',violonchelista:'Música',chelista:'Música',compositora:'Música',fotografa:'Fotógrafa',futbolista:'Futbolista',granjera:'Granjera',guardaespaldas:'Guardaespaldas',hacker:'Hacker',inspectora:'Inspectora',investigadora:'Investigadora',jardinera:'Jardinera',millonaria:'Millonaria / Billonaria',billonaria:'Millonaria / Billonaria',piloto:'Piloto',pirata:'Pirata',policia:'Policía',politica:'Política',profesora:'Profesora',psicologa:'Psicóloga',reportera:'Reportera / Periodista',periodista:'Reportera / Periodista',tatuadora:'Tatuadora',veterinaria:'Veterinaria',
   empleada:'Empleada',ejecutiva:'Ejecutiva / Directiva',directiva:'Ejecutiva / Directiva',arquitecta:'Diseñadora / Arquitecta',disenadora:'Diseñadora / Arquitecta',marketing:'Marketing / Ventas',vendedora:'Marketing / Ventas',militar:'Militar',soldado:'Militar',mafiosa:'Criminal / Mafia',mafia:'Criminal / Mafia',criminal:'Criminal / Mafia',ladrona:'Criminal / Mafia',ingeniera:'Ingeniera / Informática',informatica:'Ingeniera / Informática',programadora:'Ingeniera / Informática',mecanica:'Oficios / Mecánica',carpintera:'Oficios / Mecánica',fontanera:'Oficios / Mecánica',bibliotecaria:'Curadora / Bibliotecaria',curadora:'Curadora / Bibliotecaria',influencer:'Influencer / Creadora',youtuber:'Influencer / Creadora',cazadora:'Cazadora',escort:'Escort / Trabajadora sexual',prostituta:'Escort / Trabajadora sexual',fisioterapeuta:'Fisioterapeuta',religiosa:'Religiosa',monja:'Religiosa',sacerdotisa:'Religiosa',stripper:'Stripper',panadera:'Panadera',repostera:'Panadera',espia:'Agente secreta / Espía',secretaria:'Asistente / Secretaria',asistente:'Asistente / Secretaria',barista:'Barista',bartender:'Bartender',boxeadora:'Boxeadora / Luchadora',luchadora:'Boxeadora / Luchadora',contable:'Contable / Financiera',financiera:'Contable / Financiera',banquera:'Contable / Financiera',dentista:'Dentista',jueza:'Jueza',maquilladora:'Maquilladora / Estilista',estilista:'Maquilladora / Estilista',peluquera:'Maquilladora / Estilista',mercenaria:'Mercenaria / Asesina',asesina:'Mercenaria / Asesina',sicaria:'Mercenaria / Asesina',ninera:'Niñera',streamer:'Streamer / Gamer',gamer:'Streamer / Gamer',traductora:'Traductora',idol:'Idol',ilustradora:'Ilustradora / Dibujante',dibujante:'Ilustradora / Dibujante',dj:'DJ / Productora musical',directora:'Ejecutiva / Directiva',analista:'Contable / Financiera',auditora:'Contable / Financiera',
   entrenadora:'Entrenadora',instructora:'Entrenadora',librera:'Librera',costurera:'Costurera',modista:'Modista',poeta:'Poeta',poetisa:'Poeta',perfumista:'Perfumista',medium:'Médium',consultora:'Consultora',criada:'Empleada doméstica',sirvienta:'Empleada doméstica',acrobata:'Artista de circo',trapecista:'Artista de circo'};
-var TP_ENTORNO={hospital:'Hospital',oficina:'Oficina',universidad:'Universidad',instituto:'Instituto',cafeteria:'Cafetería',restaurante:'Restaurante',libreria:'Librería',palacio:'Palacio',isla:'Isla',empresa:'Empresa',plantacion:'Campo',finca:'Campo',granja:'Campo',hacienda:'Campo',pueblo:'Pueblo pequeño',universitario:'Universidad',universitaria:'Universidad',universitarios:'Universidad',universitarias:'Universidad',
+var TP_ENTORNO={urbano:'Ciudad',urbana:'Ciudad',rural:'Campo',hospital:'Hospital',oficina:'Oficina',universidad:'Universidad',instituto:'Instituto',cafeteria:'Cafetería',restaurante:'Restaurante',libreria:'Librería',palacio:'Palacio',isla:'Isla',empresa:'Empresa',plantacion:'Campo',finca:'Campo',granja:'Campo',hacienda:'Campo',pueblo:'Pueblo pequeño',universitario:'Universidad',universitaria:'Universidad',universitarios:'Universidad',universitarias:'Universidad',
   empresarial:'Empresa',corporativo:'Empresa',corporativa:'Empresa',corporativas:'Empresa',oficinas:'Oficina',restaurantes:'Restaurante',hospitales:'Hospital',cafeterias:'Cafetería',librerias:'Librería',
   criminal:'Mundo criminal',criminales:'Mundo criminal',yakuza:'Mundo criminal',mafia:'Mundo criminal',mafiosa:'Mundo criminal',mafioso:'Mundo criminal',cartel:'Mundo criminal',triada:'Mundo criminal'};
 var TP_NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
@@ -3545,6 +3545,7 @@ function tpCap(s){s=String(s||'').trim();return s.charAt(0).toUpperCase()+s.slic
 function tpUnspec(v){return !v||/^\s*(no\s+(se\s+)?(ha\s+|han\s+)?(est[aá]n?\s+)?(especific|confirm|identific|defin|indic|consta|aplica|determin|menciona|facilit|proporcion|hay\b|existe)|pendiente|desconocid|indeterminad|n\/?a\b|sin\s+(dato|especificar|determinar)|[-—–?]+\s*$)/i.test(String(v).trim());}
 /* ── helpers nuevos del autocompletado por palabras clave ── */
 /* Región: «Estado de Nueva York, según…» → «Nueva York» */
+var TP_REG_VAGA=/^(norte|sur|este|oeste|centro|noreste|noroeste|sureste|suroeste)\b|\bcentral$|\b(norte|sur|este|oeste|centro) de\b/i; /* zonas vagas que no son región */
 function tpRegionClean(v){
   var s=String(v==null?'':v).replace(/\b(St|Sta|Sto|Mt|Ft)\./g,'$1\u0001').split(/[.;(]|,\s|\s[—–-]\s/)[0].replace(/\u0001/g,'.').trim();
   return s.replace(/^(?:el\s+)?(?:estado|provincia|regi[oó]n|condado|comunidad aut[oó]noma)\s+de(?:l)?\s+/i,'').trim();
@@ -3575,20 +3576,24 @@ var TP_CW_KEYS=[
   [/homof[oó]b/,'Homofobia'],[/lesbof[oó]b/,'Lesbofobia'],[/bif[oó]b/,'Bifobia'],[/transf[oó]b/,'Transfobia'],[/lgtb\w*f[oó]b|queerf[oó]b/,'Queerofobia / LGTBfobia'],
   [/alcohol|bebida/,'Alcohol'],
   [/drog|consumo de sustancias/,'Drogas / Consumo de Sustancias'],
-  [/acoso sexual/,'Acoso Sexual'],[/acoso|hostigamiento/,'Acoso / Hostigamiento'],[/bullying/,'Bullying'],[/ciberacoso|acoso cibern/,'Acoso Cibernético'],
+  [/acoso sexual/,'Acoso Sexual'],[/acoso(?! (escolar|sexual|cibern))|hostigamiento/,'Acoso / Hostigamiento'],[/bullying/,'Bullying'],[/ciberacoso|acoso cibern/,'Acoso Cibernético'],
   [/autolesi/,'Autolesión'],[/intento de suicidio|suicidio/,'Suicidio / Intento de Suicidio'],[/ideaci[oó]n suicida/,'Ideación Suicida'],
   [/depresi/,'Depresión'],[/ansiedad|ataques? de p[aá]nico/,'Ansiedad / Ataques de Pánico'],[/ptsd|trauma/,'PTSD / Trauma'],
   [/enfermedad mental|salud mental/,'Enfermedad Mental'],[/trastornos? alimentari|anorexia|bulimia/,'Trastornos Alimentarios'],
   [/abuso emocional|gaslighting/,'Abuso Emocional / Gaslighting'],[/abuso sexual/,'Abuso Sexual'],[/abuso infantil/,'Abuso Infantil'],[/abuso de poder/,'Abuso de Poder'],
-  [/maltrato f[ií]sico/,'Maltrato Físico'],[/violencia dom[eé]stica/,'Violencia Doméstica'],[/violencia gr[aá]fica/,'Violencia Gráfica'],[/violaci[oó]n/,'Violación'],
+  [/maltrato f[ií]sico/,'Maltrato Físico'],[/violencia dom[eé]stica/,'Violencia Doméstica'],[/violencia gr[aá]fica|violencia extrema|tortura|mutilaci|desmembra|\bsangre\b|gore|heridas graves|asesinato/,'Violencia Gráfica'],[/violaci[oó]n/,'Violación'],
   [/racism/,'Racismo'],[/clasism/,'Clasismo'],[/infidelidad/,'Infidelidad'],[/secuestro|cautiverio/,'Secuestro / Cautiverio'],[/guerra|conflicto armado/,'Guerra / Conflicto Armado'],
   [/relaci[oó]n t[oó]xica/,'Relación Tóxica'],[/stalking|acecho/,'Stalking'],[/manipulaci[oó]n psicol/,'Manipulación Psicológica'],[/abandono(?! de (una|su|la) (carrera|profesion|trabajo|estudios))/,'Abandono'],[/aborto/,'Aborto'],
   [/outing/,'Outing (revelar orientación sin consentimiento)'],[/terapia de conversi/,'Terapia de Conversión'],[/gordof|fobia corporal/,'Gordofobia / Fobia Corporal'],
-  [/crueldad animal|maltrato animal|muerte de (un )?animal/,'Crueldad Animal']
+  [/crueldad animal|maltrato animal|muerte de (un )?animal/,'Crueldad Animal'],
+  [/no consentid|sin consentimiento|besos? forzad|non.?con/,'Sin Consentimiento (Non-Con)'],[/coacci[oó]n sexual|consentimiento (dudoso|problem)|dub.?con/,'Consentimiento Dudoso (Dub-Con)'],
+  [/prostituci|explotaci[oó]n sexual|intercambio sexual|trabajo sexual/,'Prostitución / Trabajo Sexual'],[/violencia f[ií]sica|agarrones|tirones de pelo|agresi[oó]n f[ií]sica/,'Maltrato Físico'],
+  [/juego patol|ludopat/,'Juego Patológico'],[/insultos sexuales|slut.?sham/,'Vergüenza Sexual (Slut Shaming)'],[/acoso escolar/,'Bullying']
 ];
 function tpWarnings(v,res){
   var n=0;
-  String(v==null?'':v).replace(/\([^()]*\)/g,' ').replace(/\.\s*$/,'').split(/,|;|\sy\s(?=[a-záéíóúñ])/i).forEach(function(it){
+  var sv=String(v==null?'':v).replace(/\([^()]*\)/g,' ').replace(/\.\s*$/,'');
+  sv.split(sv.indexOf(';')>=0?/;/:/,|\sy\s(?=[a-záéíóúñ])/i).forEach(function(it){   /* tabla «Sí/No» → «;»: «Agarrones y tirones de pelo» es una sola */
     it=it.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').replace(/[.\s]+$/,'').trim();
     if(!it||tpUnspec(it)||/^(ninguna?|sin)\b/i.test(it)) return;
     var low=tpNorm(it),found=[],ex=tpExact(it,CONTENT_WARNINGS);
@@ -3744,7 +3749,7 @@ function tpSingleMatch(v,list){
 }
 function tpMundoKeyword(v){
   var n=tpNorm(v);
-  if(/realista.*sobrenatural/.test(n)) return 'Realista con elementos sobrenaturales';
+  if(/realista.*sobrenatural|\breal\b.*(sobrenatural|fantastic|magic)/.test(n)) return 'Realista con elementos sobrenaturales';
   if(/(humano|contemporane|actual).*(celestial|deidad|dioses|demoni)/.test(n)) return 'Realista con elementos sobrenaturales'; /* «Mundo humano contemporáneo y mundo celestial» */
   if(/fantasia|magia|magic|reino/.test(n)) return 'Fantasía';
   if(/sobrenatural|paranormal|demoni|vampir|maldicion|fantasma|brujeria|licantrop/.test(n)) return 'Paranormal';
@@ -3942,11 +3947,11 @@ function tpLinesToRows(text){
 }
 function tpParseRows(text){
   text=tpLinesToRows(text);
-  var rows=[],kv=[],sec='',secHash=false,pn=0,cwMode=false,skipTbl=false,cwYes=[],pcols=null;
+  var rows=[],kv=[],sec='',secHash=false,pn=0,cwMode=false,skipTbl=false,cwYes=[],pcols=null,trMode=false,trYes=[];
   text.split(/\r?\n/).forEach(function(line){
     if(!line.trim()||/^[\s|:\-]+$/.test(line)) return;
     var hm=line.match(/^\s*#{1,6}\s*(.*)$/);
-    if(hm){sec=cleanStr(hm[1].replace(/[*#]/g,''));secHash=true;pn=0;cwMode=false;skipTbl=false;pcols=null;return;}   /* «## Protagonistas», «## Advertencias…» */
+    if(hm){sec=cleanStr(hm[1].replace(/[*#]/g,''));secHash=true;pn=0;cwMode=false;trMode=false;skipTbl=false;pcols=null;return;}   /* «## Protagonistas», «## Advertencias…» */
     if(line.indexOf('|')<0&&line.indexOf('\t')<0){
       var pm=line.replace(/\*/g,'').match(/^\s*(\d+)\s*[.)]\s*(.+?)\s*$/);
       if(pm&&!(secHash&&/protagonist/.test(sec))){    /* «3. Protagonistas» sin «##»: es el título de una sección */
@@ -3978,12 +3983,14 @@ function tpParseRows(text){
         pcols.forEach(function(nm,i){kv.push({kind:'kv',key:'protagonista'+(i+1),raw:'Protagonista '+(i+1),value:nm,sec:sec});});
         return;
       }
-      if(k==='bloque'||k==='campo'){skipTbl=false;cwMode=false;pcols=null;return;}
+      if(k==='bloque'||k==='campo'){skipTbl=false;cwMode=false;trMode=false;pcols=null;return;}
       if(pcols){
         cells.slice(1).forEach(function(c,i){if(i<pcols.length&&c) kv.push({kind:'kv',key:k+'protagonista'+(i+1),raw:rawK+' de la protagonista '+(i+1),value:c,sec:sec});});
         return;
       }
-      if(k==='advertencia'){cwMode=true;return;}                /* tabla «Advertencia | Presencia | Descripción»: solo las «Sí» */
+      if(k==='advertencia'){cwMode=true;trMode=false;return;}
+      if(k==='tropo'&&/presencia/i.test(cells[1]||'')){trMode=true;cwMode=false;return;}   /* tabla «Tropo | Presencia | …»: solo las «Sí» */
+      if(trMode){if(/^s[ií](?![a-zá-ú])/i.test(cells[1]||'')) trYes.push(cells[0]);return;}                /* tabla «Advertencia | Presencia | Descripción»: solo las «Sí» */
       if(k==='personaje'){skipTbl=true;return;}                 /* tabla de personajes secundarios: no son datos del libro */
       if(skipTbl) return;
       if(cwMode){if(/^s[ií](?![a-zá-ú])/i.test(cells[1]||'')) cwYes.push(cells[0]);return;}
@@ -3997,6 +4004,7 @@ function tpParseRows(text){
       kv.push({kind:'kv',key:k,raw:rawK,value:kvVal,ev:cells.length>=3&&TP_EV_RE.test(cells[2]),sec:sec});
     }
   });
+  if(trYes.length) kv.push({kind:'kv',key:'tropos',raw:'Tropos',value:trYes.join('; '),sec:''});
   if(cwYes.length) kv.push({kind:'kv',key:'advertenciasdecontenido',raw:'Advertencias de contenido',value:cwYes.join('; '),sec:''});
   if(!rows.length&&kv.length<2) return [];
   return rows.concat(kv);
@@ -4190,7 +4198,8 @@ function runTablePaste(text){
     function addList(t){
       t=String(t||'').trim();if(!t) return;
       if(tpExact(t,CHARACTERS)){add(t);return;}
-      t.split(/\s*\/\s*|\s+y\s+/).forEach(add);
+      var parts=t.split(/\s*\/\s*|\s+y\s+/),canon=parts.filter(function(x){x=x.replace(/\([^)]*\)/g,' ').trim();return tpExact(x,CHARACTERS)||tpProfCanon(x);});
+      (canon.length?canon:parts).forEach(add);  /* «Empresaria y responsable del campamento» → solo Empresaria */
     }
     var done=false,m;
     if(R.main){ /* «Modelo profesional (Modelo); trainee de idol… (Idol)» → Modelo, Idol */
@@ -4277,7 +4286,7 @@ function runTablePaste(text){
       if(!tpUnspec(v)&&!sagaName) sagaName=String(v).split(/\s+[\/|]\s+/)[0].replace(/\s*\([^)]*\)\s*$/,'').trim();
       return true;
     }
-    if(/^(numerodelibro|numeroenlaserie|numeroenlasaga|libroenlaserie|numerodeserie|libro|numerodentrodelaserie|numerodentrodelasaga|posicionenlaserie|ordenenlaserie)$/.test(k)){
+    if(/^(numerodelibro|numerodelasaga|numerodelaserie|numeroenlaserie|numeroenlasaga|libroenlaserie|numerodeserie|libro|numerodentrodelaserie|numerodentrodelasaga|posicionenlaserie|ordenenlaserie)$/.test(k)){
       m=String(v).match(/\d+(?:[.,]\d+)?/);if(m&&sagaNum==='') sagaNum=m[0].replace(',','.');return true;
     }
     if(/^(anodepublicacion|anopublicacion|ano|anodeedicion|fechadepublicacion|fechadepublicacionindicada|publicacion)$/.test(k)){
@@ -4287,7 +4296,7 @@ function runTablePaste(text){
       if(!tpUnspec(v)){m=String(v).match(/\b(1[0-9]{3}|20\d{2})\b/);if(m) periodoTxt=m[1];}
       return true;
     }
-    if(/^(paginas|numerodepaginas|npaginas)$/.test(k)){
+    if(/^(paginas|numerodepaginas|npaginas|numerodepaginasdelpdf|paginasdelpdf|numerodepaginasdelarchivo|extensiondelpdf)$/.test(k)){
       m=String(v).match(/^\s*~?(\d{2,4})\b/);if(m&&!pages) pages=m[1];return true;
     }
     if(k.indexOf('isbn')===0){
@@ -4317,10 +4326,11 @@ function runTablePaste(text){
     }
     if(k.indexOf('orientacion')===0){res.filled+=tpScan(v,IDENTIDADES,sel.identidades);return true;}
     if(/^(pais|paisprincipal|paisdelahistoria|paisdeambientacion|paisdelaambientacion)$/.test(k)){if(!tpUnspec(v)) country=tpHead(v);return true;}
+    if(/^(provinciaidentificada|estadoidentificado)$/.test(k)){if(!tpUnspec(v)&&(!region||TP_REG_VAGA.test(region))) region=tpRegionClean(v);return true;} /* la provincia concreta gana a «Norte de Tailandia» */
     if(/^(estado|region|provincia|estadoprincipal|regionprincipal|regionoestado|regionoestadoprincipal|estadoregion|estadooregion|regionestadooprovincia|regionestadooprovinciaprincipal|regionestadoprovincia|regionestadoprovinciaprincipal)$/.test(k)){if(!tpUnspec(v)) region=tpRegionClean(v);return true;}
-    if(/^(ciudad|ciudadprincipal|ciudaddelahistoria)$/.test(k)){if(!tpUnspec(v)) city=tpHead(v);return true;}
+    if(/^(ciudad|ciudadprincipal|ciudaddelahistoria|ciudadidentificada)$/.test(k)){if(!tpUnspec(v)) city=tpHead(v);return true;}
     if(/^otrasciudades/.test(k)&&/mencionad|novisitad/.test(k)) return true; /* «Otras ciudades mencionadas»: no transcurre allí */
-    if(/^otrasciudades/.test(k)){if(tpUnspec(v)) return true;tpPlaceHeads(String(v).indexOf(';')>=0?v:String(v).replace(/,\s+(?=[A-ZÁÉÍÓÚÑ])/g,';')).forEach(function(x){others.push(x);});return true;}
+    if(/^(otrasciudades|ciudadadicional|ciudadesadicionales|ciudadsecundaria|ciudadessecundarias)/.test(k)){if(tpUnspec(v)) return true;tpPlaceHeads(String(v).indexOf(';')>=0?v:String(v).replace(/,\s+(?=[A-ZÁÉÍÓÚÑ])/g,';')).forEach(function(x){others.push(x);});return true;}
     if(k==='localizacionprincipal'){
       res.filled+=tpEntornos(v);
       if(!region){var rm=String(v).match(/estado\s+de(?:l)?\s+([A-ZÁÉÍÓÚÑ][\wáéíóúñü]+(?:\s+(?:de\s+|del\s+)?[A-ZÁÉÍÓÚÑ][\wáéíóúñü]+)*)/);if(rm) region=rm[1].trim();}
@@ -4364,6 +4374,7 @@ function runTablePaste(text){
     }
     if(k.indexOf('tematica')===0){res.filled+=tpScan(v,SUBGENRES,sel.subgenres);return true;}
     if(k==='entornonarrativo'||k==='entorno'){res.filled+=tpEntornos(v);return true;}
+    if((k==='ambientacion'||k==='ambientacionprincipal')&&!tpUnspec(v)) res.filled+=tpEntornos(v);
     if((k==='ambientacion'||k==='ambientacionprincipal')&&!sel.tipo_mundo&&!tpUnspec(v)){   /* «Realista, con elementos sobrenaturales…» */
       var am=tpMundoKeyword(v)||(/^\s*realista\b/i.test(v)?'Realista':null);if(am){sel.tipo_mundo=am;res.filled++;}return true;
     }
@@ -4423,18 +4434,19 @@ function runTablePaste(text){
       if(/^\s*no\b/i.test(v)){sel.tipo_mundo='Realista';res.filled++;}
       else if(/^\s*s[ií]\b/i.test(v)){sel.tipo_mundo='Mundo ficticio';res.filled++;}
     }
-    else if(k.indexOf('tropo')===0||k.indexOf('trope')===0){res.filled+=tpScan(tpTropeKeep(v),TROPES,sel.tropes);}
+    else if(k.indexOf('tropo')===0||k.indexOf('trope')===0){res.filled+=tpScan(tpTropeKeep(v).replace(/\b(jealous|possessive)\s+lover\b/ig,'Jealousy Trope'),TROPES,sel.tropes);}
     else if(k.indexOf('subgenero')===0){res.filled+=tpScan(v,SUBGENRES,sel.subgenres);}
     else if(k.indexOf('genero')===0){res.filled+=tpScan(v,GENRES,sel.genres);}
     else if(/ambientacion|localizacion/.test(curSec)&&k.indexOf('protagonista')<0){
       /* sección de ambientación: «Escuela | Rapisut School» → lugar; «Hospital | …» → entorno */
       var en=tpExact(raw,ENTORNOS);if(en&&sel.entornos.indexOf(en)<0){sel.entornos.push(en);res.filled++;}
       var lv=String(v).replace(/[.\s]+$/,'').trim();
-      if(/^[A-ZÁÉÍÓÚÑ]/.test(lv)&&lv.split(/\s+/).length<=4&&!/[,;:]/.test(lv)&&!tpUnspec(lv)&&!tpExact(lv,EPOCAS||[])&&!tpCountry(lv)&&lv.split(/\s+/).filter(function(w){return /^[A-ZÁÉÍÓÚÑ]/.test(w);}).length>=Math.min(2,lv.split(/\s+/).length)) lugaresGen.push(lv);
+      if(/^[A-ZÁÉÍÓÚÑ]/.test(lv)&&!/^(s[ií]|no|ningun[oa]?|ninguna)$/i.test(lv)&&lv.split(/\s+/).length<=4&&!/[,;:]/.test(lv)&&!tpUnspec(lv)&&!tpExact(lv,EPOCAS||[])&&!tpCountry(lv)&&lv.split(/\s+/).filter(function(w){return /^[A-ZÁÉÍÓÚÑ]/.test(w);}).length>=Math.min(2,lv.split(/\s+/).length)) lugaresGen.push(lv);
     }
     else{
       /* Filas cuyo nombre de campo ES el tropo / dinámica / género (p. ej. «Forced Proximity | …», «Romance | …») */
       var ex;
+      if(/^\s*(no\b|ningun|parcial|dudos|pendiente)|no confirmad|no es aplicable|no aplica/i.test(String(v))) return;
       if((ex=tpExact(k,TROPES))){if(sel.tropes.indexOf(ex)<0){sel.tropes.push(ex);res.filled++;}}
       else if((ex=tpExact(k,DINAMICAS))){if(sel.dinamicas.indexOf(ex)<0){sel.dinamicas.push(ex);res.filled++;}}
       else if((ex=tpExact(k,GENRES))){if(sel.genres.indexOf(ex)<0){sel.genres.push(ex);res.filled++;}}
@@ -4529,6 +4541,17 @@ function runTablePaste(text){
     else res.notes.push('Sin país, no se añadió: '+o);
   });
   foreignUb.forEach(function(f){addUb(f[0],'',f[1]);});
+  (function(){ /* sin fila «Sinopsis»: se compone con las filas de la sección «Sinopsis…» hasta el desenlace (sin spoilers) */
+    var fs=document.getElementById('fSynopsis');if(!fs||fs.value.trim()) return;
+    var parts=[],stop=false;
+    rows.forEach(function(r){
+      if(stop||r.kind!=='kv'||!/^sinopsis/.test(r.sec||'')) return;
+      if(/^(desenlace|desarrollofinal|final|resolucion|epilogo)/.test(r.key)){stop=true;return;}
+      if(/^(protagonista|segundaprotagonista|campo)/.test(r.key)||tpUnspec(r.value)) return;
+      var t=String(r.value).trim();if(t&&!/[.!?…]$/.test(t)) t+='.';parts.push(t);
+    });
+    if(parts.length>=2){fs.value=parts.join(' ');res.filled++;}
+  })();
   if(lugaresGen.length){
     if(mainEntry){
       lugaresGen.forEach(function(l){if(mainEntry.lugares.indexOf(l)<0){mainEntry.lugares.push(l);res.filled++;}});
