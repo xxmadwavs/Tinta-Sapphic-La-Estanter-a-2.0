@@ -2255,27 +2255,56 @@ body #booksContainer .book-author{font-size:11.5px;margin-bottom:0}
 .section-tab.active-radar .tab-count{background:#3aa6a0;color:#fff;border-color:#3aa6a0}
 </style>
 <style id="seccion-pantalla">
-/* «Del libro a la pantalla»: tarjetas de En emisión / Próximos estrenos (pestaña e Inicio). Solo variables del tema. */
-.pt-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
-.pt-card{display:flex;gap:1rem;min-width:0;padding:.85rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
-.pt-cover{flex:0 0 84px;align-self:flex-start;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--surface3)}
-.pt-cover img{width:100%;height:100%;object-fit:cover;display:block}
-.pt-body{display:flex;flex-direction:column;gap:.25rem;min-width:0;flex:1}
-.pt-title{font:600 1.15rem/1.2 var(--font-display);color:var(--text);text-decoration:none;overflow-wrap:anywhere}
-.pt-title:hover{color:var(--accent)}
-.pt-title:focus-visible,.pt-cover:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.pt-meta{font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
-.pt-date{font-size:13px;font-weight:600;line-height:1.45;color:var(--accent2)}
-.pt-where{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.3rem}
-.pt-where a,.pt-where span{display:inline-flex;align-items:center;min-height:32px;padding:0 .75rem;border:1px solid var(--border2);border-radius:999px;font-size:12px;color:var(--muted);text-decoration:none}
+/* «Del libro a la pantalla» (pestaña, bloque de Inicio y ficha). Reutiliza .rec-grid/.rec-item; solo variables del tema. */
+/* 1 · Filtros y años */
+.pt-pills{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.8rem}
+.pt-pill{min-height:36px;padding:0 1rem;border:1px solid var(--border2);border-radius:999px;background:transparent;color:var(--muted);font:500 13px var(--font-body);cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.pt-pill:hover{border-color:var(--accent);color:var(--accent)}
+.pt-pill[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.pt-pill:focus-visible,.pt-pile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* 2 · Portada + texto */
+.pt-grid{grid-auto-flow:row dense}
+.pt-tile{min-width:0}
+.pt-line{display:block;margin-top:.15rem;font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.pt-line b{font-weight:600;color:var(--accent2)}
+.pt-bar{display:block;height:4px;margin:.55rem 0 .4rem;border-radius:4px;background:var(--surface3);overflow:hidden}
+.pt-bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.pt-where{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem}
+.pt-where a,.pt-where span{display:inline-flex;align-items:center;min-height:28px;padding:0 .65rem;border:1px solid var(--border2);border-radius:999px;font-size:11.5px;color:var(--muted);text-decoration:none}
 .pt-where a{color:var(--accent2);font-weight:600}
 .pt-where a:hover{background:var(--accent-soft)}
-.pt-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:clamp(.8rem,1.7vw,1.35rem)}
-.pt-home .pt-card{background:transparent}
-.pt-home .pt-cover{flex-basis:60px}
+/* 3 · Próximo estreno destacado */
+.pt-hero{display:flex;align-items:center;gap:1.4rem;margin-bottom:2rem;padding:1.2rem;border:1px solid var(--border2);border-radius:var(--radius-lg);background:var(--surface)}
+.pt-hero-covers{display:flex;gap:.6rem;flex:none}
+.pt-hero-covers .rec-item{width:120px}
+.pt-hero-body{min-width:0}
+.pt-hero-count{margin:0;font-size:13px;font-weight:600;color:var(--accent)}
+.pt-hero-title{margin:.15rem 0 .3rem;font:600 clamp(1.4rem,3vw,1.9rem)/1.15 var(--font-display);color:var(--text);overflow-wrap:anywhere}
+.pt-sub{margin:0 0 1rem;font-size:13px;color:var(--muted)}
+.pt-grid+.pt-sub{margin-top:2rem}
+/* 4 · Libros de una misma serie, juntos */
+.pt-pile{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pt-pile-covers{position:relative;display:block;aspect-ratio:2/3}
+.pt-pile-covers .rec-item-cover{position:absolute;inset:0;transform-origin:50% 90%}
+.pt-pile-covers .rec-item-cover:nth-last-child(2){transform:rotate(4deg) scale(.96)}
+.pt-pile-covers .rec-item-cover:nth-last-child(3){transform:rotate(-4deg) scale(.96)}
+.pt-pile-open{grid-column:1/-1;padding:1.2rem;border:1px solid var(--border2);border-radius:var(--radius-lg);background:var(--surface)}
+.pt-pile-open[hidden]{display:none}
+/* «Ver los N» */
+.pt-more{margin-top:1.4rem;text-align:center}
+#pantallaContainer{scroll-margin-top:90px}
+/* Inicio */
+.pt-home{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1rem;padding:clamp(.8rem,1.7vw,1.35rem)}
 .home-explore-sub-links.pt-home-more{margin:0;padding:.75rem clamp(.8rem,1.7vw,1.35rem)}
-@media (max-width:639px){.pt-list,.pt-home{grid-template-columns:minmax(0,1fr)}.pt-home .pt-card:nth-child(n+4){display:none}}
-@media (pointer:coarse){.pt-where a{min-height:40px}}
+@media (max-width:639px){
+  .pt-home{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem .7rem}
+  .pt-hero{gap:1rem;padding:.9rem}
+  .pt-hero-covers .rec-item{width:92px}
+  .pt-hero-covers .rec-item:nth-child(n+2){display:none}
+}
+@media (min-width:361px) and (max-width:639px){.pt-corta>.pt-tile:last-child{display:none}} /* 3 por fila: 9, sin portada suelta */
+@media (pointer:coarse){.pt-pill{min-height:42px}.pt-where a{min-height:36px}}
+@media (prefers-reduced-motion:reduce){.pt-pill{transition:none}}
 </style>
 <style id="lomos-realistas">
 /* Lomos: títulos que caben (letra más pequeña o dos líneas) y estados reconocibles de un vistazo («Leyendo» y «Quiero leer»;
@@ -10505,33 +10534,97 @@ function ptDondeHTML(p){
     ?'<a href="'+escHtml(x.url)+'" target="_blank" rel="noopener">'+escHtml(x.nombre)+'</a>'
     :'<span>'+escHtml(x.nombre)+'</span>').join('');
 }
-function ptCardHTML(b){
-  const p=b.pantalla||{}, dias=ptDias(p), id=String(b.id).replace(/'/g,"\\'");
-  const ir='href="#libro/'+encodeURIComponent(b.id)+'" onclick="event.preventDefault();openBookPage(\''+id+'\')"';
-  const cuando=ptEstado(b)==='emision'
-    ?'Desde '+(p.estreno.length===10?'el ':'')+ptFecha(p.estreno)+(p.final?' · hasta '+(p.final.length===10?'el ':'')+ptFecha(p.final):'')
-    :(p.estreno?'Estreno: '+ptFecha(p.estreno):'Fecha por confirmar');
-  const donde=ptDondeHTML(p);
-  return '<article class="pt-card"><a class="pt-cover" '+ir+' tabindex="-1" aria-hidden="true">'+(b.cover?'<img src="'+escHtml(b.cover)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'')+'</a>'
-    +'<div class="pt-body"><a class="pt-title" '+ir+'>'+escHtml(b.title)+'</a>'
-    +'<span class="pt-meta">'+escHtml((b.authors||[]).join(', '))+'</span>'
-    +'<span class="pt-date">'+cuando+'</span>'
-    +'<span class="pt-meta">'+(ptEsPeli(b)?'Película':'Serie')+(p.titulo?': '+escHtml(p.titulo):'')+(dias?' · '+dias:'')+'</span>'
-    +(donde?'<div class="pt-where">'+donde+'</div>':'')+'</div></article>';
+const _ptHoy=()=>new Date().toLocaleDateString('sv-SE');
+const _ptDif=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5); // días entre dos fechas AAAA-MM-DD
+const _ptMayus=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function _ptCorta(f){ // «3 feb»; con año solo si queda lejos
+  return f.length===10&&Math.abs(_ptDif(_ptHoy(),f))<330?ptFecha(f).slice(0,-5):ptFecha(f);
+}
+// Los libros de una misma serie van juntos: mismo título de serie o, si no tiene, mismo título de libro sin «Vol. N»
+const _ptNombre=b=>(b.pantalla&&b.pantalla.titulo)||b.title.replace(/\s*\bvol(ume|\.)?\s*\d.*$/i,'').trim();
+function ptJuntar(items){
+  const m=new Map();
+  items.forEach(b=>{ const k=_ptNombre(b).toLowerCase(); if(!m.has(k)) m.set(k,[]); m.get(k).push(b); });
+  return [...m.values()];
+}
+const _ptPortada=b=>'<span class="rec-item-cover">'+(b.cover?'<img src="'+escHtml(b.cover)+'" alt="" loading="lazy" decoding="async" onerror="this.outerHTML=\'<span class=rec-item-ph>📖</span>\'">':'<span class="rec-item-ph">📖</span>')+'</span>';
+function _ptEnlace(b,titulo){
+  return '<a class="rec-item" href="#libro/'+encodeURIComponent(b.id)+'" onclick="event.preventDefault();openBookPage(\''+String(b.id).replace(/'/g,"\\'")+'\')"'+(titulo?'>':' aria-label="'+escHtml(b.title)+'">')
+    +_ptPortada(b)+(titulo?'<span class="rec-item-title" title="'+escHtml(b.title)+'">'+escHtml(b.title)+'</span>':'')+'</a>';
+}
+function ptInfoHTML(b,sinEnlaces){ // texto bajo la portada, según el estado
+  const p=b.pantalla||{}, est=ptEstado(b), dias=ptDias(p), linea=t=>t?'<span class="pt-line">'+t+'</span>':'';
+  let h='';
+  if(est==='emision'){
+    const hoy=_ptHoy(), total=p.final&&p.final.length===10&&p.estreno.length===10?_ptDif(p.estreno,p.final):0;
+    if(total>0) h+='<span class="pt-bar" aria-hidden="true"><i style="width:'+Math.min(100,Math.max(4,Math.round(_ptDif(p.estreno,hoy)/total*100)))+'%"></i></span>';
+    h+=linea(dias?'<b>'+_ptMayus(dias)+'</b>':'')+linea(p.final===hoy?'Hoy, último episodio':p.final?'Hasta '+(p.final.length===10?'el ':'')+_ptCorta(p.final):'Desde '+(p.estreno.length===10?'el ':'')+_ptCorta(p.estreno));
+  }else if(est==='proximo'&&p.estreno) h+=linea('<b>'+ptFecha(p.estreno)+'</b>');
+  if(p.titulo) h+=linea((ptEsPeli(b)?'Película: ':'Serie: ')+escHtml(p.titulo));
+  else if(est!=='emision') h+=linea(escHtml((b.authors||[]).join(', ')));
+  const donde=!sinEnlaces&&est!=='emitida'?ptDondeHTML(p):'';
+  return h+(donde?'<div class="pt-where">'+donde+'</div>':'');
+}
+const _ptFichaTile=(b,sin)=>'<div class="pt-tile">'+_ptEnlace(b,true)+ptInfoHTML(b,sin)+'</div>';
+function ptGridHTML(items,filtro){ // con filtro: en «Todo» solo salen 10 y un botón que lleva a ese filtro
+  const todos=ptJuntar(items), corta=filtro&&ptFiltro==='todo'&&todos.length>10;
+  return '<div class="rec-grid pt-grid'+(corta?' pt-corta':'')+'">'+(corta?todos.slice(0,10):todos).map(g=>g.length===1?_ptFichaTile(g[0])
+    :'<div class="pt-tile"><button type="button" class="pt-pile" aria-expanded="false" onclick="ptAbrir(this)"><span class="pt-pile-covers">'+g.slice(0,3).reverse().map(_ptPortada).join('')+'</span>'
+      +'<span class="rec-item-title">'+escHtml(_ptNombre(g[0]))+'</span><span class="pt-line"><b>'+g.length+' libros</b> · ver</span></button></div>'
+      +'<div class="pt-pile-open" hidden><div class="rec-grid">'+g.map(b=>_ptFichaTile(b)).join('')+'</div></div>').join('')+'</div>'
+    +(corta?'<div class="pt-more"><button type="button" class="pt-pill" onclick="ptVerTodo(\''+filtro+'\')">Ver los '+items.length+'</button></div>':'');
+}
+function ptAbrir(btn){
+  const caja=btn.parentElement.nextElementSibling, abrir=caja.hidden;
+  caja.hidden=!abrir; btn.setAttribute('aria-expanded',String(abrir));
+}
+function ptHeroHTML(items){ // el estreno con fecha más cercano
+  const b=items[0], p=b.pantalla, n=p.estreno.length===10?_ptDif(_ptHoy(),p.estreno):0, dias=ptDias(p), donde=ptDondeHTML(p);
+  return '<div class="pt-hero"><div class="pt-hero-covers">'+items.slice(0,3).map(x=>_ptEnlace(x,false)).join('')+'</div><div class="pt-hero-body">'
+    +'<p class="pt-hero-count">'+(n===1?'Se estrena mañana':n>1?'Faltan '+n+' días':'Próximo estreno')+'</p>'
+    +'<h4 class="pt-hero-title">'+escHtml(items.length>1?_ptNombre(b):b.title)+'</h4>'
+    +'<span class="pt-line">'+(ptEsPeli(b)?'Película':'Serie')+(p.titulo?': '+escHtml(p.titulo):'')+' · '+ptFecha(p.estreno)+(dias?' · '+dias:'')+'</span>'
+    +(donde?'<div class="pt-where">'+donde+'</div>':'')+'</div></div>';
+}
+let ptFiltro='todo', ptAnio='';
+function ptElegir(tipo,valor){ // filtros y años: repinta y devuelve el foco al botón pulsado
+  if(tipo==='anio') ptAnio=valor; else ptFiltro=valor;
+  renderPantalla();
+  document.querySelector('#pantallaContainer [data-pt="'+tipo+'-'+valor+'"]')?.focus({preventScroll:true});
+}
+function ptVerTodo(filtro){
+  ptElegir('filtro',filtro);
+  document.getElementById('pantallaContainer').scrollIntoView({block:'start'});
 }
 function renderPantalla(){
   const g=ptGrupos();
-  const grupo=(nombre,items,html)=>items.length?'<section class="rec-group"><div class="rec-group-head"><h3 class="rec-group-name">'+nombre+'</h3><span class="rec-group-count">'+recCount(items.length)+'</span></div>'+html(items)+'</section>':'';
-  const lista=items=>'<div class="pt-list">'+items.map(ptCardHTML).join('')+'</div>';
-  const html=grupo('En emisión ahora',g.emision,lista)+grupo('Próximos estrenos',g.proximo,lista)
-    +grupo('Ya emitidos',g.emitida,recItemsHTML)+grupo('También tienen serie o película',g[''],recItemsHTML);
+  const pill=(tipo,valor,txt,on)=>'<button type="button" class="pt-pill" data-pt="'+tipo+'-'+valor+'" aria-pressed="'+on+'" onclick="ptElegir(\''+tipo+'\',\''+valor+'\')">'+txt+'</button>';
+  const bloque=(clave,nombre,items,html)=>items.length&&(ptFiltro==='todo'||ptFiltro===clave)?'<section class="rec-group"><div class="rec-group-head"><h3 class="rec-group-name">'+nombre+'</h3><span class="rec-group-count">'+recCount(items.length)+'</span></div>'+html()+'</section>':'';
+  const filtros=[['emision','En emisión'],['proximo','Próximos'],['emitida','Ya emitidos']].filter(f=>g[f[0]].length);
+  if(ptFiltro!=='todo'&&!g[ptFiltro].length) ptFiltro='todo';
+  const proximos=()=>{
+    const conFecha=ptJuntar(g.proximo.filter(b=>b.pantalla.estreno)), sinFecha=g.proximo.filter(b=>!b.pantalla.estreno), resto=conFecha.slice(1).flat();
+    return (conFecha.length?ptHeroHTML(conFecha[0]):'')+(resto.length?ptGridHTML(resto):'')
+      +(sinFecha.length?'<p class="pt-sub">Anunciadas, sin fecha todavía</p>'+ptGridHTML(sinFecha,'proximo'):'');
+  };
+  const emitidos=()=>{ // los 3 últimos años por separado; lo demás (y lo que no tiene fecha), en «Anteriores»
+    const anio=b=>(b.pantalla.final||b.pantalla.estreno||'').slice(0,4);
+    const ult=[...new Set(g.emitida.map(anio).filter(Boolean))].sort().reverse().slice(0,3);
+    const de=b=>ult.includes(anio(b))?anio(b):'antes', ops=ult.concat(g.emitida.some(b=>de(b)==='antes')?['antes']:[]);
+    if(!ops.includes(ptAnio)) ptAnio=ops[0];
+    return '<div class="pt-pills" role="group" aria-label="Año">'+ops.map(a=>pill('anio',a,a==='antes'?'Anteriores':a,a===ptAnio)).join('')+'</div>'+ptGridHTML(g.emitida.filter(b=>de(b)===ptAnio),'emitida');
+  };
+  const html=bloque('emision','En emisión ahora',g.emision,()=>ptGridHTML(g.emision))+bloque('proximo','Próximos estrenos',g.proximo,proximos)
+    +bloque('emitida','Ya emitidos',g.emitida,emitidos)+bloque('sin','También tienen serie o película',g[''],()=>ptGridHTML(g['']));
   document.getElementById('pantallaContainer').innerHTML=recHeroHTML('pantalla','Del libro a la','pantalla','Los libros que tienen serie o película, y cuándo se emite.')
+    +(filtros.length?'<div class="pt-pills" role="group" aria-label="Filtrar">'+pill('filtro','todo','Todo',ptFiltro==='todo')+filtros.map(f=>pill('filtro',f[0],f[1]+' · '+g[f[0]].length,ptFiltro===f[0])).join('')+'</div>':'')
     +(html||'<div class="safi-empty">Aún no hay libros con serie o película.</div>');
 }
-function updateHomePantalla(){
-  const g=ptGrupos(), items=g.emision.concat(g.proximo).slice(0,4);
+function updateHomePantalla(){ // hasta 6: lo que está en emisión y, al menos, el próximo estreno
+  const g=ptGrupos(), uno=l=>ptJuntar(l).map(x=>x[0]), prox=uno(g.proximo);
+  const items=uno(g.emision).slice(0,prox.length?5:6).concat(prox).slice(0,6);
   document.getElementById('homePantalla').hidden=!items.length;
-  document.getElementById('homePantallaList').innerHTML=items.map(ptCardHTML).join('');
+  document.getElementById('homePantallaList').innerHTML=items.map(b=>_ptFichaTile(b,true)).join('');
 }
 function ptFichaItems(b,item){ // grupo «En pantalla» de la ficha técnica; vacío si no hay datos
   const p=b.pantalla;
