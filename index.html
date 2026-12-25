@@ -2254,6 +2254,29 @@ body #booksContainer .book-author{font-size:11.5px;margin-bottom:0}
 .section-tab.active-radar{background:rgba(58,166,160,0.15);border-color:#3aa6a0;color:#2f8f8a;box-shadow:0 2px 0 var(--accent);font-weight:600}
 .section-tab.active-radar .tab-count{background:#3aa6a0;color:#fff;border-color:#3aa6a0}
 </style>
+<style id="seccion-pantalla">
+/* «Del libro a la pantalla»: tarjetas de En emisión / Próximos estrenos (pestaña e Inicio). Solo variables del tema. */
+.pt-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+.pt-card{display:flex;gap:1rem;min-width:0;padding:.85rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.pt-cover{flex:0 0 84px;align-self:flex-start;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--surface3)}
+.pt-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.pt-body{display:flex;flex-direction:column;gap:.25rem;min-width:0;flex:1}
+.pt-title{font:600 1.15rem/1.2 var(--font-display);color:var(--text);text-decoration:none;overflow-wrap:anywhere}
+.pt-title:hover{color:var(--accent)}
+.pt-title:focus-visible,.pt-cover:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.pt-meta{font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.pt-date{font-size:13px;font-weight:600;line-height:1.45;color:var(--accent2)}
+.pt-where{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.3rem}
+.pt-where a,.pt-where span{display:inline-flex;align-items:center;min-height:32px;padding:0 .75rem;border:1px solid var(--border2);border-radius:999px;font-size:12px;color:var(--muted);text-decoration:none}
+.pt-where a{color:var(--accent2);font-weight:600}
+.pt-where a:hover{background:var(--accent-soft)}
+.pt-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:clamp(.8rem,1.7vw,1.35rem)}
+.pt-home .pt-card{background:transparent}
+.pt-home .pt-cover{flex-basis:60px}
+.home-explore-sub-links.pt-home-more{margin:0;padding:.75rem clamp(.8rem,1.7vw,1.35rem)}
+@media (max-width:639px){.pt-list,.pt-home{grid-template-columns:minmax(0,1fr)}.pt-home .pt-card:nth-child(n+4){display:none}}
+@media (pointer:coarse){.pt-where a{min-height:40px}}
+</style>
 <style id="lomos-realistas">
 /* Lomos: títulos que caben (letra más pequeña o dos líneas) y estados reconocibles de un vistazo («Leyendo» y «Quiero leer»;
    «Lo dejé» no comparte balda con los demás —Todos = Quiero leer + Leyendo + Leídos— y conserva su tinte).
@@ -2486,6 +2509,7 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
         <button type="button" role="menuitem" class="community-nav-item community-club-item" onclick="switchTab('thaiclub');closeCommunityDropdown()">Thai Club</button>
         <button type="button" role="menuitem" class="community-nav-item" onclick="switchTab('canal');closeCommunityDropdown()" data-hw="El rincón de la bruja">Recomendaciones del Canal</button>
         <button type="button" role="menuitem" class="community-nav-item" onclick="switchTab('myrec');closeCommunityDropdown()" data-hw="Mi grimorio">Mis Recomendaciones</button>
+        <button type="button" role="menuitem" class="community-nav-item" onclick="switchTab('pantalla');closeCommunityDropdown()">Del libro a la pantalla</button>
         <button type="button" role="menuitem" class="community-nav-item" onclick="switchTab('solicitudes');closeCommunityDropdown()" data-hw="Invoca un libro">Solicitudes</button>
         <button type="button" role="menuitem" class="community-nav-item" onclick="switchTab('ruleta');closeCommunityDropdown()" data-hw="La ruleta maldita">Ruleta</button>
         <button type="button" role="menuitem" class="community-nav-item" onclick="switchTab('bingo');closeCommunityDropdown()" data-hw="Bingo de Halloween">Bingo</button>
@@ -2578,6 +2602,10 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
   <button class="mbn-more-item" id="mbnMoreMyrec" type="button" onclick="showCatalog('myrec');closeMobileMoreMenu()">
     <span class="icon mbn-more-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-3.6-5.5 3.6v-17Z"/></svg></span>
     <span class="mbn-more-copy" data-hw="Mi grimorio"><span>Mis Recomendaciones</span></span>
+  </button>
+  <button class="mbn-more-item" id="mbnMorePantalla" type="button" onclick="showCatalog('pantalla');closeMobileMoreMenu()">
+    <span class="icon mbn-more-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="18" height="12" rx="2"/><path d="M8.5 21h7M8.5 3l3.5 3.5L15.5 3"/></svg></span>
+    <span class="mbn-more-copy"><span>Del libro a la pantalla</span></span>
   </button>
   <button class="mbn-more-item" id="mbnMoreSolicitudes" type="button" onclick="showCatalog('solicitudes');closeMobileMoreMenu()">
     <span class="icon mbn-more-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16v13H4v-13Z"/><path d="M4 7l8 6 8-6"/></svg></span>
@@ -2700,6 +2728,16 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
       </div>
     </section>
 
+    <!-- Libros con serie o película en emisión o por estrenar (updateHomePantalla). Oculto si no hay ninguno. -->
+    <section class="home-clean-section" id="homePantalla" aria-labelledby="homePantallaTitle" hidden>
+      <div class="home-clean-section-head">
+        <p class="home-clean-kicker">Del libro a la pantalla</p>
+        <h2 id="homePantallaTitle">En emisión y próximos estrenos</h2>
+      </div>
+      <div class="pt-home" id="homePantallaList"></div>
+      <div class="home-explore-sub-links pt-home-more"><a href="?tab=pantalla" onclick="return homeExploreGo(event,()=>{showCatalog('pantalla');window.scrollTo(0,0)})">Ver todas las adaptaciones <span aria-hidden="true">↗</span></a></div>
+    </section>
+
     <section class="home-clean-section home-clean-explore" aria-labelledby="homeExploreTitle">
       <div class="home-clean-section-head">
         <p class="home-clean-kicker">Tu próxima lectura, tu próximo descubrimiento</p>
@@ -2813,6 +2851,7 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
     <a href="?tab=thaiclub" class="tab-btn ts-nav-link" id="tabThaiClub" data-ts-tab="thaiclub" onclick="switchTab('thaiclub');return false;">Thai Club</a>
     <a href="?tab=canal" class="tab-btn ts-nav-link" id="tabCanal" data-ts-tab="canal" onclick="switchTab('canal');return false;">Recomendaciones del Canal</a>
     <a href="?tab=myrec" class="tab-btn ts-nav-link" id="tabMyrec" data-ts-tab="myrec" onclick="switchTab('myrec');return false;">Mis Recomendaciones</a>
+    <a href="?tab=pantalla" class="tab-btn ts-nav-link" id="tabPantalla" data-ts-tab="pantalla" onclick="switchTab('pantalla');return false;">Del libro a la pantalla</a>
     <a href="?tab=solicitudes" class="tab-btn ts-nav-link" id="tabSolicitudes" data-ts-tab="solicitudes" onclick="switchTab('solicitudes');return false;">Solicitudes</a>
     <a href="?tab=ruleta" class="tab-btn ts-nav-link" id="tabRuleta" data-ts-tab="ruleta" onclick="switchTab('ruleta');return false;">Ruleta</a>
     <a href="?tab=bingo" class="tab-btn ts-nav-link" id="tabBingo" data-ts-tab="bingo" onclick="switchTab('bingo');return false;">Bingo</a>
@@ -3066,6 +3105,11 @@ body #panelEstanteria section.hw-forbidden .hw-oracle-btn{min-height:34px;paddin
     <div class="safi-wrap" id="thaiClubContainer">
       <div class="loading"><div class="spinner"></div>Cargando lecturas…</div>
     </div>
+  </div>
+
+  <!-- PANEL DEL LIBRO A LA PANTALLA -->
+  <div id="panelPantalla" style="display:none">
+    <div class="safi-wrap" id="pantallaContainer"></div>
   </div>
 
   <!-- PANEL CANAL REC -->
@@ -7952,7 +7996,8 @@ function renderBookPage(book){
       _entornos.length?_fItem('Entornos',escHtml(_entornos.join(' · ')),_entornos.length>1):'',
       (b.adaptacion&&b.adaptacion!=='Sin adaptación')?_fItem('Adaptación',escHtml(b.adaptacion)):'',
       shipVal?_fItem('Ship',b.ship.map(x=>`<button type="button" class="bp-link" data-bpf="ship" data-bpv="${escHtml(x)}">${escHtml(x)}</button>`).join(' · '),b.ship.length>1):''
-    ]]
+    ]],
+    ['En pantalla',ptFichaItems(b,_fItem)]
   ].map(([t,items])=>{const h=items.filter(Boolean).join('');return h?`<div class="bp-ficha-group"><div class="bp-ficha-group-title">${t}</div><div class="modal-meta-grid bp-ficha-box">${h}</div></div>`:'';}).join('');
   const metaItems=_fGroups;
 
@@ -9958,16 +10003,18 @@ function _applyTabState(tab){
   document.getElementById('tabThaiClub').classList.toggle('active',tab==='thaiclub');
   document.getElementById('tabCanal').classList.toggle('active',tab==='canal');
   document.getElementById('tabMyrec').classList.toggle('active',tab==='myrec');
+  document.getElementById('tabPantalla').classList.toggle('active',tab==='pantalla');
   document.getElementById('tabSolicitudes').classList.toggle('active',tab==='solicitudes');
   document.getElementById('tabRuleta').classList.toggle('active',tab==='ruleta');
   document.getElementById('tabBingo').classList.toggle('active',tab==='bingo');
   document.getElementById('panelEstanteria').style.display=tab==='estanteria'?'':'none';
   document.getElementById('panelTop10').style.display=tab==='top10'?'':'none';
-  document.body.classList.toggle('rec-view',['safi','thaiclub','canal','myrec'].includes(tab)); // ancho completo aunque haya pocos libros
+  document.body.classList.toggle('rec-view',['safi','thaiclub','canal','myrec','pantalla'].includes(tab)); // ancho completo aunque haya pocos libros
   document.getElementById('panelSafi').style.display=tab==='safi'?'':'none';
   document.getElementById('panelThaiClub').style.display=tab==='thaiclub'?'':'none';
   document.getElementById('panelCanal').style.display=tab==='canal'?'':'none';
   document.getElementById('panelMyrec').style.display=tab==='myrec'?'':'none';
+  document.getElementById('panelPantalla').style.display=tab==='pantalla'?'':'none';
   document.getElementById('panelSolicitudes').style.display=tab==='solicitudes'?'':'none';
   document.getElementById('panelRuleta').style.display=tab==='ruleta'?'':'none';
   document.getElementById('panelBingo').style.display=tab==='bingo'?'':'none';
@@ -9976,6 +10023,7 @@ function _applyTabState(tab){
   if(tab==='thaiclub') renderThaiClub();
   if(tab==='canal') renderCanal();
   if(tab==='myrec') renderMyrec();
+  if(tab==='pantalla') renderPantalla();
   if(tab==='solicitudes') renderSolicitudes();
   if(tab==='ruleta') ruletaInit();
   if(tab==='bingo'){
@@ -10035,7 +10083,7 @@ function syncMobileNavActive(){
   const t=isHome?null:activeTab;
   document.getElementById('mbnHome')?.classList.toggle('active',isHome);
   document.getElementById('mbnEstanteria')?.classList.toggle('active',t==='estanteria');
-  const moreTabs={top10:'mbnMoreTop10',safi:'mbnMoreSafi',thaiclub:'mbnMoreThaiclub',canal:'mbnMoreCanal',myrec:'mbnMoreMyrec',solicitudes:'mbnMoreSolicitudes',ruleta:'mbnMoreRuleta',bingo:'mbnMoreBingo'};
+  const moreTabs={top10:'mbnMoreTop10',safi:'mbnMoreSafi',thaiclub:'mbnMoreThaiclub',canal:'mbnMoreCanal',myrec:'mbnMoreMyrec',pantalla:'mbnMorePantalla',solicitudes:'mbnMoreSolicitudes',ruleta:'mbnMoreRuleta',bingo:'mbnMoreBingo'};
   Object.entries(moreTabs).forEach(([tabName,id])=>{
     document.getElementById(id)?.classList.toggle('active',t===tabName);
   });
@@ -10291,6 +10339,7 @@ function updateHomeStats(){
   animateCount(document.getElementById('hvStatVotos'), votes);
   animateCount(document.getElementById('hvStatSafi'),  safiCount);
   updateHomeThaiClub();
+  updateHomePantalla();
   animateCount(document.getElementById('hvStatThais'), thais);
 
   // Portadas reales del SafiClub
@@ -10363,6 +10412,7 @@ const REC_ICO={
   safi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>',
   thai:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.3"/><path d="M12 9.7C10.6 7 10.6 4.6 12 2.5c1.4 2.1 1.4 4.5 0 7.2M14.3 12c2.7-1.4 5.1-1.4 7.2 0-2.1 1.4-4.5 1.4-7.2 0M12 14.3c1.4 2.7 1.4 5.1 0 7.2-1.4-2.1-1.4-4.5 0-7.2M9.7 12C7 13.4 4.6 13.4 2.5 12c2.1-1.4 4.5-1.4 7.2 0"/></svg>',
   canal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-5"/><circle cx="15.5" cy="14" r="2.5"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg>',
+  pantalla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="18" height="12" rx="2"/><path d="M8.5 21h7M8.5 3l3.5 3.5L15.5 3"/></svg>',
   myrec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg>'
 };
 function recHeroHTML(ico,titulo,em,sub){
@@ -10405,6 +10455,96 @@ function renderThaiClub(){
   const hero=recHeroHTML('thai','Thai','Club','Las novelas tailandesas que leemos juntas en el club.');
   if(!thaiData.length){ c.innerHTML=hero+`<div class="safi-empty">Aún no hay libros en el Thai Club. 🌺<br><br>Edítalos desde el admin para añadirlos.</div>`; return; }
   c.innerHTML=hero+recGroupsHTML(recCatMap(thaiData,'thai_categories'));
+}
+
+/* ── Del libro a la pantalla ──
+   Fuente: b.adaptacion («Tiene serie» / «Tiene película») y b.pantalla, que se rellena en el admin:
+   {titulo, estado:'anunciada'|'emitida', estreno, final, dias:[…], donde:[{nombre,url}]}. Todo es opcional.
+   Las fechas pueden ser parciales (AAAA, AAAA-MM o AAAA-MM-DD) y se muestran tal cual, sin inventar día ni mes. */
+const PT_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function ptFecha(f){
+  const [y,m,d]=String(f||'').split('-');
+  if(!m) return y;
+  const mes=PT_MESES[+m-1];
+  return d?(+d)+' '+mes.slice(0,3)+' '+y:mes+' de '+y;
+}
+function ptUltimoDia(f){ // último día que puede ser una fecha parcial: 2027 → 2027-12-31
+  if(!f) return '';
+  const [y,m,d]=f.split('-');
+  return d?f:y+'-'+(m||'12')+'-'+String(new Date(+y,+(m||12),0).getDate()).padStart(2,'0');
+}
+const ptEsPeli=b=>b.adaptacion==='Tiene película';
+// 'emision' | 'proximo' | 'emitida' | '' (tiene adaptación, pero sin datos para saberlo)
+function ptEstado(b){
+  const p=b.pantalla||{}, hoy=new Date().toLocaleDateString('sv-SE');
+  if(p.estado==='emitida') return 'emitida';
+  if(!p.estreno) return p.estado==='anunciada'?'proximo':'';
+  const ini=ptUltimoDia(p.estreno);
+  if(ini>hoy) return 'proximo';
+  if(ptEsPeli(b)) return 'emitida';
+  if(p.final) return ptUltimoDia(p.final)<hoy?'emitida':'emision';
+  // Sin fecha de final: solo el año, o más de 6 meses desde el estreno → ya emitida
+  const lim=new Date(); lim.setMonth(lim.getMonth()-6);
+  return p.estreno.length===4||ini<lim.toLocaleDateString('sv-SE')?'emitida':'emision';
+}
+function ptDias(p){
+  const d=(p.dias||[]).map(x=>{ x=x.toLowerCase(); return x.endsWith('s')?x:x+'s'; });
+  return d.length>1?d.slice(0,-1).join(', ')+' y '+d[d.length-1]:(d[0]||'');
+}
+function ptGrupos(){
+  const g={emision:[],proximo:[],emitida:[],'':[]};
+  allBooks.forEach(b=>{ if(b.adaptacion==='Tiene serie'||ptEsPeli(b)) g[ptEstado(b)].push(b); });
+  const ini=b=>ptUltimoDia((b.pantalla||{}).estreno), fin=b=>ptUltimoDia(b.pantalla.final)||ini(b);
+  g.emision.sort((a,b)=>ini(b).localeCompare(ini(a)));
+  g.proximo.sort((a,b)=>(ini(a)||'9999').localeCompare(ini(b)||'9999')); // «por confirmar», al final
+  g.emitida.sort((a,b)=>fin(b).localeCompare(fin(a)));
+  return g;
+}
+function ptDondeHTML(p){
+  return (p.donde||[]).map(x=>/^https?:\/\//i.test(x.url||'')
+    ?'<a href="'+escHtml(x.url)+'" target="_blank" rel="noopener">'+escHtml(x.nombre)+'</a>'
+    :'<span>'+escHtml(x.nombre)+'</span>').join('');
+}
+function ptCardHTML(b){
+  const p=b.pantalla||{}, dias=ptDias(p), id=String(b.id).replace(/'/g,"\\'");
+  const ir='href="#libro/'+encodeURIComponent(b.id)+'" onclick="event.preventDefault();openBookPage(\''+id+'\')"';
+  const cuando=ptEstado(b)==='emision'
+    ?'Desde '+(p.estreno.length===10?'el ':'')+ptFecha(p.estreno)+(p.final?' · hasta '+(p.final.length===10?'el ':'')+ptFecha(p.final):'')
+    :(p.estreno?'Estreno: '+ptFecha(p.estreno):'Fecha por confirmar');
+  const donde=ptDondeHTML(p);
+  return '<article class="pt-card"><a class="pt-cover" '+ir+' tabindex="-1" aria-hidden="true">'+(b.cover?'<img src="'+escHtml(b.cover)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'')+'</a>'
+    +'<div class="pt-body"><a class="pt-title" '+ir+'>'+escHtml(b.title)+'</a>'
+    +'<span class="pt-meta">'+escHtml((b.authors||[]).join(', '))+'</span>'
+    +'<span class="pt-date">'+cuando+'</span>'
+    +'<span class="pt-meta">'+(ptEsPeli(b)?'Película':'Serie')+(p.titulo?': '+escHtml(p.titulo):'')+(dias?' · '+dias:'')+'</span>'
+    +(donde?'<div class="pt-where">'+donde+'</div>':'')+'</div></article>';
+}
+function renderPantalla(){
+  const g=ptGrupos();
+  const grupo=(nombre,items,html)=>items.length?'<section class="rec-group"><div class="rec-group-head"><h3 class="rec-group-name">'+nombre+'</h3><span class="rec-group-count">'+recCount(items.length)+'</span></div>'+html(items)+'</section>':'';
+  const lista=items=>'<div class="pt-list">'+items.map(ptCardHTML).join('')+'</div>';
+  const html=grupo('En emisión ahora',g.emision,lista)+grupo('Próximos estrenos',g.proximo,lista)
+    +grupo('Ya emitidos',g.emitida,recItemsHTML)+grupo('También tienen serie o película',g[''],recItemsHTML);
+  document.getElementById('pantallaContainer').innerHTML=recHeroHTML('pantalla','Del libro a la','pantalla','Los libros que tienen serie o película, y cuándo se emite.')
+    +(html||'<div class="safi-empty">Aún no hay libros con serie o película.</div>');
+}
+function updateHomePantalla(){
+  const g=ptGrupos(), items=g.emision.concat(g.proximo).slice(0,4);
+  document.getElementById('homePantalla').hidden=!items.length;
+  document.getElementById('homePantallaList').innerHTML=items.map(ptCardHTML).join('');
+}
+function ptFichaItems(b,item){ // grupo «En pantalla» de la ficha técnica; vacío si no hay datos
+  const p=b.pantalla;
+  if(!p||(b.adaptacion!=='Tiene serie'&&!ptEsPeli(b))) return [];
+  const est=ptEstado(b), dias=ptDias(p), donde=ptDondeHTML(p);
+  return [
+    p.titulo?item('Título',escHtml(p.titulo)):'',
+    est?item('Estado',{emision:'En emisión',proximo:'Próximo estreno',emitida:'Ya emitida'}[est]):'',
+    p.estreno?item('Estreno',ptFecha(p.estreno)):(est==='proximo'?item('Estreno','Fecha por confirmar'):''),
+    p.final?item('Final',ptFecha(p.final)):'',
+    dias&&est!=='emitida'?item('Se emite',dias):'',
+    donde?item('Dónde verla','<span class="pt-where">'+donde+'</span>'):''
+  ];
 }
 
 /* ── SafiClub ── */
@@ -19337,7 +19477,7 @@ body.theme-halloween .reset-step-tag{color:var(--accent2)}
 <script>
 /* Enlaces de navegación reales: el clic simple conserva la SPA; los modificadores quedan al navegador. */
 (function(){
-  const validTabs=new Set(['estanteria','top10','safi','thaiclub','canal','myrec','solicitudes','ruleta','bingo']);
+  const validTabs=new Set(['estanteria','top10','safi','thaiclub','canal','myrec','pantalla','solicitudes','ruleta','bingo']);
   function navHref(el){
     if(el.matches('#homeNavBtn,.logo,#mbnHome')) return './';
     if(el.matches('#exploreNavBtn')) return '?tab=estanteria&section=all';
